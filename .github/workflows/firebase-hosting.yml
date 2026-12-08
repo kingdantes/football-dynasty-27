@@ -57,3 +57,20 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           channelId: live
           projectId: football-dynasty-27
+
+      - name: Verify published release content
+        shell: bash
+        run: |
+          set -e
+          for attempt in 1 2 3 4 5; do
+            if curl --fail --silent --show-error --location --compressed --max-time 30 "https://football-dynasty-27.web.app/?release=$GITHUB_SHA" -o /tmp/fd-live-index.html &&
+               curl --fail --silent --show-error --location --compressed --max-time 30 "https://football-dynasty-27.web.app/career-hub.js?release=$GITHUB_SHA" -o /tmp/fd-live-hub.js &&
+               cmp -s public/index.html /tmp/fd-live-index.html &&
+               cmp -s public/career-hub.js /tmp/fd-live-hub.js; then
+              echo "Public HTML and hub script match this release"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Public release does not match deployed source"
+          exit 1
