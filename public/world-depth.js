@@ -35,3 +35,5 @@ function fdRecordsPage(){
 }
 const fdAwardEnd=endSeason;
 endSeason=function(){fdAwardSeason();let old=S.players.slice(),year=S.year;fdAwardEnd();let remaining=new Set(S.players.map(p=>p.id)),retired=S.fdRetired||(S.fdRetired=[]);for(let p of old){if(remaining.has(p.id)||!p.retired)continue;let apps=p.careerTotals?.apps||0;if(apps>=100||p.ability>=80){retired.push({id:p.id,name:p.name,nat:p.nat,year,apps,goals:p.careerTotals?.goals||0,assists:(p.fdCareerAssists||0)+(p.fdAssists||0),ability:p.ability})}}};
+
+function fdCareerPath(uid,slot){if(typeof uid!=='string'||!uid||/[.#$\[\]/]/.test(uid)||![1,2,3].includes(slot))throw Error('Geçersiz kariyer yolu');return 'users/'+uid+(slot===1?'/career':'/careerSlots/slot'+slot)}
