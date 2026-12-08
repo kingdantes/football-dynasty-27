@@ -135,3 +135,16 @@ assert.equal(run("fdSimPersonality(mentorPerson(2,20,16))"),'Profesyonel');
 assert.equal(run("fdSimPersonality(mentorPerson(2,20,8))"),'Lakayit');
 assert(run("fdLeadershipScore(mentorPerson(1,31,18))>fdLeadershipScore(mentorPerson(2,20,8))"));
 console.log('Mentoring eligibility, language, workload, bounded groups, weekly idempotency and personality progression passed');
+
+run(slice(html,'function fdCommercialDefaults(','function fdCommercialEnable('));
+assert(run("(()=>{let c=economyFixture(),s=fdCommercialDefaults(c,19),q=fdCommercialQuote(c,s);return s.capacity>=1000&&s.capacity<=100000&&Math.abs(q.gate-c.revenue*.20)<c.revenue*.001})()"),'Neutral gate estimate is calibrated to old income');
+assert(run("(()=>{let c=economyFixture(),s=fdCommercialDefaults(c),q=fdCommercialQuote(c,{...s,seasonShare:.6});return q.attendance<=s.capacity&&q.seasonSeats<=s.capacity*.6+1&&q.seasonPrice===q.price*s.homeGames*.8})()"),'No double selling seats; season discount');
+assert(run("(()=>{let c=economyFixture(),s=fdCommercialDefaults(c);return fdCommercialQuote(c,{...s,priceFactor:1.5}).singleSeats<fdCommercialQuote(c,{...s,priceFactor:.7}).singleSeats})()"),'Ticket price affects demand');
+assert(run("(()=>{let c=economyFixture(),s=fdCommercialDefaults(c);return fdCommercialQuote({...c,fdFans:{support:90}},s).attendance>fdCommercialQuote({...c,fdFans:{support:30}},s).attendance})()"));
+assert(run("(()=>{let c=economyFixture();c.fdCommercial=fdCommercialDefaults(c);c.fdCommercial.sponsor={annual:1234567,weeks:2};return fdEconomyIncome(c).sponsor===1234567&&fdEconomyIncome(c).gate===fdCommercialQuote(c,c.fdCommercial).gate})()"),'Replace baseline income, never add twice');
+assert(run("(()=>{let c=economyFixture();c.fdCommercial=fdCommercialDefaults(c);c.fdCommercial.sponsor={annual:1234567,weeks:2};fdCommercialTick(c,1);fdCommercialTick(c,1);return c.fdCommercial.sponsor.weeks===1})()"));
+assert(run("(()=>{let c=economyFixture();c.fdCommercial=fdCommercialDefaults(c);c.fdCommercial.sponsor={annual:1234567,weeks:1};fdCommercialTick(c,1);return c.fdCommercial.sponsor===null&&fdEconomyIncome(c).sponsor===27000000})()"));
+assert(run("(()=>{let c=economyFixture(),s=fdCommercialDefaults(c);return !fdCommercialCanExpand({...c,cash:1000},s,1e7)&&!fdCommercialCanExpand({...c,ban:1},s,0)&&!fdCommercialCanExpand(c,{...s,capacity:100000},0)})()"));
+assert(run("(()=>{let c=economyFixture();c.fdCommercial=fdCommercialDefaults(c);const s=c.fdCommercial,initial=s.capacity;s.project={...fdCommercialProjectQuote(c,s),weeks:2};fdCommercialTick(c,1);fdCommercialTick(c,1);if(s.capacity!==initial)return false;fdCommercialTick(c,2);return s.capacity>initial&&!s.project})()"));
+assert(run("(()=>{let c=economyFixture();let s=fdCommercialDefaults(c);const raw=JSON.stringify(s);fdCommercialQuote(c,s);fdSponsorOffers(c);return JSON.stringify(s)===raw})()"));
+console.log('Commercial simulation, capacity, pricing, contracts and weekly idempotency passed');
