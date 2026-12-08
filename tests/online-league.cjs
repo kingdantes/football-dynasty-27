@@ -30,3 +30,17 @@ let next=fdRoomAdvance(room,'host',1,result.world,result.ready);assert.equal(nex
 let repeated=run('fdSharedLeagueResolve(room,"host",1,commands,42)');assert.deepEqual(JSON.parse(JSON.stringify(repeated.reports)),JSON.parse(JSON.stringify(result.reports)));console.log('Shared league engine: actual '+result.matches+' matches, two distinct manager formations and tactics in one match, manual keeper, readiness and ownership validation, immutable input, seeded replay, single revision advance passed');
 
 ctx.room=fdRoomInitialSave(fdRoomAccept(fdRoomCreate('host','guest','Subset',1),'guest'),'host',{...subset,week}, {host:pair[0],guest:pair[1]});ctx.commands.host.lineup=undefined;const subsetResult=run('fdSharedLeagueResolve(room,"host",1,commands,42)');assert(subsetResult.matches>0&&subsetResult.matches<=12);assert.equal(subsetResult.world.week,week+1);assert.equal(subsetResult.world.clubs.length,subset.clubs.length);console.log('One-league beta world generated and resolved without touching solo saves');
+
+let multi=fdOnlineMakeTestRoom();
+function fdOnlineMakeTestRoom(){return fdRoomInitialSave(fdRoomAccept(fdRoomCreate('host','guest','Multi-season',1),'guest'),'host',JSON.parse(JSON.stringify(subset)),{host:pair[0],guest:pair[1]})}
+ctx.multi=multi;let years=[],played=0;
+for(let i=0;i<106;i++){
+ ctx.commands.host.revision=multi.save.revision;ctx.commands.guest.revision=multi.save.revision;
+ let result=run('fdSharedLeagueResolve(multi,"host",multi.save.revision,commands,42+multi.save.revision)');
+ let w=result.world,old=multi.save.world;
+ if(old.week===53){assert.equal(w.year,old.year+1);assert.equal(w.week,1);assert(w.clubs.every(c=>c.stats.p===0));assert(w.players.every(p=>p.apps===0&&p.fdAssists===0));assert(w.clubs.every(c=>w.players.filter(p=>p.club===c.id&&p.pos==='GK').length>=2));assert(w.fdSharedSeasons[0].clubs.every(c=>c.played===2*(w.clubs.length-1)));assert.equal(w.fdSharedSeasons[0].economyWeeks,52);years.push(w.year)}
+ else{assert.equal(w.week,old.week+1);assert(w.clubs.every(c=>Number.isFinite(c.cash)&&c.cash>=0&&Number.isFinite(c.debt)&&c.budget>=0));assert.equal(w.fdSharedEconomyWeeks,(old.fdSharedEconomyWeeks||0)+1);played+=result.matches}
+ assert(!Object.hasOwn(w,'manager'));assert.equal(run('S===null'),true);
+ multi={...multi,save:{...multi.save,revision:multi.save.revision+1,world:w,year:w.year,week:w.week}};ctx.multi=multi;
+}
+assert.deepEqual(years,[2027,2028]);assert.equal(multi.save.world.fdSharedSeasons.length,2);assert.equal(multi.save.revision,107);console.log('Online two complete seasons: '+played+' league matches, 106 ready-gated revisions, accounts isolated, finances, prize and youth rollover passed');
