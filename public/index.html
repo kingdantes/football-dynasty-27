@@ -161,6 +161,16 @@ function fdSaleQuote(p,b,team,interest){
  if(!Number.isFinite(fee)||fee<p.value*.65)return null;
  return {buyer:b.id,fee,wage,interest,missing,gain,years:3};
 }
+// Counteroffers never move a player; a final, separately confirmed amount is revalidated.
+function fdSaleCounterLimit(p,b,q){
+ if(!p||!b||!q||q.buyer!==b.id||!Number.isFinite(q.fee)||!Number.isFinite(q.interest)||!Number.isFinite(p.value))return 0;
+ const room=Math.min(.12,.025+Math.max(0,q.missing)*.02+Math.max(0,q.interest-52)*.0015);
+ const ceiling=Math.min(q.fee*(1+room),p.value*1.30,b.budget,b.cash-Math.max(0,b.revenue*.08));
+ return Math.max(q.fee,Math.floor(ceiling/1000)*1000);
+}
+function fdSaleCounterCheck(p,b,q,fee){
+ return !!q&&Number.isSafeInteger(fee)&&fee%1000===0&&fee>=q.fee&&fee<=fdSaleCounterLimit(p,b,q);
+}
 function fdSaleOptions(p){
  if(!p||p.club!==S.manager.club||!isWindow()||roster(p.club).length<=15)return [];
  const deals=S.fdDeals;if(deals?.loans?.some(x=>x.player===p.id)||deals?.pre?.some(x=>x.player===p.id))return [];
@@ -177,7 +187,27 @@ function fdSaleOptions(p){
 function sellDialog(id){
  const p=playerById(id);if(!p||p.club!==S.manager.club)return;
  const offers=fdSaleOptions(p);
- showModal('<h2>'+esc(p.name)+' · satış görüşmeleri</h2><p>Güncel tahmini değer: '+money(p.value)+'</p><p class="muted">Simüle teklifler alıcıların mevki ihtiyacı, kadro kalitesi, bütçesi ve oyuncunun ilgisine göre farklılaşır. Satış öncesinde şartlar tekrar denetlenir; rakam değişirse yeniden onay gerekir.</p>'+(offers.length?table(['Alıcı','Bonservis','Maaş / ay','İlgi','İşlem'],offers.map(q=>({cells:[esc(club(q.buyer)?.name||'Kulüp'),money(q.fee),money(q.wage),q.interest+'/100','<button onclick="sellTo('+id+','+q.buyer+','+q.fee+')">Kabul et</button>']}))):'<p>'+(isWindow()?'Uygun teklif yok. Kadro asgari sayısı, son kaleci, mevcut sözleşme, alıcı maliyesi veya oyuncu isteği engel olabilir.':'Transfer dönemi kapalı.')+'</p>')+'<button onclick="closeModal()">Kapat</button>');
+ showModal('<h2>'+esc(p.name)+' · satış görüşmeleri</h2><p>Güncel tahmini değer: '+money(p.value)+'</p><p class="muted">Simüle teklifler alıcıların mevki ihtiyacı, kadro kalitesi, bütçesi ve oyuncunun ilgisine göre farklılaşır. Satış öncesinde şartlar tekrar denetlenir; rakam değişirse yeniden onay gerekir.</p>'+(offers.length?table(['Alıcı','Bonservis','Maaş / ay','İlgi','İşlem'],offers.map(q=>({cells:[esc(club(q.buyer)?.name||'Kulüp'),money(q.fee),money(q.wage),q.interest+'/100','<button onclick="sellTo('+id+','+q.buyer+','+q.fee+')">Kabul et</button> <button onclick="fdSaleNegotiate('+id+','+q.buyer+')">Pazarlık yap</button>']}))):'<p>'+(isWindow()?'Uygun teklif yok. Kadro asgari sayısı, son kaleci, mevcut sözleşme, alıcı maliyesi veya oyuncu isteği engel olabilir.':'Transfer dönemi kapalı.')+'</p>')+'<button onclick="closeModal()">Kapat</button>');
+}
+function fdSaleNegotiate(id,bid){
+ const p=playerById(id),b=club(bid);if(!p||!b||p.club!==S.manager.club)return;
+ const q=fdSaleOptions(p).find(x=>x.buyer===bid);if(!q){sellDialog(id);return}
+ showModal('<h2>'+esc(p.name)+' · '+esc(b.name)+'</h2><p>İlk teklif: '+money(q.fee)+'</p><p>Karşı teklif için alıcının kadro ihtiyacı, oyuncunun ilgisi ve mali kapasitesi dikkate alınır. Bu işlem henüz satış yapmaz.</p><label>İstediğin bonservis (€)</label><input id="fdSaleCounter" type="number" min="'+q.fee+'" step="1000" value="'+Math.ceil(q.fee*1.05/1000)*1000+'"><div class="toolbar"><button onclick="fdSaleEvaluateCounter('+id+','+bid+','+q.fee+')">Karşı teklif gönder</button><button onclick="sellDialog('+id+')">Tekliflere dön</button></div><p id="fdSaleCounterResult" role="status"></p><div id="fdSaleCounterConfirm"></div>');
+}
+function fdSaleEvaluateCounter(id,bid,original){
+ const p=playerById(id),b=club(bid),q=fdSaleOptions(p).find(x=>x.buyer===bid);
+ const out=$('fdSaleCounterResult'),actions=$('fdSaleCounterConfirm');
+ if(!out||!actions)return;actions.innerHTML='';
+ if(!q||q.fee!==original){out.textContent='İlk teklif değişti. Teklif listesini yeniden aç.';return}
+ const fee=Number($('fdSaleCounter')?.value);
+ if(!fdSaleCounterCheck(p,b,q,fee)||!affordable(b,fee,q.wage)){out.textContent='Alıcı bu bedeli kabul etmiyor. Daha düşük bir karşı teklif dene.';return}
+ out.textContent='Alıcı '+money(fee)+' bedeli kabul etti. Satış henüz gerçekleşmedi.';
+ actions.innerHTML='<button class="primary" onclick="fdSaleConfirmCounter('+id+','+bid+','+original+','+fee+','+q.wage+')">Satışı tamamla · '+money(fee)+'</button>';
+}
+function fdSaleConfirmCounter(id,bid,original,fee,wage){
+ const p=playerById(id),b=club(bid),q=fdSaleOptions(p).find(x=>x.buyer===bid);
+ if(!q||q.fee!==original||q.wage!==wage||!fdSaleCounterCheck(p,b,q,fee)||!affordable(b,fee,q.wage)){sellDialog(id);return}
+ move(p,b,fee,q.wage,q.years);closeModal();autoLineup();commit('Pazarlık sonucu oyuncu '+money(fee)+' karşılığında satıldı.');
 }
 function sellTo(id,bid,quotedFee){
  const p=playerById(id),b=club(bid);

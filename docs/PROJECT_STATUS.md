@@ -85,3 +85,8 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - Main sürüm etiketi giriş, kariyer merkezi, yeni oyun ve oyun içi başlık/altbilgide v1.4.3.1; v1.4.4–1.4.6 aday mekanikleri henüz dahil değil. Yayın kapıları korunur.
 
 - v1.4.6 adayının 2b754ddfbcecaf50b70394ed495f031e8839420d iki aday iş akışı başarılı. Bu birleştirme yeni tek onay/modal davranışını ve browser testlerini taşır; son head yeniden test edilecek.
+
+## v1.4.7 aday — Satış pazarlıkları
+- v1.4.3.1 Hosting 48177584203 ve v1.4.6 world/online 48177718801/48177718709 inceleme sırasında devam ediyordu; yeni çalışma ayrı dalda, yayın sürecine müdahale etmez.
+- Solo satış ekranında karşı teklif: mevcut alıcı ihtiyacı/ilgiye göre sınırlı pazarlık payı, en fazla %12; toplam bedel piyasa değerinin %130'u, bütçe ve nakit rezervi sınırını aşmaz. Reddedilen karşı teklif hiçbir mali veya kadro değişikliği yapmaz. Kabulden sonra ayrı satış onayı, ilk teklif/maaş ve mali koşullar yeniden doğrulanır. Gerçek temsilci veya haftalar süren rekabet değildir.
+- 6 bağımsız test ve tarayıcı senaryosu eklendi; aday sürüm. Ana dal ve kullanıcının mevcut kaydı değişmedi.
