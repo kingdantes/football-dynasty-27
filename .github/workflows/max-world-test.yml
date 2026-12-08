@@ -1,0 +1,36 @@
+name: Max world candidate
+on:
+  push:
+    branches: [max-detail-v06]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: max-world-candidate
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Obtain pinned source snapshot
+        run: |
+          mkdir -p source
+          curl --fail --location --retry 2 --max-time 180 'https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.40.0/openfootballbase-data.tar.gz' -o source/release.tar.gz
+          tar -xzf source/release.tar.gz -C source
+          python -m pip install --quiet duckdb==1.4.4
+      - name: Generate real world catalog
+        run: python scripts/build_world.py source
+      - name: Validate engine, careers and season rollover
+        run: |
+          node --check public/world-engine.js
+          node tests/world-smoke.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: max-world-candidate
+          path: |
+            public/
+            firebase.json
+            world-report.json
+          retention-days: 7
