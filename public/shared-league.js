@@ -1,6 +1,6 @@
 'use strict';
 // Isolated shared league beta, only runs while no solo career is active.
-// Shared league rounds use the real minute engine. Staff and national teams are not resolved here. Club economy and season rollover are shared.
+// Shared league rounds use the real minute engine. National teams are not resolved here. Club economy and season rollover are shared.
 function fdSharedPlan(world,clubId,revision,command){
  if(!command||command.revision!==revision||command.club!==clubId||command.ready!==true)throw Error('Güncel ve yetkili hazır komutu gerekli');
  if(!Object.hasOwn(formationMap,command.formation)||!Object.hasOwn(modes,command.mode)||!['balanced','attack','defense'].includes(command.tactic))throw Error('Geçersiz taktik');
@@ -10,7 +10,8 @@ function fdSharedPlan(world,clubId,revision,command){
  if(!Array.isArray(line)||line.length!==slots.length)throw Error('Geçersiz kadro uzunluğu');
  for(let i=0;i<line.length;i++){const id=line[i];if(id===null)continue;const p=byId.get(id);if(!Number.isSafeInteger(id)||seen.has(id)||!p||p.club!==clubId||!fit(slots[i],p)||p.injury>1||p.fdBan>0)throw Error('Oyuncu bu kadroda kullanılamaz');seen.add(id)}
  const halftime=command.halftime||'none';if(!['none','adaptive','attack','defense','balanced'].includes(halftime))throw Error('Geçersiz devre arası planı');
- return {halftime,formation:command.formation,mode:command.mode,tactic:command.tactic,instructions,lineup:line.slice(),benchGK:command.benchGK===true};
+ const management=fdSharedManagementShape(command.management,world,clubId);
+ return {management,halftime,formation:command.formation,mode:command.mode,tactic:command.tactic,instructions,lineup:line.slice(),benchGK:command.benchGK===true};
 }
 function fdSharedLeagueResolve(room,uid,revision,commands,seed,proposals={}){
  if(!room?.accepted||room.phase!=='career'||uid!==room.meta.owner||room.save?.revision!==revision)throw Error('Oda yetkisi veya sürümü geçersiz');
@@ -32,13 +33,14 @@ function fdSharedLeagueResolve(room,uid,revision,commands,seed,proposals={}){
   for(const p of S.players){p.fitness=clamp(p.fitness+rnd(8,15),0,100);p.injury=Math.max(0,p.injury-1);updateValue(p)}
   fdSharedResolveTransfers(ids,revision,commands,proposals);
   fdSharedAITurn(ids);
+  fdSharedClubWeek(plans);
   for(const [id,plan] of plans)plan.lineup=plan.lineup.map(pid=>playerById(pid)?.club===id?pid:null);
   fdMatchSide=function(c,home){const plan=plans.get(c.id);if(!plan)return oldSide(c,home);let snapshot={manager:S.manager,formation:S.formation,mode:S.mode,tactic:S.tactic,fdInstructions:S.fdInstructions,manualXI:S.manualXI,benchGK:S.benchGK};try{
    S.manager={...snapshot.manager,club:c.id};S.formation=plan.formation;S.mode=plan.mode;S.tactic=plan.tactic;S.fdInstructions=plan.instructions;S.manualXI={club:c.id,formation:plan.formation,slots:plan.lineup};S.benchGK=plan.benchGK;
    return oldSide(c,home);
   }finally{Object.assign(S,snapshot)}};
   const reports=[],played=new Set();
-  for(const [country,tier] of leagueDefs){const f=fixtures(tier,country),idx=matchIndex(S.week,f.length);if(idx<0)continue;for(const [a,b] of f[idx]||[]){if(played.has(a)||played.has(b))throw Error('Aynı kulüp iki kez fikstürde');played.add(a);played.add(b);const m=fdSharedPlayMatch(club(a),club(b),plans);fdApplyMatch(m,club(a),club(b));if(plans.has(a)||plans.has(b))reports.push({a,b,competition:'Lig',year:S.year,week:S.week,g1:m.sides[0].goals,g2:m.sides[1].goals,sides:m.sides.map(s=>({id:s.id,...fdSharedSideReport(s)})),events:m.events});}}
+  for(const [country,tier] of leagueDefs){const f=fixtures(tier,country),idx=matchIndex(S.week,f.length);if(idx<0)continue;for(const [a,b] of f[idx]||[]){if(played.has(a)||played.has(b))throw Error('Aynı kulüp iki kez fikstürde');played.add(a);played.add(b);const m=fdSharedPlayMatch(club(a),club(b),plans);fdApplyMatch(m,club(a),club(b));fdSharedClubReaction(m,plans);if(plans.has(a)||plans.has(b))reports.push({a,b,competition:'Lig',year:S.year,week:S.week,g1:m.sides[0].goals,g2:m.sides[1].goals,sides:m.sides.map(s=>({id:s.id,...fdSharedSideReport(s)})),events:m.events});}}
   fdSharedCupTick(plans,reports);
   fdSharedFinances();
   S.fdSharedReports=(reports.concat(S.fdSharedReports||[])).slice(0,48);S.week++;delete S.manager;delete S.manualXI;delete S.fdInstructions;delete S.lineup;
@@ -64,6 +66,7 @@ function fdOnlineWorld(a,b,legacySingle=false){
 function fdSharedFinances(){
  // Base club ledger only; do not invoke the solo-only cup/national/board wrappers.
  previousFinances();
+ fdSharedClubExpenses();
  for(const x of fdContracts().loans){const p=playerById(x.player),parent=club(x.parent);if(p&&parent&&p.club===x.buyer)record(parent,'Kiralık oyuncu maaş payı',-Math.max(0,x.wage-p.wage)*12/52)}
  for(const c of S.clubs){
   if(c.cash<0){let borrowed=-c.cash;c.debt+=borrowed;record(c,'Acil borçlanma',borrowed)}
@@ -87,6 +90,7 @@ function fdSharedSeasonEnd(ids){
  for(const x of deals.loans){let p=playerById(x.player),parent=club(x.parent);if(p&&parent&&p.club===x.buyer){fdRosterMove(p,parent.id);p.wage=x.wage;p.contract=x.contract;if(x.term)p.fdTerm=x.term;else delete p.fdTerm;p.locked=false;log(p.name+' kiralıktan döndü.')}}deals.loans=[];
  for(const x of pre){let p=playerById(x.player);if(p&&p.club===x.seller&&p.contract===1){protectedPlayers.push([p.id,p.morale]);p.morale=0}}
  fdPreviousEnd();
+ fdSharedClubRenewSeason();
  summary.movements=S.clubs.filter(c=>c.tier!==oldTiers.get(c.id)).map(c=>({id:c.id,name:c.name,country:c.country,from:oldTiers.get(c.id),to:c.tier}));
  deals.pre=[];
  for(const [id,morale] of protectedPlayers){let p=playerById(id);if(p)p.morale=morale}
@@ -130,7 +134,7 @@ function fdSharedCupTick(plans,reports){
    let ast={...a.stats},bst={...b.stats},pool=roster(a.id).concat(roster(b.id)),prior=new Map(pool.map(p=>[p.id,fdSharedCupCounters.map(k=>p[k]||0)]));
    // Partial rest between league and midweek cup matches; injuries/bans persist.
    for(const p of pool)p.fitness=clamp(p.fitness+8,0,100);
-   let m=fdSharedPlayMatch(a,b,plans);fdApplyMatch(m,a,b);a.stats=ast;b.stats=bst;
+   let m=fdSharedPlayMatch(a,b,plans);fdApplyMatch(m,a,b);a.stats=ast;b.stats=bst;fdSharedClubReaction(m,plans);
    for(const p of pool){const before=prior.get(p.id),stats=p.fdSharedCupStats||(p.fdSharedCupStats={});for(let j=0;j<fdSharedCupCounters.length;j++){let k=fdSharedCupCounters[j],delta=(p[k]||0)-before[j];if(delta)stats[k]=(stats[k]||0)+delta;p[k]=before[j]}}
    let [x,y]=m.sides,tie=x.goals===y.goals,winner=tie?(Math.random()<.5?a.id:b.id):x.goals>y.goals?a.id:b.id;
    let report={a:a.id,b:b.id,year:S.year,week:S.week,competition:comp.name,round:comp.round,g1:x.goals,g2:y.goals,winner,penalty:tie};
@@ -170,4 +174,66 @@ function fdSharedSafePlan(world,id,revision,command){
  let safe={...command,xi:{}},slots=formationMap[command.formation]||[],seen=new Set(),players=new Map(world.players.map(p=>[p.id,p]));
  for(let i=0;i<slots.length;i++){let pid=command.xi[i],p=players.get(pid);if(Number.isSafeInteger(pid)&&p&&p.club===id&&!seen.has(pid)&&fit(slots[i],p)>0&&p.injury<=1&&!(p.fdBan>0)){seen.add(pid);safe.xi[i]=pid}}
  return fdSharedPlan(world,id,revision,safe);
+}
+
+const fdSharedManagementFields=['focus','intensity','individual','individualFocus','facility','staff'];
+function fdSharedManagementShape(raw,world,id){
+ if(raw==null)return null;
+ if(typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!fdSharedManagementFields.includes(k)))throw Error('Geçersiz kulüp yönetim planı');
+ if(!Object.hasOwn(fdTrainingFocus,raw.focus)||!['low','normal','high'].includes(raw.intensity))throw Error('Geçersiz antrenman');
+ if(raw.facility!=null&&!facilityKeys.includes(raw.facility)||raw.staff!=null&&!Object.hasOwn(fdRoles,raw.staff))throw Error('Geçersiz yatırım veya personel');
+ if(raw.individual!=null&&(!Number.isSafeInteger(raw.individual)||raw.individual<=0||!Object.hasOwn(fdTrainingFocus,raw.individualFocus)))throw Error('Geçersiz bireysel antrenman');
+ // A transferred or stale numeric player ID never grants control over another club.
+ const p=world.players.find(p=>p.id===raw.individual&&p.club===id);
+ return {...raw,individual:p?.id||null};
+}
+function fdSharedStaffQuote(c,role){
+ let current=c.fdStaff?.find(x=>x.role===role),rating=Math.min(96,Math.max(35,current?current.rating+5:Math.round(c.rep*.85)+5));
+ let wage=Math.max(500,Math.round(c.revenue*(.0004+rating*.000012)/12/100)*100);
+ return {rating,wage,cost:current?current.wage*3:0,available:!current||current.rating<96};
+}
+function fdSharedClubWeek(plans){
+ if(S.clubs.length>100)return;
+ for(const [id,plan] of plans){
+  const c=club(id),raw=plan.management,t=fdTraining(c),staff=fdStaff(c);c.facilities=c.facilities||facilities(c);
+  const actions=[];
+  if(raw){
+   t.focus=raw.focus;t.intensity=raw.intensity;
+   if(raw.individual&&playerById(raw.individual)?.club===id){
+    if(raw.individualFocus==='balanced')delete t.individual[raw.individual];else t.individual[raw.individual]=raw.individualFocus;
+   }
+   if(raw.facility){const ok=queueFacility(c,raw.facility);actions.push({kind:'facility',key:raw.facility,ok,text:ok?'Tesis projesi başladı':'Tesis yatırımı reddedildi: nakit, yasak, mevcut proje veya azami seviye'})}
+   if(raw.staff){let q=fdSharedStaffQuote(c,raw.staff),old=staff.find(p=>p.role===raw.staff),newPayroll=staff.reduce((n,p)=>n+p.wage,0)-(old?.wage||0)+q.wage;
+    let ok=q.available&&!c.ban&&c.cash-q.cost-q.wage*3>=c.revenue*.04&&(newPayroll*12+fdSharedWage(c))<=c.revenue*.75;
+    if(ok){if(q.cost)record(c,'Personel tazminatı',-q.cost);const p=fdMakeStaff(c,raw.staff);Object.assign(p,{rating:q.rating,wage:q.wage});c.fdStaff=c.fdStaff.filter(x=>x.role!==raw.staff).concat(p)}
+    actions.push({kind:'staff',key:raw.staff,ok,text:ok?'Yeni personel göreve başladı':'Personel değişimi reddedildi: mali sınır veya azami seviye'})
+   }
+  }
+  const manager=S.manager;try{S.manager={...manager,club:id};fdTrainWeek()}finally{S.manager=manager}
+  c.fdSharedManagement={year:S.year,week:S.week,actions};
+ }
+}
+function fdSharedClubReaction(m,plans){
+ if(S.clubs.length>100)return;
+ for(const s of m.sides){const c=club(s.id),other=m.sides.find(x=>x.id!==s.id);if(!plans.has(c.id))continue;
+  fdUpdateSupport(c,club(other.id),s.goals,other.goals);
+  const medical=c.fdStaff?.find(x=>x.role==='doctor');
+  for(const x of Object.values(s.players)){let p=playerById(x.id);if(x.injury&&p?.club===c.id){p.fdInjury={type:'Maç sakatlığı (simülasyon)',year:S.year,week:S.week,original:p.injury};if(p.injury>=2&&medical?.rating>=75&&Math.random()<.3)p.injury--}}
+ }
+}
+function fdSharedClubExpenses(){
+ if(S.clubs.length>100)return;
+ for(const c of S.clubs){
+  if(Array.isArray(c.fdStaff)){const cost=c.fdStaff.reduce((n,p)=>n+p.wage,0)*12/52;if(cost)record(c,'Teknik ekip maaşları',-cost)}
+  if(c.facilityProject&&--c.facilityProject.weeks<=0){const k=c.facilityProject.key;c.facilities[k]=Math.min(20,c.facilities[k]+1);delete c.facilityProject;log(c.name+' tesis yatırımı tamamlandı.')}
+  if(c.fdSharedManagement&&S.week%4===0&&c.stats.p>=6){const b=fdBoard(c),f=fdFans(c),rank=rankings(c.tier,c.country).findIndex(x=>x.id===c.id)+1;
+   f.board=clamp(f.board+(rank<=b.target?2:rank>b.target+3?-3:0),0,100);if(f.board<25)b.warnings++;else if(f.board>=50)b.warnings=Math.max(0,b.warnings-1);
+  }
+ }
+}
+function fdSharedClubRenewSeason(){
+ if(S.clubs.length>100)return;
+ for(const c of S.clubs){if(Array.isArray(c.fdStaff)){for(const p of c.fdStaff){p.years--;p.age++}c.fdStaff=c.fdStaff.filter(p=>p.years>0);for(const role of Object.keys(fdRoles))if(!c.fdStaff.some(p=>p.role===role))c.fdStaff.push(fdMakeStaff(c,role));}
+  if(c.fdTraining){for(const id of Object.keys(c.fdTraining.individual||{}))if(playerById(Number(id))?.club!==c.id)delete c.fdTraining.individual[id];}
+ }
 }
