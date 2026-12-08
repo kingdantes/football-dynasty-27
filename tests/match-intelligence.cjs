@@ -148,3 +148,14 @@ assert(run("(()=>{let c=economyFixture(),s=fdCommercialDefaults(c);return !fdCom
 assert(run("(()=>{let c=economyFixture();c.fdCommercial=fdCommercialDefaults(c);const s=c.fdCommercial,initial=s.capacity;s.project={...fdCommercialProjectQuote(c,s),weeks:2};fdCommercialTick(c,1);fdCommercialTick(c,1);if(s.capacity!==initial)return false;fdCommercialTick(c,2);return s.capacity>initial&&!s.project})()"));
 assert(run("(()=>{let c=economyFixture();let s=fdCommercialDefaults(c);const raw=JSON.stringify(s);fdCommercialQuote(c,s);fdSponsorOffers(c);return JSON.stringify(s)===raw})()"));
 console.log('Commercial simulation, capacity, pricing, contracts and weekly idempotency passed');
+
+const deletionHubSource=fs.readFileSync('public/career-hub.js','utf8');
+run(deletionHubSource.slice(deletionHubSource.indexOf('function fdDeletedSave(')));
+assert(run("(()=>{let x=fdDeleteRecord({rev:8,id:'remote',state:'new'},{rev:3,id:'old'},'delete',1);return x.rev===9&&x.deleted&&!Object.hasOwn(x,'state')})()"));
+assert(run("fdDeleteRecord(null,{rev:7},'delete',1).rev===8"));
+assert(run("(()=>{let x=fdDeleteRecord({rev:8,state:'new'},{rev:3},'delete',1);return fdDeleteRecord(x,{rev:3},'other',2)===x})()"));
+assert(run("fdDeleteRecord({rev:2,unknown:true},{rev:1},'delete',1)===undefined"));
+assert(run("fdDiscardDeletedPending({rev:9,id:'delete',deleted:true},{base:8})"));
+assert(!run("fdDiscardDeletedPending({rev:9,id:'delete',deleted:true},{base:9})"));
+assert(!run("fdDiscardDeletedPending({rev:9,id:'new',state:'x'},{base:8})"));
+console.log('Confirmed slot deletion overrides stale revision; idempotent tombstones and offline save guards passed');

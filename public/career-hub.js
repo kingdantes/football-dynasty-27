@@ -10,7 +10,7 @@ function fdHubSlotCard(item){
  const {slot,rev,summary,updatedAt,pending,error,busy,deleted}=item;
  const title=summary?.club|| (rev?'Kayıtlı kariyer':pending?'Yerel kariyer':'Boş kariyer yuvası');
  const desc=summary?esc(summary.manager)+' · '+esc(summary.year+'/'+String(summary.year+1).slice(-2))+' · Hafta '+esc(summary.week)+(summary.retired?' · Emekli':''):(rev?'Eski kayıt · Açtığında ayrıntılar yüklenir.':'Yeni bir futbol dünyası oluşturabilirsin.');
- return '<article class="card fd-hub-slot" data-state="'+(rev?'occupied':'empty')+'"><div class="fd-hub-slot-head"><small>YUVA '+slot+'</small><span class="fd-hub-status">'+(error?'Erişim hatası':pending?'Yerel kayıt bekliyor':rev?'Kayıtlı':deleted?'Silindi · Boş':'Boş')+'</span></div><h3>'+esc(title)+'</h3><p>'+desc+'</p>'+(rev?'<p class="muted">Son kayıt: '+esc(fdHubDate(updatedAt))+'</p>':'')+(pending?'<p class="warn">Bu cihazda eşitlenmemiş kayıt olabilir. Açınca kayıt kontrolü yapılır.</p>':'')+(error?'<p class="bad">'+esc(error)+'</p><button onclick="window.fdHubReload()">Tekrar dene</button>':'<button class="primary" '+(busy?'disabled':'')+' onclick="window.fdHubOpen('+slot+')">'+(rev||pending?'Kariyere devam et':'Yeni kariyer oluştur')+'</button>')+(!error&&rev?'<div class="toolbar"><button '+(busy?'disabled':'')+' onclick="window.fdHubBackup('+slot+')">Bulut yedeğini indir</button>'+(!summary?'<button '+(busy?'disabled':'')+' onclick="window.fdHubDetails('+slot+')">Kayıt ayrıntılarını getir</button>':'')+'<button class="fd-delete-button" '+(busy||pending?'disabled':'')+' onclick="window.fdHubDelete('+slot+')">Kariyeri sil</button>'+'</div>':'')+(pending&&rev?'<small>Silmek için önce bu cihazdaki bekleyen kaydı çöz.</small>':'')+'</article>';
+ return '<article class="card fd-hub-slot" data-state="'+(rev?'occupied':'empty')+'"><div class="fd-hub-slot-head"><small>YUVA '+slot+'</small><span class="fd-hub-status">'+(error?'Erişim hatası':pending?'Yerel kayıt bekliyor':rev?'Kayıtlı':deleted?'Silindi · Boş':'Boş')+'</span></div><h3>'+esc(title)+'</h3><p>'+desc+'</p>'+(rev?'<p class="muted">Son kayıt: '+esc(fdHubDate(updatedAt))+'</p>':'')+(pending?'<p class="warn">Bu cihazda eşitlenmemiş kayıt olabilir. Açınca kayıt kontrolü yapılır.</p>':'')+(error?'<p class="bad">'+esc(error)+'</p><button onclick="window.fdHubReload()">Tekrar dene</button>':'<button class="primary" '+(busy?'disabled':'')+' onclick="window.fdHubOpen('+slot+')">'+(rev||pending?'Kariyere devam et':'Yeni kariyer oluştur')+'</button>')+(!error&&rev?'<div class="toolbar"><button '+(busy?'disabled':'')+' onclick="window.fdHubBackup('+slot+')">Bulut yedeğini indir</button>'+(!summary?'<button '+(busy?'disabled':'')+' onclick="window.fdHubDetails('+slot+')">Kayıt ayrıntılarını getir</button>':'')+'</div>':'')+(!error&&(rev||pending)?'<div class="toolbar"><button class="fd-delete-button" '+(busy?'disabled':'')+' onclick="window.fdHubDelete('+slot+')">Kariyeri sil</button></div>':'')+(pending?'<small>Silme onayı, bu yuvadaki bekleyen yerel değişiklikleri de kaldırır.</small>':'')+'</article>';
 }
 function fdHubRender(data){
  const el=$('hubContent');if(!el)return;
@@ -24,7 +24,14 @@ function fdHubRender(data){
 
 function fdDeletedSave(x){return !!x&&x.deleted===true&&Number.isSafeInteger(x.rev)&&x.rev>=1&&typeof x.id==='string'&&!Object.hasOwn(x,'state')}
 function fdDeleteRecord(current,expected,id,stamp){
- if(!current||fdDeletedSave(current)||typeof current.state!=='string'||!Number.isSafeInteger(current.rev)||current.rev<1||current.rev!==expected.rev||current.id!==expected.id)return undefined;
- // Monotonic tombstone: removes the payload, but stale clients cannot overwrite a newly reused slot.
- return {rev:current.rev+1,id,deleted:true,updatedAt:stamp};
+ // Explicit confirmation applies to the selected slot, including newer writes.
+ const floor=Number.isSafeInteger(expected?.rev)&&expected.rev>=0?expected.rev:0;
+ if(fdDeletedSave(current))return current;
+ if(current!=null&&(!Number.isSafeInteger(current.rev)||current.rev<1||typeof current.state!=='string'))return undefined;
+ const rev=Math.max(floor,current?.rev||0);
+ if(!Number.isSafeInteger(rev+1))return undefined;
+ return {rev:rev+1,id,deleted:true,updatedAt:stamp};
+}
+function fdDiscardDeletedPending(record,pending){
+ return fdDeletedSave(record)&&!!pending&&Number.isSafeInteger(pending.base)&&pending.base<record.rev;
 }

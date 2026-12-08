@@ -15,7 +15,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  Object.assign(window,{initializeApp:()=>({}),getAuth:()=>({}),getDatabase:()=>({}),GoogleAuthProvider:class{},signInWithPopup:async()=>{},signOut:async()=>{},ref:(db,p)=>p});
  function val(p){if(p==='.info/connected')return window.__connected!==false;if(Object.hasOwn(window.__db,p))return window.__db[p];let a=p.split('/'),k=a.pop(),root=a.join('/');return window.__db[root]?.[k]??null}
  const snapshot=p=>({val:()=>val(p)});
- Object.assign(window,{set:async(p,v)=>{window.__db[p]=v;window.__writes.push(p)},get:async p=>{window.__reads.push(p);return snapshot(p)},onValue:(p,fn)=>{window.__reads.push(p);window.__listeners.set(p,fn);queueMicrotask(()=>fn(snapshot(p)));return ()=>window.__listeners.delete(p)},onAuthStateChanged:(auth,fn)=>{queueMicrotask(()=>fn({uid:'test-user',displayName:'Test menajer'}))},serverTimestamp:()=>Date.now(),runTransaction:async(p,fn)=>{if(window.__racePath===p){window.__racePath=null;window.__db[p]={...window.__db[p],rev:window.__db[p].rev+1,id:'newer-device'};}let next=fn(val(p));if(next===undefined)return {committed:false};window.__db[p]=next;window.__writes.push(p);window.__listeners.get(p)?.(snapshot(p));return {committed:true}}});
+ Object.assign(window,{set:async(p,v)=>{window.__db[p]=v;window.__writes.push(p)},get:async p=>{window.__reads.push(p);return snapshot(p)},onValue:(p,fn)=>{window.__reads.push(p);window.__listeners.set(p,fn);queueMicrotask(()=>fn(snapshot(p)));return ()=>window.__listeners.delete(p)},onAuthStateChanged:(auth,fn)=>{queueMicrotask(()=>fn({uid:'test-user',displayName:'Test menajer'}))},serverTimestamp:()=>Date.now(),runTransaction:async(p,fn)=>{if(window.__racePath===p){window.__racePath=null;window.__db[p]={...window.__db[p],rev:window.__db[p].rev+1,id:'newer-device'};}let next=fn(val(p));if(next===undefined)return {committed:false};window.__db[p]=next;window.__writes.push(p);window.__listeners.get(p)?.(snapshot(p));return {committed:true,snapshot:snapshot(p)}}});
  }
  await page.evaluate(mock);
  const moduleCode=full.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;\s*$/gm,'');
@@ -47,23 +47,23 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  const slot2=page.locator('.fd-hub-slot').nth(1),del=slot2.getByRole('button',{name:'Kariyeri sil',exact:true});
  cancelConfirm=true;await del.click();cancelConfirm=false;assert.equal(await page.evaluate(()=>__writes.length),1);
  typed='HAYIR';await del.click();typed='SIL';assert.equal(await page.evaluate(()=>__writes.length),1);
- // Pending records are never silently removed by deletion.
+ // Explicit deletion removes the latest remote revision and selected local pending copy.
  await page.evaluate(()=>localStorage.setItem('fd27-pending-test-user-slot2','pending'));
- await page.getByRole('button',{name:'Kayıt listesini yenile',exact:true}).click();await slot2.getByText('Yerel kayıt bekliyor',{exact:true}).waitFor();assert(await del.isDisabled());
- await page.evaluate(()=>localStorage.removeItem('fd27-pending-test-user-slot2'));
- await page.getByRole('button',{name:'Kayıt listesini yenile',exact:true}).click();await del.waitFor();
- // A write from another device after confirmation but before the transaction must abort deletion.
+ await page.getByRole('button',{name:'Kayıt listesini yenile',exact:true}).click();await slot2.getByText('Yerel kayıt bekliyor',{exact:true}).waitFor();assert(!(await del.isDisabled()));
+ cancelConfirm=true;await del.click();cancelConfirm=false;assert.equal(await page.evaluate(()=>localStorage.getItem('fd27-pending-test-user-slot2')),'pending');
  await page.evaluate(()=>window.__racePath='users/test-user/careerSlots/slot2');await del.click();
- await page.waitForFunction(()=>document.getElementById('cloudstatus').textContent.includes('Silme doğrulanamadı'));
- assert.equal(await page.evaluate(()=>__db['users/test-user/careerSlots/slot2'].id),'newer-device');assert.equal(await page.evaluate(()=>__writes.length),1);
- await del.click();await slot2.getByText('Silindi · Boş',{exact:true}).waitFor();
+ await slot2.getByText('Silindi · Boş',{exact:true}).waitFor();
+ await page.waitForFunction(()=>document.getElementById('cloudstatus').textContent.includes('silindi.'));
  const tombstone=await page.evaluate(()=>__db['users/test-user/careerSlots/slot2']);assert.equal(tombstone.rev,3);assert(tombstone.deleted&&!Object.hasOwn(tombstone,'state'));assert.equal(await page.evaluate(()=>__db['users/test-user/career'].rev),7);
- assert(await page.evaluate(()=>fdDeleteRecord(__db['users/test-user/careerSlots/slot2'],{rev:2,id:'newer-device'},'stale',1)===undefined));
- await slot2.getByRole('button',{name:'Yeni kariyer oluştur',exact:true}).click();await page.locator('#managerName').fill('Yeniden açılan yuva');
+ assert.equal(await page.evaluate(()=>localStorage.getItem('fd27-pending-test-user-slot2')),null);
+ assert(await page.evaluate(()=>fdDeleteRecord(__db['users/test-user/careerSlots/slot2'],{rev:2},'stale',1).rev===3));
+ assert(await page.evaluate(()=>fdDiscardDeletedPending(__db['users/test-user/careerSlots/slot2'],{base:2})));
+ await page.evaluate(()=>localStorage.setItem('fd27-pending-test-user-slot2',JSON.stringify({base:2,id:'old-offline-device',state:window.__fixture})));
+ await slot2.getByRole('button',{name:'Yeni kariyer oluştur',exact:true}).click();await page.locator('#managerName').fill('Yeniden açılan yuva');assert.equal(await page.evaluate(()=>localStorage.getItem('fd27-pending-test-user-slot2')),null);
  await page.getByRole('button',{name:'Kariyere başla',exact:true}).click();await page.waitForFunction(()=>__db['users/test-user/careerSlots/slot2']?.rev===4,{},{timeout:60000});
  assert.equal(await page.evaluate(()=>__db['users/test-user/careerSlots/slot2'].summary.manager),'Yeniden açılan yuva');
  assert.equal(await page.evaluate(()=>__db['users/test-user/career'].rev),7);assert(await page.evaluate(()=>__writes.every(p=>p==='users/test-user/careerSlots/slot2')));
- console.log('Delete cancellation, typed confirmation, pending guard, concurrent save rejection, payload removal, slot reuse and other save preservation passed');
+ console.log('Delete cancellation, typed confirmation, confirmed pending cleanup, concurrent save deletion, payload removal, slot reuse and other save preservation passed');
  await page.waitForFunction(()=>!!window.fdImportContext?.());
  const writesBefore=await page.evaluate(()=>__writes.length);
  await page.evaluate(async()=>{let bad=JSON.parse(gameCloud.snapshot());bad.players[1].id=bad.players[0].id;await importSave({files:[new Blob([JSON.stringify(bad)])],value:'test'})});
