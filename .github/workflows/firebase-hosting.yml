@@ -39,6 +39,9 @@ jobs:
           node --check public/contracts.js
           node --check public/competitions.js
           node --check public/save-codec.js
+          node --check public/match-engine.js
+          node --check public/club-life.js
+          node --check public/national.js
           node tests/world-smoke.cjs
       - name: Verify browser interactions
         run: |
