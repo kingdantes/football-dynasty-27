@@ -1,0 +1,49 @@
+name: Publish validated online room rules
+on:
+  push:
+    branches: [online-rules-rollout-v13]
+    paths: ['.github/workflows/online-rules-rollout.yml']
+permissions:
+  contents: read
+concurrency:
+  group: fd27-production-rules
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify additive rule merge offline
+        run: |
+          python - <<'PY'
+          from online.rollout import merge_rules
+          import json
+          patch=json.load(open('online/room-rules.json'))
+          current={'rules':{'.read':False,'.write':False,'users':{'$uid':{'.read':'auth != null && auth.uid === $uid','.write':'auth != null && auth.uid === $uid'}},'unrelated':{'.read':False}}}
+          result=merge_rules(current,patch)
+          assert all(result['rules'][k]==v for k,v in current['rules'].items())
+          assert result['rules']['fdSharedRooms']==patch['fdSharedRooms']
+          assert merge_rules(result,patch)==result
+          try:
+              merge_rules({'rules':{**current['rules'],'fdSharedRooms':{'.read':True}}},patch)
+          except ValueError:
+              pass
+          else:
+              raise AssertionError('Existing different rules must not be overwritten')
+          print('Additive merge and collision protection passed.')
+          PY
+      - name: Install authentication library
+        run: python -m pip install --quiet google-auth requests
+      - name: Apply tested online rules preserving existing private rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python online/rollout.py
+      - name: Retain previous rules for recovery
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rules-before-online-v13
+          path: rules-backup/before.json
+          if-no-files-found: ignore
+          retention-days: 7
