@@ -1,6 +1,6 @@
 'use strict';
 // Isolated shared league beta, only runs while no solo career is active.
-// Shared league rounds use the real minute engine. Transfers, cups, staff and national teams are not resolved here. Club economy and season rollover are shared.
+// Shared league rounds use the real minute engine. Cups, staff and national teams are not resolved here. Club economy and season rollover are shared.
 function fdSharedPlan(world,clubId,revision,command){
  if(!command||command.revision!==revision||command.club!==clubId||command.ready!==true)throw Error('Güncel ve yetkili hazır komutu gerekli');
  if(!Object.hasOwn(formationMap,command.formation)||!Object.hasOwn(modes,command.mode)||!['balanced','attack','defense'].includes(command.tactic))throw Error('Geçersiz taktik');
@@ -10,7 +10,7 @@ function fdSharedPlan(world,clubId,revision,command){
  for(let i=0;i<line.length;i++){const id=line[i];if(id===null)continue;const p=byId.get(id);if(!Number.isSafeInteger(id)||seen.has(id)||!p||p.club!==clubId||!fit(slots[i],p)||p.injury>1||p.fdBan>0)throw Error('Oyuncu bu kadroda kullanılamaz');seen.add(id)}
  return {formation:command.formation,mode:command.mode,tactic:command.tactic,instructions,lineup:line.slice(),benchGK:command.benchGK===true};
 }
-function fdSharedLeagueResolve(room,uid,revision,commands,seed){
+function fdSharedLeagueResolve(room,uid,revision,commands,seed,proposals={}){
  if(!room?.accepted||room.phase!=='career'||uid!==room.meta.owner||room.save?.revision!==revision)throw Error('Oda yetkisi veya sürümü geçersiz');
  const original=room.save.world,ids=room.save.clubs,users=[room.meta.owner,room.meta.guest];
  if(!original?.fdShared||Object.hasOwn(original,'manager')||original.week>53||original.worldVersion!==5||new Set(users.map(u=>ids[u])).size!==2)throw Error('Ortak lig dünyası geçersiz veya sezon geçişi gerekiyor');
@@ -28,6 +28,8 @@ function fdSharedLeagueResolve(room,uid,revision,commands,seed){
    return {world:JSON.parse(JSON.stringify(S)),ready:Object.fromEntries(users.map(u=>[u,revision])),matches:0,reports:[]};
   }
   for(const p of S.players){p.fitness=clamp(p.fitness+rnd(8,15),0,100);p.injury=Math.max(0,p.injury-1);updateValue(p)}
+  fdSharedResolveTransfers(ids,revision,commands,proposals);
+  for(const [id,plan] of plans)plan.lineup=plan.lineup.map(pid=>playerById(pid)?.club===id?pid:null);
   fdMatchSide=function(c,home){const plan=plans.get(c.id);if(!plan)return oldSide(c,home);let snapshot={manager:S.manager,formation:S.formation,mode:S.mode,tactic:S.tactic,fdInstructions:S.fdInstructions,manualXI:S.manualXI,benchGK:S.benchGK};try{
    S.manager={...snapshot.manager,club:c.id};S.formation=plan.formation;S.mode=plan.mode;S.tactic=plan.tactic;S.fdInstructions=plan.instructions;S.manualXI={club:c.id,formation:plan.formation,slots:plan.lineup};S.benchGK=plan.benchGK;
    return oldSide(c,home);
