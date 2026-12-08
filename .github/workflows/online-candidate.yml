@@ -1,12 +1,12 @@
 name: Online league candidate
 on:
   push:
-    branches: [online-club-life-v137]
+    branches: [stadium-ui-v138]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: online-club-life-v137
+  group: stadium-ui-v138
   cancel-in-progress: true
 jobs:
   security:
@@ -48,3 +48,13 @@ jobs:
           npm install --no-save --no-package-lock playwright-core@1.55.0
           node tests/career-hub-browser.cjs
           node tests/online-browser.cjs
+          node tests/tactics-browser.cjs
+          node tests/stadium-ui-browser.cjs
+      - name: Retain UI screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stadium-ui-screenshots
+          path: ui-previews/
+          if-no-files-found: ignore
+          retention-days: 7
