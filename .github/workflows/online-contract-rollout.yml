@@ -1,0 +1,49 @@
+name: Publish validated online contract rules
+on:
+  push:
+    branches: [online-contract-rules-v133]
+    paths: ['.github/workflows/online-contract-rollout.yml']
+permissions:
+  contents: read
+concurrency:
+  group: fd27-production-rules
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact previous rules and migration scope
+        run: |
+          python - <<'PY'
+          from online.rollout import merge_rules
+          import json,copy
+          old=json.load(open('online/room-rules-v132-before.json'))
+          patch=json.load(open('online/room-rules.json'))
+          normalized=copy.deepcopy(patch)
+          room=normalized['fdSharedRooms']['$room']
+          before=old['fdSharedRooms']['$room']
+          for field in ['proposals','commands','save']:
+              room[field]=before[field]
+          assert normalized==old
+          current={'rules':{'.read':False,'.write':False,'users':{'$uid':{'.read':'auth != null && auth.uid === $uid','.write':'auth != null && auth.uid === $uid'}},**old}}
+          result=merge_rules(current,patch,old)
+          assert result['rules']['users']==current['rules']['users']
+          assert merge_rules(result,patch,old)==result
+          print('Only shared contract proposal, approval and revision rules changed.')
+          PY
+      - name: Install authentication library
+        run: python -m pip install --quiet google-auth requests
+      - name: Apply tested contract rules preserving private rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python online/rollout.py
+      - name: Retain previous rules for recovery
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rules-before-online-v133
+          path: rules-backup/before.json
+          if-no-files-found: ignore
+          retention-days: 7
