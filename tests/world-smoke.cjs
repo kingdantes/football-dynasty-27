@@ -36,6 +36,8 @@ run('advance(4)');assert(run('S.fdMatchReports.every(r=>!r.detail||r.detail.side
 console.log('Optimal assignment, tactical and staff screens, health and supporter simulation passed');
 assert.equal(run('S.week'),5);assert(run('S.clubs.some(c=>c.stats.p>0)'));assert(run('S.clubs.every(c=>Number.isFinite(c.cash))'));
 console.log('4 weeks simulated');
+function checkRosterIndex(){assert(run('(()=>{let expected=new Map();for(let p of S.players){let a=expected.get(p.club)||[];a.push(p.id);expected.set(p.club,a)}return [...S.clubs.map(c=>c.id),0].every(id=>{let a=roster(id).map(p=>p.id).sort((a,b)=>a-b),b=(expected.get(id)||[]).sort((a,b)=>a-b);return a.length===b.length&&a.every((x,i)=>x===b[i])})})()'))}
+checkRosterIndex();run('let perfPlayer=roster(me().id)[0],perfClub=perfPlayer.club;fdRosterMove(perfPlayer,0)');checkRosterIndex();run('fdRosterMove(perfPlayer,perfClub)');checkRosterIndex();console.log('Incremental roster moves preserve authoritative player membership');
 const snap=run('JSON.stringify(S)');
 ctx.saved=snap;
 run('gameCloud.load(JSON.parse(saved))');
@@ -48,7 +50,7 @@ run('S.clubs[0].cash=S.clubs[0].revenue;S.clubs[0].ban=0;S.clubs[0].facilityProj
 assert.equal(run('fdCareerPath("example",1)'),'users/example/career');assert.equal(run('fdCareerPath("example",2)'),'users/example/careerSlots/slot2');assert.throws(()=>run('fdCareerPath("bad/uid",1)'));assert.throws(()=>run('fdCareerPath("example",4)'));
 assert(run('fdWorldAwards().length>0'));assert(run('S.fdRetired.length>0'));assert(run('fdRecordsPage().includes("Yıllık ödüller")'));
 run('let initialPopulation=S.players.length');for(let i=0;i<52;i++)run('if(me())fdFans(me()).board=80;advance(1)');assert.equal(run('S.year'),2028);assert(run('valid(S)'));checkSaveSize();console.log('Second full season and preserved statistics passed');
-for(let i=0;i<8;i++){run('S.week=52;endSeason()');assert.equal(run('S.year'),2029+i);assert(run('valid(S)'));console.log('Accelerated rollover verified:',2029+i,'players:',run('S.players.length'));}assert.equal(run('S.year'),2036);assert(run('valid(S)'));assert(run('S.players.length<initialPopulation*1.8'));assert(run('S.clubs.every(c=>roster(c.id).filter(p=>p.pos==="GK").length>=2)'));assert(run('S.players.every(p=>Number.isFinite(p.value))'));checkSaveSize();console.log('Ten season transitions, roster sustainability, valid saves and isolated slot paths passed');
+for(let i=0;i<8;i++){run('S.week=52;endSeason()');assert.equal(run('S.year'),2029+i);assert(run('valid(S)'));checkRosterIndex();console.log('Accelerated rollover verified:',2029+i,'players:',run('S.players.length'));}assert.equal(run('S.year'),2036);assert(run('valid(S)'));assert(run('S.players.length<initialPopulation*1.8'));assert(run('S.clubs.every(c=>roster(c.id).filter(p=>p.pos==="GK").length>=2)'));assert(run('S.players.every(p=>Number.isFinite(p.value))'));checkSaveSize();console.log('Ten season transitions, roster sustainability, valid saves and isolated slot paths passed');
 run('configureWorld(false);oldNewGame()');
 assert.equal(run('S.worldVersion'),4);
 const old=run('JSON.stringify(S)');ctx.old=old;
