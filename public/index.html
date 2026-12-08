@@ -75,7 +75,7 @@ function news(){return `<h2>Haberler</h2><div class="card">${feed(200)}</div>`}f
 function exportSave(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='football-dynasty-'+S.year+'-h'+S.week+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}function valid(x){return x&&x.version===1&&Array.isArray(x.clubs)&&([26,legacyDefs.length,defs.length].includes(x.clubs.length))&&Array.isArray(x.players)&&x.manager&&Array.isArray(x.manager.assets)&&Array.isArray(x.news)&&Array.isArray(x.history)&&Array.isArray(x.last)&&Array.isArray(x.transferHistory)&&Number.isFinite(x.year)&&x.week>=1&&x.week<=52&&Object.hasOwn(modes,x.mode)&&Object.hasOwn(formationMap,x.formation)}async function importSave(input){let f=input.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!valid(x))throw Error('Geçersiz kayıt');if(S&&!confirm('Bu yuvadaki mevcut kariyer değiştirilecek. Önce yedek aldıysan devam et.'))return;S=x;invalidateRoster();migrateWorld();page='home';autoLineup();commit('Kariyer kaydı yüklendi.')}catch(e){alert('Kayıt yüklenemedi: '+e.message)}}function resetDialog(){showModal('<h2>Yeni kariyer</h2><p>Yeni kariyeri başlattığında mevcut bulut kaydı değiştirilecek. Önce dışa aktararak yedekleyebilirsin.</p><button onclick="resetGame()">Yeni kariyer oluştur</button> <button onclick="closeModal()">Vazgeç</button>')}function resetGame(){S=null;closeModal();start()}
 function migrateWorld(){if(!S)return;if(S.clubs.length===26){S.nextId=Math.max(S.nextId||1,S.players.reduce((n,p)=>Math.max(n,p.id+1),1));for(let i=26;i<legacyDefs.length;i++){let c=buildClub(legacyDefs[i],i);S.clubs.push(c);seedRoster(c);}S.worldVersion=3;if(S.week>3)S.deferForeign=S.year;}if(S.clubs.length===legacyDefs.length)S.worldVersion=3;if(S.clubs.length===defs.length)S.worldVersion=4;for(let p of S.players)enrichPlayer(p);S.manager.languages=S.manager.languages||{};}
 
-window.gameCloud={load(x){if(x!==null&&!valid(x))throw Error('Kariyer biçimi uyumsuz');S=x;invalidateRoster();migrateWorld();page='home';message='';closeModal();render()},valid,exportSave,has:()=>!!S,snapshot:()=>S?JSON.stringify(S):null};
+window.gameCloud={clear(){S=null;invalidateRoster();page='home';message='';filter='';marketPage=0;marketCountry='';marketPos='';marketMax=0;},load(x){if(x!==null&&!valid(x))throw Error('Kariyer biçimi uyumsuz');S=x;invalidateRoster();migrateWorld();page='home';message='';closeModal();render()},valid,exportSave,has:()=>!!S,snapshot:()=>S?JSON.stringify(S):null};
 </script>
 <script src="world-data.js"></script>
 <script src="world-engine.js"></script>
@@ -144,12 +144,12 @@ async function reloadHub(){
 }
 function openHub(u){
  epoch++;if(unsub){unsub();unsub=null}user=u;ready=false;busy=false;conflict=false;pending=null;path=null;revision=0;hubActive=true;hubTab='solo';hubItems=[];hubLoading=true;
- if(typeof fdLive!=='undefined'&&fdLive)fdLiveCancel();
+ if(typeof fdLive!=='undefined'&&fdLive)fdLiveCancel();g.clear();
  ui('modal').classList.add('hidden');ui('cloudgate').classList.add('hidden');ui('app').classList.add('hidden');ui('app').innerHTML='';ui('headerActions').innerHTML='';ui('headerText').textContent='Kariyer merkezi · v1.2';ui('careerHub').classList.remove('hidden');ui('cloudbar').classList.remove('hidden');ui('cloudslot').parentElement.classList.add('hidden');status('Kayıtlar kontrol ediliyor…');drawHub();reloadHub();
 }
 window.fdHubTab=tab=>{if(!hubActive||!['solo','online','help'].includes(tab))return;hubTab=tab;drawHub()};
 window.fdHubReload=reloadHub;
 window.fdHubOpen=slot=>{if(!hubActive||!user||hubLoading||![1,2,3].includes(slot)||hubItems.find(x=>x.slot===slot)?.error)return;openCareer(user,slot)};
 ui('cloudhome').onclick=async()=>{if(!user||hubActive)return;if(pending||busy||conflict||typeof fdLive!=='undefined'&&fdLive){alert('Ana menüye dönmeden önce maçını bitir ve kayıt eşitlemesini tamamla.');return}let token=epoch;await stashQueue;if(token!==epoch||!user||pending||busy||conflict)return;openHub(user)};
-onAuthStateChanged(auth,u=>{if(u){openHub(u);}else{hubActive=false;epoch++;if(unsub)unsub();ready=false;user=null;pending=null;busy=false;conflict=false;ui('cloudbar').classList.add('hidden');g.load(null);gate('Google hesabınla giriş yap. Kariyerin cihazlar arasında otomatik yüklenir.',true);}});
+onAuthStateChanged(auth,u=>{if(u){openHub(u);}else{hubActive=false;epoch++;if(unsub)unsub();ready=false;user=null;pending=null;busy=false;conflict=false;ui('cloudbar').classList.add('hidden');g.clear();gate('Google hesabınla giriş yap. Kariyerin cihazlar arasında otomatik yüklenir.',true);}});
 </script></body></html>
