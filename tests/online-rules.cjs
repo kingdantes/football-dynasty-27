@@ -39,6 +39,18 @@ const {ref,set,get}=require('firebase/database');
  await assertSucceeds(w(h,r+'/save',{...record,revision:3,week:3}));
  await assertFails(w(h,r+'/proposals/host',bid));
  console.log('Immutable shared proposals, ownership, current revision and explicit sale consent passed');
+
+ const loan={...bid,revision:3,kind:'loan',years:1};
+ await assertFails(w(h,r+'/proposals/host',{...loan,years:2}));
+ await assertSucceeds(w(h,r+'/proposals/host',loan));
+ await assertFails(w(g,r+'/commands/guest',{...cmd(2),revision:3,approve:true}));
+ await assertSucceeds(w(g,r+'/commands/guest',{...cmd(2),revision:3,approve:true,approveKind:'loan'}));
+ await assertSucceeds(w(h,r+'/commands/host',{...cmd(1),revision:3,approve:false}));
+ await assertFails(w(h,r+'/save',{...record,revision:4,week:4}));
+ await assertSucceeds(w(h,r+'/save',{...record,revision:4,week:4,contractRevision:4}));
+ await assertFails(w(h,r+'/proposals/host',{...loan,revision:4,kind:'renew',seller:1,fee:1000}));
+ await assertSucceeds(w(h,r+'/proposals/host',{...loan,revision:4,kind:'renew',seller:1,fee:0}));
+ console.log('Typed contract security and legacy-client revision guard passed');
  // Seed a late-season record only in emulator, then test real client writes.
  await env.withSecurityRulesDisabled(async context=>{await set(ref(context.database(),r+'/save'),{...record,revision:53,week:53})});
  await assertFails(w(h,r+'/save',{...record,revision:54,year:2027,week:1}));

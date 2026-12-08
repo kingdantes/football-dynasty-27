@@ -29,7 +29,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await h.getByRole('button',{name:'Odayı yenile',exact:true}).click();await h.getByRole('button',{name:'Ortak sezonu başlat',exact:true}).click();await h.locator('#fdOnlineFormation').waitFor({timeout:60000});
  await g.getByRole('button',{name:'Odayı yenile',exact:true}).click();await g.locator('#fdOnlineFormation').waitFor();
  await h.getByRole('button',{name:'Kadro, puan durumu ve sonuçları getir',exact:true}).click();await h.getByText('Ortak transfer merkezi',{exact:true}).waitFor();
- await h.locator('#fdTransferPlayer').selectOption({index:1});await h.getByRole('button',{name:'Teklif gönder',exact:true}).click();await h.getByText('Gönderilen teklif:',{exact:false}).waitFor();
+ await h.locator('#fdTransferPlayer').selectOption(await h.locator('#fdTransferPlayer option:not([hidden])').nth(1).getAttribute('value'));await h.getByRole('button',{name:'Teklif gönder',exact:true}).click();await h.getByText('Gönderilen teklif:',{exact:false}).waitFor();
  assert.equal(db.fdSharedRooms[id].proposals.host.revision,1);
  assert.equal(db.fdSharedRooms[id].save.revision,1);assert(db.fdSharedRooms[id].save.state.startsWith('gz:'));
  await h.locator('#fdOnlineFormation').selectOption('4-4-2');await h.getByRole('button',{name:'Hazırım',exact:true}).click();await h.waitForFunction(()=>!document.querySelector('#fdOnlineFormation'));assert(await h.getByRole('button',{name:'Haftayı oynat',exact:true}).isDisabled());
