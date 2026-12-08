@@ -85,3 +85,5 @@ main{padding:24px clamp(16px,3vw,36px) 40px;min-width:0;max-width:1550px}.fd-pag
 
 .fd-mobile-jump{display:none}
 @media(max-width:760px){.fd-mobile-jump{display:flex;gap:10px;align-items:center;padding:8px 12px;background:#111a27;border-bottom:1px solid #273548}.fd-mobile-jump label{flex:0 0 auto;margin:0}.fd-mobile-jump select{flex:1;min-height:40px;max-width:100%;font-weight:700}}
+
+.fd-club-monogram{font-size:clamp(12px,2vw,24px);letter-spacing:-.5px;font-weight:900;color:#d6f3c0;line-height:1}.fd-nav-emblem .fd-club-monogram{font-size:12px}.fd-hero-emblem .fd-club-monogram{font-size:clamp(18px,4vw,34px)}.fd-match-crest .fd-club-monogram{font-size:16px}.fd-nav-emblem img,.fd-hero-emblem img,.fd-match-crest img{display:block;width:100%;height:100%}.fd-nav-emblem [hidden],.fd-hero-emblem [hidden],.fd-match-crest [hidden]{display:none!important}
