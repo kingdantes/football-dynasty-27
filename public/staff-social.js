@@ -45,11 +45,11 @@ play=function(a,b){
    let appeared=[];
    for(let p of roster(c.id)){let old=before.get(p.id);if(!old)continue;
      if(p.apps>old[0]){
-       let minutes=p.starts>old[1]?90:25;
+       if(!fdExactResult){let minutes=p.starts>old[1]?90:25;
        p.fdMinutes=(p.fdMinutes||0)+minutes; // approximate because old engine uses abstract substitutions
        appeared.push(p);
        if(c.id===S.manager.club&&fdInstructions().press==='high')p.fitness=clamp(p.fitness-3,0,100);
-       if(c.id===S.manager.club&&fdInstructions().tempo==='high')p.fitness=clamp(p.fitness-2,0,100);
+       if(c.id===S.manager.club&&fdInstructions().tempo==='high')p.fitness=clamp(p.fitness-2,0,100);}
      }
      if(p.injury&&!old[3]){
        let type=p.injury>=4?'Kas / bağ sakatlığı':p.injury>=2?'Kas zorlanması':'Hafif darbe';
@@ -57,7 +57,7 @@ play=function(a,b){
        if(c.id===S.manager.club)log(p.name+': '+type+', tahmini '+p.injury+' hafta.');
      }
    }
-   for(let p of appeared){let old=before.get(p.id);for(let i=0;i<p.goals-old[2];i++){
+   if(!fdExactResult)for(let p of appeared){let old=before.get(p.id);for(let i=0;i<p.goals-old[2];i++){
       let options=appeared.filter(x=>x.id!==p.id&&x.pos!=='GK');if(options.length&&Math.random()<.77){let x=pick(options);x.fdAssists=(x.fdAssists||0)+1}
    }}
  }
@@ -152,7 +152,7 @@ home=function(){let c=me();return fdPreviousHome()+(c?'<div class="card fd-club-
 const fdPreviousManagerProfile=managerProfile;
 managerProfile=function(){return fdPreviousManagerProfile()+'<div class="card"><h3>Menajer başarısı</h3><p>İtibar '+fdStars(S.manager.reputation)+' · Lig şampiyonluğu '+(S.manager.fdTitles||0)+'</p><p>İtibar, sportif sonuçlar ve iş tekliflerine etki eder. Yıldız puanı itibarın gösterimidir.</p></div>'};
 const fdProfileWithHealth=playerProfile;
-playerProfile=function(id){fdProfileWithHealth(id);let p=playerById(id);if(!p)return;$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Performans verileri</h3><p>Bu sezon: '+(p.fdAssists||0)+' asist · '+(p.fdMinutes||0)+' tahmini dakika</p><p>Oyun kariyeri: '+((p.fdCareerAssists||0)+(p.fdAssists||0))+' asist · '+((p.fdCareerMinutes||0)+(p.fdMinutes||0))+' tahmini dakika</p><small>Dakikalar soyut maç motorundan tahmin edilir; gerçek kariyer istatistiği değildir.</small></div>')};
+playerProfile=function(id){fdProfileWithHealth(id);let p=playerById(id);if(!p)return;$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Performans verileri</h3><p>Bu sezon: '+(p.fdAssists||0)+' asist · '+(p.fdMinutes||0)+' dakika (eski maçlar tahmini)</p><p>Oyun kariyeri: '+((p.fdCareerAssists||0)+(p.fdAssists||0))+' asist · '+((p.fdCareerMinutes||0)+(p.fdMinutes||0))+' dakika (eski maçlar tahmini)</p><small>Dakikalar soyut maç motorundan tahmin edilir; gerçek kariyer istatistiği değildir.</small></div>')};
 
 function fdNewCoach(c){return {name:nameFor(c.country),source:'simulated',rating:clamp(c.rep+rnd(-8,8),25,97),wins:0,draws:0,losses:0,titles:0,started:S.year,tactic:pick(['balanced','attack','defense'])}}
 const fdJoinWithManual=join,fdResignWithManual=resign;
