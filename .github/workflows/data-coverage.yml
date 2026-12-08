@@ -1,0 +1,72 @@
+name: Football data coverage
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/data-coverage.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download open data release
+        run: |
+          mkdir -p source
+          curl --fail --location --retry 2 --max-time 180 'https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.40.0/openfootballbase-data.tar.gz' -o source/release.tar.gz
+          tar -xzf source/release.tar.gz -C source
+          python -m pip install --quiet duckdb==1.4.4
+      - name: Measure 2026-27 coverage (no publication)
+        shell: bash
+        run: |
+          python - <<'PY'
+          import collections, datetime, json, pathlib, duckdb, os
+          root=pathlib.Path('source')
+          db=duckdb.connect()
+          def read(table, season=False):
+              pattern='2026-27.*.parquet' if season else table+'.*.parquet'
+              paths=[p for p in root.rglob(pattern) if p.parent.name==table]
+              if len(paths)!=1: raise RuntimeError(f'{table}: expected one file, found {len(paths)}')
+              cur=db.execute('SELECT * FROM read_parquet(?)',[str(paths[0])])
+              cols=[c[0] for c in cur.description]
+              return [dict(zip(cols,r)) for r in cur.fetchall()]
+          clubs={r['wikipedia_title']:r for r in read('club') if r.get('wikipedia_title')}
+          comps={r['code']:r for r in read('competition')}
+          members=read('club_season',True)
+          squads=collections.defaultdict(list)
+          for p in read('squad',True):
+              if p.get('player') and p.get('stint') not in ('left_mid','loan_out'):
+                  squads[p['club']].append(p)
+          today=datetime.date(2026,12,8)
+          coaches=collections.defaultdict(list)
+          for c in read('coach'):
+              if c.get('start_date') and c['start_date']<=today and (not c.get('end_date') or c['end_date']>=today):
+                  coaches[c['club']].append(c)
+          profiles={r['player_qid']:r for r in read('player_profile') if r.get('player_qid')}
+          births={r['player_qid']:r for r in read('birth') if r.get('player_qid')}
+          leagues=collections.defaultdict(list)
+          for m in members:
+              comp=comps.get(m.get('competition'),{})
+              if comp.get('level') not in (1,2,3,4): continue
+              title=m['club']; c=clubs.get(title,{})
+              ps=list({p.get('player_qid') or p['player']:p for p in squads[title]}.values())
+              leagues[m['competition']].append(dict(club=title, country=comp.get('country_code'), league=comp.get('name_en'), level=comp.get('level'), players=len(ps), identified=sum(bool(p.get('player_qid')) for p in ps), birth_dates=sum(bool(births.get(p.get('player_qid'),{}).get('birth_date')) for p in ps), height=sum(bool(profiles.get(p.get('player_qid'),{}).get('height_cm')) for p in ps), nationalities=sum(bool(p.get('nationality')) for p in ps), positions=sum(bool(p.get('position')) for p in ps), logo=bool(c.get('logo_url') or c.get('logo_commons_url')), stadium=bool(c.get('stadium')), coach_candidates=len(coaches[title])))
+          report=[]
+          for code,rows in sorted(leagues.items()):
+              report.append(dict(code=code, country=rows[0]['country'], league=rows[0]['league'], level=rows[0]['level'], clubs=len(rows), players=sum(r['players'] for r in rows), with_18_players=sum(r['players']>=18 for r in rows), with_logo=sum(r['logo'] for r in rows), with_stadium=sum(r['stadium'] for r in rows), with_single_coach_candidate=sum(r['coach_candidates']==1 for r in rows), details=rows))
+          if not report: raise RuntimeError('No domestic league records found')
+          result=dict(source='OpenFootballBase Data 1.40.0',as_of=str(today),season='2026/27',countries=len({r['country'] for r in report if r['country']}),leagues=len(report),clubs=sum(r['clubs'] for r in report),player_records=sum(r['players'] for r in report),notes=['Counts are source records, not independently verified squads.','18 players is a screening threshold, not proof of completeness.','One coach candidate is not proof of current appointment.','No live data or career saves are modified.'],coverage=report)
+          pathlib.Path('coverage.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          lines=['# Football data coverage: 2026/27',f"Countries: {result['countries']} | Leagues: {result['leagues']} | Club memberships: {result['clubs']} | Player records: {result['player_records']}",'', '|League|Clubs|Players|18+ players|Crest|Stadium|Single coach candidate|','|---|---:|---:|---:|---:|---:|---:|']
+          for r in report: lines.append(f"|{r['code']}|{r['clubs']}|{r['players']}|{r['with_18_players']}|{r['with_logo']}|{r['with_stadium']}|{r['with_single_coach_candidate']}|")
+          lines.extend(['',*result['notes']])
+          summary='\n'.join(lines)+'\n'
+          print(summary)
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f: f.write(summary)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: football-data-coverage
+          path: coverage.json
+          retention-days: 7
