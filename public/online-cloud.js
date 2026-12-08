@@ -1,5 +1,5 @@
 // Imported by the existing Firebase module; all access is scoped to this authenticated user.
-export function fdOnlineConnect(api){
+function fdOnlineConnect(api){
  const {get,set,ref,db,runTransaction,serverTimestamp,pack,unpack,context,draw,status}=api;
  let o={rooms:[],room:null,meta:null,uid:'',busy:false},generation=0;
  const key=v=>typeof v==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(v),roomKey=v=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
