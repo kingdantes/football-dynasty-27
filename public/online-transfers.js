@@ -29,7 +29,7 @@ function fdSharedResolveTransfers(ids,revision,commands,proposals){
    else if(k==='loan'&&(p.contract<2||bid.wage>p.wage))reason='Kiralama için en az iki yıllık kontrat ve mevcut maaşı aşmayan pay gerekli';
    else if(seller&&k!=='pre'&&(roster(seller.id).length<=15||p.pos==='GK'&&roster(seller.id).filter(x=>x.pos==='GK').length<=2))reason='Satıcı kadrosu yetersiz';
    else if(roster(buyer.id).length+fdContracts().pre.filter(x=>x.buyer===buyer.id).length>=35)reason='Alıcı kadrosu dolu';
-   else if(seller&&human.has(seller.id)&&commands[byClub.get(seller.id)]?.approve!==true)reason='Diğer menajer satışa onay vermedi';
+   else if(seller&&human.has(seller.id)&&(commands[byClub.get(seller.id)]?.approve!==true||k!=='buy'&&commands[byClub.get(seller.id)]?.approveKind!==k))reason='Diğer menajer satışa onay vermedi';
    else if(seller&&!human.has(seller.id)&&k==='buy'&&bid.fee<asking(p)*.95)reason='Kulüp bonservis teklifini reddetti';
    else if(seller&&!human.has(seller.id)&&k==='loan'&&bid.fee<Math.round(p.value*.03/1000)*1000)reason='Kulüp kiralama bedelini reddetti';
    else if(!fdSharedAffordable(buyer,bid.fee,bid.wage))reason='Bütçe, nakit, maaş limiti veya transfer yasağı';
