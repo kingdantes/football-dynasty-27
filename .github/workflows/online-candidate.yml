@@ -1,12 +1,12 @@
 name: Online league candidate
 on:
   push:
-    branches: [online-contracts-v133]
+    branches: [online-multileague-v134]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: online-contracts-v133
+  group: online-multileague-v134
   cancel-in-progress: true
 jobs:
   security:

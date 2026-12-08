@@ -44,15 +44,15 @@ function fdSharedLeagueResolve(room,uid,revision,commands,seed,proposals={}){
 }
 
 function fdOnlineCatalog(){return realClubs.map((c,i)=>({id:i+1,name:c.name,country:c.country,tier:c.tier,league:c.league}))}
-function fdOnlineWorld(a,b){
+function fdOnlineWorld(a,b,legacySingle=false){
  if(S!==null)throw Error('Önce tek kişilik kariyerden çık.');
- const x=realClubs[a-1],y=realClubs[b-1];if(!x||!y||a===b||x.country!==y.country||x.tier!==y.tier)throw Error('Aynı ligden iki farklı kulüp seçilmeli.');
- const league=activeWorld.find(l=>l.country===x.country&&l.tier===x.tier);if(!league)throw Error('Lig bulunamadı.');
+ const x=realClubs[a-1],y=realClubs[b-1];if(!x||!y||a===b||legacySingle&&(x.country!==y.country||x.tier!==y.tier))throw Error('İki farklı kulüp seçilmeli.');
+ const countries=new Set([x.country,y.country]),leagues=activeWorld.filter(l=>countries.has(l.country)&&(!legacySingle||l.tier===x.tier)),included=new Set(leagues.map(l=>l.code));if(!leagues.length)throw Error('Lig bulunamadı.');if(leagues.reduce((n,l)=>n+l.clubs.length,0)>100)throw Error('Bu ülke birleşimi beta dünya sınırını aşıyor.');
  const before=window.fdCreatingReal;try{
  configureWorld(true);window.fdCreatingReal=true;
- S={fdShared:true,worldVersion:5,version:1,year:2026,week:1,nextId:1,clubs:[],players:[],news:[],history:[],last:[],transferHistory:[],leagueConfig:[[league.country,league.tier,league.name]],dataRelease:sourceWorld.asOf,mode:'best',formation:'4-3-3',tactic:'balanced',subAuto:true,manager:{club:0}};
+ S={fdShared:true,worldVersion:5,version:1,year:2026,week:1,nextId:1,clubs:[],players:[],news:[],history:[],last:[],transferHistory:[],leagueConfig:leagues.map(l=>[l.country,l.tier,l.name]),fdSharedCountries:[...countries],dataRelease:sourceWorld.asOf,mode:'best',formation:'4-3-3',tactic:'balanced',subAuto:true,manager:{club:0}};
  invalidateRoster();
- for(let i=0;i<realClubs.length;i++)if(realClubs[i].country===x.country&&realClubs[i].tier===x.tier)S.clubs.push(buildClub(defs[i],i));
+ for(let i=0;i<realClubs.length;i++)if(included.has(realClubs[i].league))S.clubs.push(buildClub(defs[i],i));
  for(const c of S.clubs)seedRoster(c);
  delete S.manager;return JSON.parse(JSON.stringify(S));
  }finally{S=null;invalidateRoster();window.fdCreatingReal=before;configureWorld(false)}
@@ -69,17 +69,19 @@ function fdSharedFinances(){
  S.fdSharedEconomyWeeks=(S.fdSharedEconomyWeeks||0)+1;
 }
 function fdSharedSeasonEnd(ids){
- const rows=rankings(S.leagueConfig[0][1],S.leagueConfig[0][0]),oldYear=S.year;
- if(!rows.length)throw Error('Lig tablosu bulunamadı.');
- const summary={year:oldYear,champion:rows[0].name,championId:rows[0].id,economyWeeks:S.fdSharedEconomyWeeks||0,clubs:rows.map((c,i)=>({id:c.id,name:c.name,rank:i+1,points:c.stats.pts,played:c.stats.p,cash:c.cash,debt:c.debt,ledger:{...c.ledger}}))};
+ const oldYear=S.year,leagues=S.leagueConfig.map(([country,tier,name])=>({country,tier,name,rows:rankings(tier,country)})).filter(l=>l.rows.length);
+ if(!leagues.length)throw Error('Lig tablosu bulunamadı.');
+ const summary={year:oldYear,champion:leagues[0].rows[0].name,championId:leagues[0].rows[0].id,economyWeeks:S.fdSharedEconomyWeeks||0,leagues:leagues.map(l=>({country:l.country,tier:l.tier,name:l.name,champion:l.rows[0].name,championId:l.rows[0].id})),clubs:leagues.flatMap(l=>l.rows.map((c,i)=>({id:c.id,name:c.name,country:l.country,tier:l.tier,league:l.name,rank:i+1,points:c.stats.pts,played:c.stats.p,cash:c.cash,debt:c.debt,ledger:{...c.ledger}})))};
+ const oldTiers=new Map(S.clubs.map(c=>[c.id,c.tier]));
  const prior=new Map(S.players.map(p=>[p.id,{assists:p.fdAssists||0,minutes:p.fdMinutes||0,yellow:p.fdYellow||0,red:p.fdRed||0}]));
  fdAwardSeason();
  // The base season engine handles age, retirement, contracts, prizes and newgens.
- // It cannot promote/relegate because this world has only one league.
+ // Adjacent playable tiers in the selected countries use the existing promotion engine.
  const deals=fdContracts(),pre=deals.pre.slice(),protectedPlayers=[];
  for(const x of deals.loans){let p=playerById(x.player),parent=club(x.parent);if(p&&parent&&p.club===x.buyer){fdRosterMove(p,parent.id);p.wage=x.wage;p.contract=x.contract;if(x.term)p.fdTerm=x.term;else delete p.fdTerm;p.locked=false;log(p.name+' kiralıktan döndü.')}}deals.loans=[];
  for(const x of pre){let p=playerById(x.player);if(p&&p.club===x.seller&&p.contract===1){protectedPlayers.push([p.id,p.morale]);p.morale=0}}
  fdPreviousEnd();
+ summary.movements=S.clubs.filter(c=>c.tier!==oldTiers.get(c.id)).map(c=>({id:c.id,name:c.name,country:c.country,from:oldTiers.get(c.id),to:c.tier}));
  deals.pre=[];
  for(const [id,morale] of protectedPlayers){let p=playerById(id);if(p)p.morale=morale}
  for(const x of pre){let p=playerById(x.player),c=club(x.buyer),ok=!!(p&&c&&!p.club&&roster(c.id).length<35&&fdSharedAffordable(c,0,x.terms.wage));if(ok)move(p,c,0,x.terms.wage,x.terms.years);

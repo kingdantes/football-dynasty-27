@@ -63,6 +63,15 @@ const {ref,set,get}=require('firebase/database');
  await assertFails(w(h,r+'/save',{...record,revision:55,year:2027,week:2}));
  assert.equal((await q(g,r+'/save/year')).val(),2027);
  console.log('Sequential season rollover permission and readiness tests passed');
+ await assertSucceeds(w(h,r+'/commands/host',{...cmd(1),revision:54}));
+ await assertSucceeds(w(g,r+'/commands/guest',{...cmd(2),revision:54}));
+ await assertSucceeds(w(h,r+'/save',{...record,revision:55,year:2027,week:2,worldRevision:55}));
+ await assertSucceeds(w(h,r+'/commands/host',{...cmd(1),revision:55}));
+ await assertSucceeds(w(g,r+'/commands/guest',{...cmd(2),revision:55}));
+ await assertFails(w(h,r+'/save',{...record,revision:56,year:2027,week:3}));
+ await assertFails(w(h,r+'/save',{...record,revision:56,year:2027,week:3,worldRevision:55}));
+ await assertSucceeds(w(h,r+'/save',{...record,revision:56,year:2027,week:3,worldRevision:56}));
+ console.log('Multi-league revision guard passed');
  console.log('Firebase emulator: private solo data, invite-only rooms, own club and command isolation, immutable ready commands, host-only revision advance and stale rejection passed');
  }finally{await env.cleanup()}
 })().catch(e=>{console.error(e);process.exitCode=1});
