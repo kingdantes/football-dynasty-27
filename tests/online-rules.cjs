@@ -72,6 +72,15 @@ const {ref,set,get}=require('firebase/database');
  await assertFails(w(h,r+'/save',{...record,revision:56,year:2027,week:3,worldRevision:55}));
  await assertSucceeds(w(h,r+'/save',{...record,revision:56,year:2027,week:3,worldRevision:56}));
  console.log('Multi-league revision guard passed');
+ await assertSucceeds(w(h,r+'/commands/host',{...cmd(1),revision:56}));
+ await assertSucceeds(w(g,r+'/commands/guest',{...cmd(2),revision:56}));
+ await assertSucceeds(w(h,r+'/save',{...record,revision:57,year:2027,week:4,worldRevision:57,cupRevision:57}));
+ await assertSucceeds(w(h,r+'/commands/host',{...cmd(1),revision:57}));
+ await assertSucceeds(w(g,r+'/commands/guest',{...cmd(2),revision:57}));
+ await assertFails(w(h,r+'/save',{...record,revision:58,year:2027,week:5,worldRevision:58}));
+ await assertFails(w(h,r+'/save',{...record,revision:58,year:2027,week:5,worldRevision:58,cupRevision:57}));
+ await assertSucceeds(w(h,r+'/save',{...record,revision:58,year:2027,week:5,worldRevision:58,cupRevision:58}));
+ console.log('Shared cup revision guard passed');
  console.log('Firebase emulator: private solo data, invite-only rooms, own club and command isolation, immutable ready commands, host-only revision advance and stale rejection passed');
  }finally{await env.cleanup()}
 })().catch(e=>{console.error(e);process.exitCode=1});
