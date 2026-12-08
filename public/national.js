@@ -32,7 +32,7 @@ function fdNatCandidates(nat,formation){
 function fdNatSide(nat,home){
  let n=fdNational(),mine=n.manager===nat,formation=mine?n.formation:'4-3-3',x=fdNatCandidates(nat,formation),players={};
  for(let p of x.line.map(playerById).filter(Boolean).concat(x.bench))players[p.id]={id:p.id,name:p.name,pos:p.pos,ability:p.ability,fitness:p.fitness,form:p.form,morale:p.morale,finishing:p.attrs?.Bitiricilik||10,passing:p.attrs?.Pas||10,minutes:0,goals:0,assists:0,yellow:0,red:0,injury:0,started:x.line.includes(p.id),used:x.line.includes(p.id)};
- return {id:nat,name:nat,home,mine:false,formation,slots:x.slots.slice(),line:x.line.slice(),bench:x.bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?n.tactic||'balanced':'balanced',instructions:{press:'normal',tempo:'normal',width:'normal'},staff:mine?S.manager.reputation:60};
+ return {id:nat,name:nat,home,mine:false,formation,slots:x.slots.slice(),line:x.line.slice(),bench:x.bench,players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?n.tactic||'balanced':'balanced',instructions:{press:'normal',tempo:'normal',width:'normal'},staff:mine?S.manager.reputation:60};
 }
 function fdNatPlay(a,b,cup){
  let m={a,b,year:S.year,week:S.week,minute:0,interactive:false,ref:{name:'Milli maç hakemi (simülasyon)',strict:55},sides:[fdNatSide(a,true),fdNatSide(b,false)],events:[],finished:false};fdRunMatch(m);let [x,y]=m.sides;
