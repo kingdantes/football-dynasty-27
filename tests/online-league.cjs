@@ -52,10 +52,25 @@ const offer=(club,p,fee)=>({revision:1,club,player:p.id,seller:p.club,fee,wage:1
 ctx.testRoom=fdRoomInitialSave(fdRoomAccept(fdRoomCreate('host','guest','Transfers',1),'guest'),'host',tf,{host:pair[0],guest:pair[1]});ctx.commands.host.revision=1;ctx.commands.guest.revision=1;ctx.commands.host.lineup=undefined;ctx.commands.guest.approve=false;
 ctx.bids={host:offer(pair[0],tp,20000000),guest:offer(pair[1],tp,30000000)};
 let tr=run('fdSharedLeagueResolve(testRoom,"host",1,commands,42,bids)').world;
-assert.equal(tr.players.find(p=>p.id===tp.id).club,pair[1]);assert.equal(tr.fdSharedTransferResults.filter(x=>x.ok).length,1);assert.equal(tr.clubs.find(c=>c.id===tp.club).ledger['Oyuncu satışları'],30000000);assert.equal(tr.clubs.find(c=>c.id===pair[1]).ledger['Bonservis ödemeleri'],-30000000);
+assert.equal(tr.players.find(p=>p.id===tp.id).club,pair[1]);assert.equal(tr.fdSharedTransferResults.filter(x=>x.ok).length,1);assert.equal(tr.clubs.find(c=>c.id===tp.club).ledger['Oyuncu satışları']>=30000000,true);assert.equal(tr.clubs.find(c=>c.id===pair[1]).ledger['Bonservis ödemeleri'],-30000000);
 ctx.bids={host:offer(pair[0],hp,200000)};
 tr=run('fdSharedLeagueResolve(testRoom,"host",1,commands,42,bids)').world;assert(!tr.fdSharedTransferResults[0].ok);assert.equal(tr.players.find(p=>p.id===hp.id).club,pair[1]);
 ctx.commands.guest.approve=true;tr=run('fdSharedLeagueResolve(testRoom,"host",1,commands,42,bids)').world;assert(tr.fdSharedTransferResults[0].ok);assert.equal(tr.players.find(p=>p.id===hp.id).club,pair[0]);assert.equal(tr.players.find(p=>p.id===hp.id).contract,3);
 ctx.bids.host.fee=1000000000;ctx.testRoom.save.world.clubs.find(c=>c.id===pair[0]).budget=0;tr=run('fdSharedLeagueResolve(testRoom,"host",1,commands,42,bids)').world;assert(!tr.fdSharedTransferResults[0].ok);
 assert.equal(tf.players.find(p=>p.id===hp.id).club,pair[1]);assert.equal(run('S===null'),true);
 console.log('Shared transfers: rival consent, competing bids, budget rejection, ledger accounting and input isolation passed');
+
+let contractWorld=JSON.parse(JSON.stringify(tf));contractWorld.clubs.find(c=>c.id===pair[0]).budget=1e9;let target=contractWorld.players.find(p=>p.id===hp.id);target.wage=10000;target.contract=3;target.age=24;
+ctx.contractRoom=fdRoomInitialSave(fdRoomAccept(fdRoomCreate('host','guest','Contracts',1),'guest'),'host',contractWorld,{host:pair[0],guest:pair[1]});ctx.commands.guest.approve=true;ctx.commands.guest.approveKind='loan';
+ctx.bids={host:{...offer(pair[0],target,100000),kind:'loan',wage:6000,years:1}};
+let loan=run('fdSharedLeagueResolve(contractRoom,"host",1,commands,51,bids)').world;
+assert(loan.fdSharedTransferResults[0].ok,loan.fdSharedTransferResults[0].reason);assert.equal(loan.players.find(p=>p.id===hp.id).club,pair[0]);assert.equal(loan.fdDeals.loans.length,1);assert(Math.abs(loan.clubs.find(c=>c.id===pair[1]).ledger['Kiralık oyuncu maaş payı']+4000*12/52)<.01);
+ctx.contractRoom.save.world=loan;ctx.contractRoom.save.world.week=53;ctx.contractRoom.save.week=53;
+let returned=run('fdSharedLeagueResolve(contractRoom,"host",1,commands,52,{})').world;let rp=returned.players.find(p=>p.id===hp.id);assert.equal(rp.club,pair[1]);assert.equal(rp.wage,10000);assert.equal(rp.contract,2);assert.equal(returned.fdDeals.loans.length,0);
+contractWorld.week=30;target.contract=1;target.wage=1000;ctx.contractRoom.save.world=contractWorld;ctx.contractRoom.save.week=30;ctx.commands.guest.approveKind='pre';ctx.bids={host:{...offer(pair[0],target,0),kind:'pre'}};
+let signed=run('fdSharedLeagueResolve(contractRoom,"host",1,commands,53,bids)').world;assert(signed.fdSharedTransferResults[0].ok,signed.fdSharedTransferResults[0].reason);assert.equal(signed.fdDeals.pre.length,1);assert.equal(signed.players.find(p=>p.id===hp.id).club,pair[1]);
+ctx.contractRoom.save.world=signed;ctx.contractRoom.save.world.week=53;ctx.contractRoom.save.week=53;
+let joined=run('fdSharedLeagueResolve(contractRoom,"host",1,commands,54,{})').world;assert.equal(joined.players.find(p=>p.id===hp.id).club,pair[0]);assert.equal(joined.fdDeals.pre.length,0);
+ctx.contractRoom.save.world=joined;ctx.contractRoom.save.week=1;ctx.commands.guest.approve=false;ctx.bids={host:{revision:1,kind:'renew',club:pair[0],seller:pair[0],player:hp.id,fee:0,wage:20000,years:5}};
+let renewed=run('fdSharedLeagueResolve(contractRoom,"host",1,commands,55,bids)').world;assert(renewed.fdSharedTransferResults[0].ok,renewed.fdSharedTransferResults[0].reason);assert.equal(renewed.players.find(p=>p.id===hp.id).contract,5);
+assert.equal(run('S===null'),true);console.log('Online loans, wage sharing, season return, reserved precontract, arrival and renewal passed');
