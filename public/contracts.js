@@ -3,6 +3,39 @@
 const fdRolesContract={star:'Yıldız oyuncu',starter:'İlk 11',rotation:'Rotasyon',prospect:'Gelecek vadeden',backup:'Yedek'};
 function fdContracts(){return S.fdDeals||(S.fdDeals={pre:[],loans:[],shortlist:[],reports:[],installments:[]})}
 function fdTerm(p){return p.fdTerm||{role:'rotation',bonus:0,release:0,agent:0}}
+// Match-by-match promised playing time, for explicit solo contract roles only.
+const fdRoleTargets={star:.75,starter:.60,rotation:.32,prospect:.15,backup:.05};
+function fdRoleStatus(p){
+ const role=p.fdTerm?.role;
+ if(!Object.hasOwn(fdRoleTargets,role))return null;
+ const history=p.fdRoleTrack?.club===p.club&&p.fdRoleTrack?.role===role&&Array.isArray(p.fdRoleTrack.matches)?p.fdRoleTrack.matches.slice(-6):[];
+ const target=fdRoleTargets[role];
+ const share=history.length?history.reduce((n,x)=>n+Math.max(0,Math.min(90,Number(x)||0)),0)/(90*history.length):null;
+ const patience=Math.max(0,Math.min(.15,((p.loyalty??60)-60)*.002+((p.professionalism??12)-12)*.005));
+ return {role,target,share,count:history.length,history,unhappy:history.length>=4&&share<target-.10-patience};
+}
+function fdRoleMatch(p,minutes,eligible){
+ if(!eligible)return null;
+ const q=fdRoleStatus(p);if(!q)return null;
+ const history=q.history.concat(Math.max(0,Math.min(90,Number(minutes)||0))).slice(-6);
+ const old=q.unhappy;
+ p.fdRoleTrack={club:p.club,role:q.role,matches:history};
+ const next=fdRoleStatus(p);
+ // A single omission does not trigger a grievance; repeated shortfalls can.
+ if(next.unhappy){const penalty=(p.ambition??60)>=80?2:1;p.morale=Math.max(20,p.morale-penalty)}
+ return {newConcern:next.unhappy&&!old,resolved:old&&!next.unhappy,status:next};
+}
+function fdRolePanel(p){
+ const q=fdRoleStatus(p);
+ if(!q)return '<p class="muted">Özel oynama süresi taahhüdü yok.</p>';
+ const pct=x=>Math.round(x*100)+'%';
+ return '<div class="card"><h3>Oynama süresi beklentisi</h3><p>Rol: '+esc(fdRolesContract[q.role])+' · Hedef dakika payı '+pct(q.target)+' · Son '+q.count+' uygun maç: '+(q.share===null?'Henüz veri yok':pct(q.share))+'</p><p>'+ (q.unhappy?'Oyuncu forma süresinden memnun değil.':q.count<4?'Değerlendirme için en az dört uygun maç gerekli.':'Şu anda belirgin bir forma süresi şikâyeti yok.')+'</p><small>Son altı uygun kulüp maçı değerlendirilir. Sakatlık ve ceza nedeniyle forma giyilemeyen maçlar hariçtir. Kişilik ve beklentiler oyun simülasyonudur.</small></div>';
+}
+function fdSquadMoodPanel(c){
+ const team=roster(c.id),concerns=team.map(p=>({p,q:fdRoleStatus(p)})).filter(x=>x.q?.unhappy).sort((a,b)=>b.p.ability-a.p.ability||a.p.id-b.p.id);
+ const mean=team.length?Math.round(team.reduce((n,p)=>n+p.morale,0)/team.length):0;
+ return '<div class="card"><h3>Soyunma odası ve sözleşme beklentileri</h3><div class="cards">'+metric('Ortalama moral',mean+'%')+metric('Forma süresi endişesi',concerns.length)+'</div>'+(concerns.length?table(['Oyuncu','Beklenti','Son uygun maçlar','Dakika payı'],concerns.map(({p,q})=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',esc(fdRolesContract[q.role]),q.count,Math.round(q.share*100)+'% / %'+Math.round(q.target*100)]}))):'<p>Belirgin bir sözleşme rolü şikâyeti yok.</p>')+'<small>Bu panel kadroyu veya sözleşmeleri otomatik değiştirmez.</small></div>';
+}
 function fdContractMonths(p){return Math.max(0,(p.contract||0)*12-Math.floor((S.week-1)*12/52))}
 function fdCanPre(p,c){return !!p&&p.club>0&&p.club!==c.id&&p.age>=18&&fdContractMonths(p)<=6&&p.contract===1&&club(p.club)?.country!==c.country&&!fdContracts().pre.some(x=>x.player===p.id)&&!fdContracts().loans.some(x=>x.player===p.id)}
 function fdReserve(c){return fdContracts().pre.filter(x=>x.buyer===c.id).reduce((s,x)=>s+x.terms.wage*12,0)}
@@ -57,7 +90,7 @@ function fdApplyDeal(p,c,t){
 }
 function fdSubmitDeal(id){const p=playerById(id),c=me(),t=fdReadDeal(),reason=fdEvaluate(p,c,t);if(reason){$('offerResult').textContent=reason;return}let result=fdApplyDeal(p,c,t);closeModal();autoLineup();commit(result)}
 const fdDealOldMove=move;
-move=function(p,b,fee,wage,years){delete p.fdTerm;fdDealOldMove(p,b,fee,wage,years)};
+move=function(p,b,fee,wage,years){delete p.fdTerm;delete p.fdRoleTrack;fdDealOldMove(p,b,fee,wage,years)};
 const fdDealWillingness=willingness;
 willingness=function(p,c,w){if(S?.fdDeals&&(S.fdDeals.loans.some(x=>x.player===p.id)||S.fdDeals.pre.some(x=>x.player===p.id)))return 0;return fdDealWillingness(p,c,w)};
 const fdDealFin=clubFinances;
@@ -76,7 +109,6 @@ function fdRenewDialog(id){const p=playerById(id),c=me();if(!p||!c||p.club!==c.i
 function fdRenew(id){let p=playerById(id),c=me(),w=Number($('fdRenewWage').value),y=Number($('fdRenewYears').value);if(!p||p.club!==c?.id)return;if(!Number.isFinite(w)||w<Math.max(800,p.wage*(p.morale<55?1.3:1))||!Number.isInteger(y)||y<1||y>5||c.ban||salaryTotal(c)+(w-p.wage)*12+fdReserve(c)>c.revenue*.70||fdContracts().loans.some(x=>x.player===id)||fdContracts().pre.some(x=>x.player===id)){$('fdRenewOut').textContent='Oyuncu veya yönetim şartları kabul etmedi.';return}p.wage=w;p.contract=y;p.morale=clamp(p.morale+5,0,100);closeModal();commit('Sözleşme yenilendi.')}
 function fdDealsPage(){const c=me();if(!c)return '<h2>Transfer masası</h2><p>Bir kulübe katıl.</p>';let d=fdContracts();const row=id=>{let p=playerById(id);return p?'<button onclick="playerProfile('+id+')">'+esc(p.name)+'</button> · '+p.pos+' · '+money(p.value):'Oyuncu artık aktif değil'};return '<h2>Transfer masası</h2><div class="cards">'+metric('Bütçe',money(c.budget))+metric('Ön sözleşme maaş yükü / yıl',money(fdReserve(c)))+metric('Kalan taksitler',money(d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0)))+'</div><div class="card"><h3>Takip listesi</h3>'+(d.shortlist.map(id=>'<div class="feed">'+row(id)+' <button onclick="offerDialog('+id+')">Görüş</button> <button onclick="fdShortlist('+id+')">Çıkar</button></div>').join('')||'Takip edilen oyuncu yok.')+'</div><div class="card"><h3>Gözlem raporları</h3>'+(d.reports.filter(r=>r.club===c.id).map(r=>'<div class="feed">'+row(r.player)+'<p>'+esc(fdScoutText(r,playerById(r.player),c))+'</p></div>').join('')||'Henüz rapor yok.')+'</div><div class="card"><h3>Ön sözleşmeler ve kiralıklar</h3>'+d.pre.filter(x=>x.buyer===c.id||x.seller===c.id).map(x=>'<p>'+row(x.player)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu)</p>').join('')+d.loans.filter(x=>x.parent===c.id||x.buyer===c.id).map(x=>'<p>'+row(x.player)+' · '+esc(club(x.parent)?.name)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu dönüş)</p>').join('')+'</div><h3>Sözleşmesi sona yaklaşanlar</h3>'+table(['Oyuncu','Kalan ay','Maaş','İşlem'],roster(c.id).filter(p=>p.contract<=2).sort((a,b)=>a.contract-b.contract).map(p=>({cells:[row(p.id),fdContractMonths(p),money(p.wage),'<button onclick="fdRenewDialog('+p.id+')">Yenile</button>']})))};
 const fdDealProfile=playerProfile;
-playerProfile=function(id){fdDealProfile(id);let p=playerById(id);if(!p)return;let t=fdTerm(p);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Sözleşme ayrıntıları</h3><p>Yaklaşık '+fdContractMonths(p)+' ay · '+esc(fdRolesContract[t.role]||'Rotasyon')+' · Gol primi '+money(t.bonus||0)+' · Serbest kalma '+(t.release?money(t.release):'Yok')+'</p>'+(p.club===S.manager.club?'<button onclick="fdRenewDialog('+id+')">Sözleşme yenile</button>':'<button onclick="offerDialog('+id+')">Transfer görüşmesi</button> <button onclick="fdScoutRequest('+id+')">Gözlem raporu</button>')+'</div>')};
+playerProfile=function(id){fdDealProfile(id);let p=playerById(id);if(!p)return;let t=fdTerm(p);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Sözleşme ayrıntıları</h3><p>Yaklaşık '+fdContractMonths(p)+' ay · '+esc(fdRolesContract[t.role]||'Rotasyon')+' · Gol primi '+money(t.bonus||0)+' · Serbest kalma '+(t.release?money(t.release):'Yok')+'</p>'+(p.club===S.manager.club?'<button onclick="fdRenewDialog('+id+')">Sözleşme yenile</button>':'<button onclick="offerDialog('+id+')">Transfer görüşmesi</button> <button onclick="fdScoutRequest('+id+')">Gözlem raporu</button>')+'</div>'+fdRolePanel(p))};
 const fdDealPlay=play;
-play=function(a,b){let before=new Map(roster(a.id).concat(roster(b.id)).filter(p=>fdTerm(p).bonus>0).map(p=>[p.id,p.goals]));fdDealPlay(a,b);for(let [id,g] of before){let p=playerById(id),c=p&&club(p.club);if(c&&p.goals>g){record(c,'Performans primleri',fdTerm(p).bonus*(g-p.goals))}}for(let c of [a,b])for(let p of roster(c.id)){let role=fdTerm(p).role;if((role==='star'||role==='starter')&&p.fitness>=70&&!p.injury&&!chooseRolePlayed(p))p.morale=clamp(p.morale-1,0,100)}};
-function chooseRolePlayed(p){return p.apps>0&&p.starts/p.apps>=.55}
+play=function(a,b){let before=new Map(roster(a.id).concat(roster(b.id)).filter(p=>fdTerm(p).bonus>0).map(p=>[p.id,p.goals]));fdDealPlay(a,b);for(let [id,g] of before){let p=playerById(id),c=p&&club(p.club);if(c&&p.goals>g){record(c,'Performans primleri',fdTerm(p).bonus*(g-p.goals))}}};
