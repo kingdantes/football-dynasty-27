@@ -112,7 +112,7 @@ playerProfile=function(id){
 };
 function fdInstructions(){return S.fdInstructions||(S.fdInstructions={press:'normal',tempo:'normal',width:'normal'})}
 function fdSetInstruction(k,v){if(!['press','tempo','width'].includes(k)||!['low','normal','high'].includes(v))return;fdInstructions()[k]=v;commit('Takım talimatı güncellendi.')}
-function fdInstructionSelect(k,title,labels){const i=fdInstructions();return '<label>'+title+' <select onchange="fdSetInstruction(\''+k+'\',this.value)">'+['low','normal','high'].map((v,j)=>'<option value="'+v+'" '+(i[k]===v?'selected':'')+'>'+labels[j]+'</option>').join('')+'</select></label>'}
+function fdInstructionSelect(k,title,labels){const i=S.fdInstructions||{press:'normal',tempo:'normal',width:'normal'};return '<label>'+title+' <select onchange="fdSetInstruction(\''+k+'\',this.value)">'+['low','normal','high'].map((v,j)=>'<option value="'+v+'" '+(i[k]===v?'selected':'')+'>'+labels[j]+'</option>').join('')+'</select></label>'}
 squad=function(){
  const c=me();if(!c)return '<h2>Kadro</h2><p>Önce bir kulüple sözleşme imzala.</p>';
  autoLineup();let bench=chooseBench(c,S.lineup,S.mode),selected=playerById(fdSelected);if(selected?.club!==c.id){fdSelected=null;selected=null}
