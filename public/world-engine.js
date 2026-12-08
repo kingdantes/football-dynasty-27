@@ -7,6 +7,16 @@ const activeWorld=sourceWorld?.leagues?.filter(l=>l.playable)||[];
 const realClubs=activeWorld.flatMap(l=>l.clubs.map(c=>({...c,league:l.code,country:l.country,tier:l.tier})));
 const realByKey=new Map(realClubs.map(c=>[c.key,c]));
 const sourceCountry=new Map((sourceWorld?.leagues||[]).map(l=>[l.countryCode,l.country]));
+// Country-specific name pools for simulated newgens; real names themselves remain separate.
+const nativePool=new Map();
+for(const c of realClubs)for(const p of c.players){
+ const nat=sourceCountry.get(p.nationality)||p.nationality;
+ if(!nat||nat.length<2)continue;
+ const words=p.name.trim().split(/\s+/).filter(x=>x.length>1);
+ if(words.length<2)continue;
+ if(!nativePool.has(nat))nativePool.set(nat,[new Set(),new Set()]);
+ const pair=nativePool.get(nat);pair[0].add(words[0]);pair[1].add(words[words.length-1]);
+}
 const regionRep={Türkiye:70,İngiltere:94,İspanya:92,Almanya:87,İtalya:88,Fransa:83,Portekiz:76,Hollanda:74,Brezilya:79,Arjantin:75,Belçika:69,İskoçya:66,ABD:63,Japonya:64};
 function normalized(s){return String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 function estimateClub(c){
@@ -36,8 +46,13 @@ function facilities(c){
 }
 function facilityPanel(c){
  const f=c.facilities||facilities(c), rows=[['Antrenman','training'],['Altyapı','academy'],['Genç yetenek keşfi','recruitment'],['Sağlık','medical'],['Gözlemcilik','scouting']];
- return '<h3>Tesisler ve altyapı</h3><p class="muted">Puanlar doğrulanmış tesis ölçümleri değil, oyun tahminidir.</p>'+table(['Tesis','1–20'],rows.map(([n,k])=>({cells:[n,f[k]+'/20']})));
+ return '<h3>Tesisler ve altyapı</h3><p class="muted">Puanlar doğrulanmış tesis ölçümleri değil, oyun tahminidir. Yatırımlar nakit rezervini ve gelişimi etkiler.</p>'+table(['Tesis','1–20','Yatırım'],rows.map(([n,k])=>({cells:[n,f[k]+'/20',c.facilityProject?.key===k?'Sürüyor: '+c.facilityProject.weeks+' hafta':f[k]>=20?'Azami':c.id===S.manager.club?'<button onclick="startFacilityProject(\''+k+'\')">'+money(facilityCost(c,k))+'</button>':'—']})));
 }
+// Inferred languages are estimates, not biographical claims.
+Object.assign(countryLanguages,{Belçika:'Fransızca',İskoçya:'İngilizce',Galler:'İngilizce','Kuzey İrlanda':'İngilizce',İrlanda:'İngilizce',ABD:'İngilizce',Avustralya:'İngilizce',Japonya:'Japonca','Güney Kore':'Korece',Çin:'Çince',Meksika:'İspanyolca',Kolombiya:'İspanyolca',Şili:'İspanyolca',Uruguay:'İspanyolca',Peru:'İspanyolca',Paraguay:'İspanyolca',Ekvador:'İspanyolca',Bolivya:'İspanyolca',Venezuela:'İspanyolca',Yunanistan:'Yunanca',Polonya:'Lehçe',Danimarka:'Danca',Norveç:'Norveççe',İsveç:'İsveççe',Finlandiya:'Fince',Rusya:'Rusça',Ukrayna:'Ukraynaca',Avusturya:'Almanca',İsviçre:'Almanca','Suudi Arabistan':'Arapça',Katar:'Arapça','Birleşik Arap Emirlikleri':'Arapça',Fas:'Arapça',Tunus:'Arapça',Cezayir:'Arapça',Mısır:'Arapça',Romanya:'Romence',Macaristan:'Macarca',Çekya:'Çekçe',Sırbistan:'Sırpça',Hırvatistan:'Hırvatça',Slovakya:'Slovakça',Slovenya:'Slovence',Arnavutluk:'Arnavutça',Azerbaycan:'Azerice'});
+for(const [nat,pool] of nativePool)if(!names[nat]&&pool[0].size>=8&&pool[1].size>=8)names[nat]=[Array.from(pool[0]),Array.from(pool[1])];
+const previousNameFor=nameFor;
+nameFor=function(nat){if(!names[nat])return previousNameFor(nat);const pool=names[nat];return pick(pool[0])+' '+pick(pool[1])};
 const previousBuildClub=buildClub;
 buildClub=function(d,i){
  const c=previousBuildClub(d,i), r=realClubs[i];
@@ -57,7 +72,7 @@ seedRoster=function(c){
    p.birthDate=x.birth||null;
    if(/^\d{4}-\d{2}-\d{2}$/.test(x.birth||'')){let age=2026-Number(x.birth.slice(0,4))-(x.birth.slice(5)>'07-01'?1:0);if(age>=14&&age<=60)p.age=age;else p.birthDate=null;}
    p.heightVerified=Number(x.height)>=130&&Number(x.height)<=230;if(p.heightVerified)p.height=Number(x.height);
-   p.birthplace=x.birthplace||'';p.shirt=x.shirt||'';p.languages={}; // actual languages are not provided by source
+   p.birthplace=x.birthplace||'';p.shirt=x.shirt||'';p.languages={};const native=countryLanguages[p.nat];const local=countryLanguages[c.country];if(native)p.languages[native]=100;if(local&&local!==native)p.languages[local]=rnd(20,85); // explicitly simulated language estimates
    p.ability=clamp(c.quality+rnd(-12,7)-(p.age<20?8:0),28,95);p.potential=clamp(p.ability+(p.age<24?rnd(4,24):rnd(0,5)),p.ability,98);
    p.wage=Math.max(800,Math.round(Math.pow(Math.max(5,p.ability-35),2.3)*4/100)*100);
    for(let [group,keys] of Object.entries(attrGroups))for(let k of keys){let base=p.ability/5+(posBoost[p.pos]?.includes(k)?2:0)-(group==='Kalecilik'&&p.pos!=='GK'?9:0);p.attrs[k]=clamp(Math.round(base+rnd(-3,3)),1,20);}
@@ -99,7 +114,12 @@ window.gameCloud.valid=valid;
 function crest(c){
  let link=safeLink(c.crestURL);
  // Display a sourced link, not an unauthorized copy of trademarked artwork.
- return link?'<a target="_blank" rel="noopener noreferrer" href="'+link+'">Arma kaynağı</a> · '+esc(c.crestLicense||'Hak sahibinin koşulları geçerli'):'Arma kaydı bulunamadı';
+ if(!link)return 'Arma kaydı bulunamadı';
+ const license=String(c.crestLicense||'');
+ const permitted=/public domain|cc0|cc.by|creative commons|kamu malı/i.test(license)&&!/fair use|non.free|noncommercial|no.deriv/i.test(license);
+ let direct=false;try{direct=new URL(c.crestURL).hostname==='upload.wikimedia.org'}catch{}
+ const image=permitted&&direct?'<img src="'+link+'" alt="Kulüp arması" loading="lazy" referrerpolicy="no-referrer" style="width:56px;height:56px;object-fit:contain;vertical-align:middle;margin-right:8px">':'';
+ return image+'<a target="_blank" rel="noopener noreferrer" href="'+link+'">Arma kaynağı</a> · '+esc(license||'Hak sahibinin koşulları geçerli');
 }
 const oldClubPreview=clubPreview;
 clubPreview=function(){
@@ -120,7 +140,7 @@ const oldPlayerProfile=playerProfile;
 playerProfile=function(id){
  oldPlayerProfile(id);let p=S.players.find(x=>x.id===id);if(!p||p.dataSource!=='real-source')return;
  const el=$('modalContent'),notice=el.querySelector('.notice');
- if(notice)notice.innerHTML='Gerçek kaynak oyuncusu · <a target="_blank" rel="noopener noreferrer" href="'+safeLink(p.sourceURL)+'">Kaynak kaydı</a>. Yetenek, potansiyel, kişilik, maaş, değer, kesin mevki, kilo ve ayak simülasyon tahminidir. '+(!p.birthDate?'Doğum tarihi bilinmiyor; yaş tahmini. ':'')+(!p.heightVerified?'Boy tahmini. ':'')+'Diller doğrulanmamıştır.';
+ if(notice)notice.innerHTML='Gerçek kaynak oyuncusu · <a target="_blank" rel="noopener noreferrer" href="'+safeLink(p.sourceURL)+'">Kaynak kaydı</a>. Yetenek, potansiyel, kişilik, maaş, değer, kesin mevki, kilo ve ayak simülasyon tahminidir. '+(!p.birthDate?'Doğum tarihi bilinmiyor; yaş tahmini. ':'')+(!p.heightVerified?'Boy tahmini. ':'')+'Diller simülasyon tahminidir; doğrulanmış dil bilgisi değildir.';
  el.insertAdjacentHTML('beforeend','<p>Kaynak mevki: '+esc(p.sourcePosition||'Bilinmiyor')+' · Uyruk: '+esc(p.sourceNationality||'Bilinmiyor')+' · Doğum yeri: '+esc(p.birthplace||'Bilinmiyor')+' · Forma: '+esc(p.shirt||'Bilinmiyor')+'</p>');
 };
 // Scale transfer searches: bounded random candidate pool per position; both human and AI keep the same financial rules.
@@ -137,3 +157,14 @@ aiTransfers=function(){
    }
  }
 };
+
+const facilityKeys=['training','academy','recruitment','medical','scouting'];
+function facilityCost(c,k){return Math.max(100000,Math.round(c.revenue*(.018+(c.facilities?.[k]||10)*.003)/10000)*10000)}
+function queueFacility(c,k){if(!facilityKeys.includes(k)||c.facilityProject||c.ban||c.facilities[k]>=20)return false;const cost=facilityCost(c,k);if(c.cash-cost<c.revenue*.08)return false;record(c,'Tesis yatırımı',-cost);c.budget=Math.min(c.budget,Math.max(0,c.cash*.85));c.facilityProject={key:k,weeks:12+Math.round(c.facilities[k]/2),cost};return true}
+function startFacilityProject(k){const c=me();if(!c)return;if(!queueFacility(c,k)){commit('Tesis yatırımı reddedildi: nakit, yaptırım, devam eden proje veya azami seviye.');return}commit('Tesis yatırımı başladı. Tamamlanma: '+c.facilityProject.weeks+' hafta.')}
+const previousFinances=clubFinances;
+clubFinances=function(){previousFinances();for(const c of S.clubs){
+ c.facilities=c.facilities||facilities(c);
+ if(c.facilityProject){if(--c.facilityProject.weeks<=0){const k=c.facilityProject.key;c.facilities[k]=Math.min(20,c.facilities[k]+1);delete c.facilityProject;if(c.id===S.manager.club)log(c.name+' tesis yatırımı tamamlandı.');}}
+ else if(c.id!==S.manager.club&&S.week===1&&Math.random()<.15)queueFacility(c,pick(facilityKeys));
+}};
