@@ -21,6 +21,19 @@ const {ref,set,get}=require('firebase/database');
  await assertFails(w(g,r+'/save',record));await assertFails(w(h,r+'/save',{...record,clubs:{host:1,guest:1}}));await assertSucceeds(w(h,r+'/save',record));await assertFails(w(g,r+'/choices/guest',3));await assertFails(w(h,r+'/meta/guest','outsider'));
  const cmd=(club)=>({revision:1,club,ready:true,formation:'4-4-2',mode:'best',tactic:'attack',benchGK:false,instructions:{press:'normal',tempo:'normal',width:'normal'}});
  await assertFails(w(h,r+'/commands/guest',cmd(2)));await assertFails(w(g,r+'/commands/guest',cmd(1)));await assertFails(w(g,r+'/commands/guest',{...cmd(2),formation:'bogus'}));await assertSucceeds(w(h,r+'/commands/host',cmd(1)));await assertFails(w(h,r+'/save',{...record,revision:2,week:2}));await assertSucceeds(w(g,r+'/commands/guest',cmd(2)));await assertFails(w(g,r+'/commands/guest',{...cmd(2),tactic:'defense'}));await assertFails(w(g,r+'/commands/guest',null));await assertFails(w(h,r+'/save',{...record,revision:2,week:3}));await assertFails(w(g,r+'/save',{...record,revision:2,week:2}));await assertSucceeds(w(h,r+'/save',{...record,revision:2,week:2}));await assertFails(w(h,r+'/save',{...record,revision:3,week:3}));await assertFails(w(h,r,null));assert.equal((await q(g,r+'/save/revision')).val(),2);
+
+ // Seed a late-season record only in emulator, then test real client writes.
+ await env.withSecurityRulesDisabled(async context=>{await set(ref(context.database(),r+'/save'),{...record,revision:53,week:53})});
+ await assertFails(w(h,r+'/save',{...record,revision:54,year:2027,week:1}));
+ await assertSucceeds(w(h,r+'/commands/host',{...cmd(1),revision:53}));
+ await assertSucceeds(w(g,r+'/commands/guest',{...cmd(2),revision:53}));
+ await assertFails(w(h,r+'/save',{...record,revision:54,year:2028,week:1}));
+ await assertFails(w(h,r+'/save',{...record,revision:54,year:2027,week:2}));
+ await assertFails(w(g,r+'/save',{...record,revision:54,year:2027,week:1}));
+ await assertSucceeds(w(h,r+'/save',{...record,revision:54,year:2027,week:1}));
+ await assertFails(w(h,r+'/save',{...record,revision:55,year:2027,week:2}));
+ assert.equal((await q(g,r+'/save/year')).val(),2027);
+ console.log('Sequential season rollover permission and readiness tests passed');
  console.log('Firebase emulator: private solo data, invite-only rooms, own club and command isolation, immutable ready commands, host-only revision advance and stale rejection passed');
  }finally{await env.cleanup()}
 })().catch(e=>{console.error(e);process.exitCode=1});
