@@ -1,0 +1,49 @@
+name: Publish validated cup rules
+on:
+  push:
+    branches: [online-cup-rules-v135]
+    paths: ['.github/workflows/online-cup-rollout.yml']
+permissions:
+  contents: read
+concurrency:
+  group: fd27-production-rules
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact prior rules and migration scope
+        run: |
+          python - <<'PY'
+          from online.rollout import merge_rules
+          import json,copy
+          old=json.load(open('online/room-rules-v134-before.json'))
+          patch=json.load(open('online/room-rules.json'))
+          normalized=copy.deepcopy(patch)
+          save=normalized['fdSharedRooms']['$room']['save']
+          del save['cupRevision']
+          save['.write']=old['fdSharedRooms']['$room']['save']['.write']
+          save['.validate']=old['fdSharedRooms']['$room']['save']['.validate']
+          assert normalized==old
+          current={'rules':{'.read':False,'.write':False,'users':{'$uid':{'.read':'auth != null && auth.uid === $uid','.write':'auth != null && auth.uid === $uid'}},**old}}
+          result=merge_rules(current,patch,old)
+          assert result['rules']['users']==current['rules']['users']
+          assert merge_rules(result,patch,old)==result
+          print('Only shared cup revision protection changed.')
+          PY
+      - name: Install authentication library
+        run: python -m pip install --quiet google-auth requests
+      - name: Apply verified rules
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python online/rollout.py
+      - name: Retain previous rules for recovery
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rules-before-online-v135
+          path: rules-backup/before.json
+          if-no-files-found: ignore
+          retention-days: 7
