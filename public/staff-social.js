@@ -12,14 +12,15 @@ function fdMakeStaff(c,role,i=0){
 }
 function fdCoach(c){
  if(!c.fdCoach)c.fdCoach={name:c.initialCoach||'Teknik direktör (simülasyon)',source:c.initialCoach?'source-start':'simulated',rating:clamp(Math.round(c.rep*.9+5),25,98),wins:0,draws:0,losses:0,titles:0,started:S.year};
+ if(!c.fdCoach.tactic)c.fdCoach.tactic=['balanced','attack','defense'][c.id%3];
  return c.fdCoach;
 }
 function fdManagerStars(c){
  return c.id===S.manager.club?fdStars(S.manager.reputation):fdStars(fdCoach(c).rating);
 }
 function fdClubProfile(id){
- let c=club(id);if(!c)return;let m=fdCoach(c),fans=fdFans(c);
- showModal('<h2>'+esc(c.name)+'</h2><p>'+crest(c)+'</p><p>'+esc(c.country)+' · '+esc(leagueName(c.country,c.tier))+' · '+esc(c.stadium||'Stadyum bilinmiyor')+'</p><div class="cards">'+metric('İtibar',c.rep+'/100')+metric('Kadro seviyesi',c.quality+'/100')+metric('Taraftar',fans.support+'%')+metric('Yönetim',fans.board+'%')+'</div><h3>Teknik direktör</h3><p>'+esc(c.id===S.manager.club?S.manager.name:m.name)+' · '+fdManagerStars(c)+'</p><p>'+(c.id===S.manager.club?'Menajer itibarı üzerinden hesaplanır.':(m.source==='source-start'?'Kaynakta bulunan başlangıç menajeri; puanlar ve sonuçlar oyun simülasyonu.':'Oyun içinde oluşan teknik direktör.'))+'</p><p>Simülasyon maçları: '+m.wins+' galibiyet · '+m.draws+' beraberlik · '+m.losses+' yenilgi · '+m.titles+' lig şampiyonluğu</p>'+facilityPanel(c)+'<h3>Kadro</h3>'+table(['Oyuncu','Mevki','Yetenek','Potansiyel'],roster(c.id).sort((a,b)=>b.ability-a.ability).map(p=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',p.pos,fdStars(p.ability),fdStars(p.potential)]})))+'<button onclick="closeModal()">Kapat</button>');
+ let c=club(id);if(!c)return;let m=fdCoach(c),fans=fdFans(c);let record=c.id===S.manager.club?(S.manager.fdMatchRecord||{wins:0,draws:0,losses:0}):m;
+ showModal('<h2>'+esc(c.name)+'</h2><p>'+crest(c)+'</p><p>'+esc(c.country)+' · '+esc(leagueName(c.country,c.tier))+' · '+esc(c.stadium||'Stadyum bilinmiyor')+'</p><div class="cards">'+metric('İtibar',c.rep+'/100')+metric('Kadro seviyesi',c.quality+'/100')+metric('Taraftar',fans.support+'%')+metric('Yönetim',fans.board+'%')+'</div><h3>Teknik direktör</h3><p>'+esc(c.id===S.manager.club?S.manager.name:m.name)+' · '+fdManagerStars(c)+'</p><p>'+(c.id===S.manager.club?'Menajer itibarı üzerinden hesaplanır.':(m.source==='source-start'?'Kaynakta bulunan başlangıç menajeri; puanlar ve sonuçlar oyun simülasyonu.':'Oyun içinde oluşan teknik direktör.'))+'</p><p>Simülasyon maçları: '+record.wins+' galibiyet · '+record.draws+' beraberlik · '+record.losses+' yenilgi · '+(c.id===S.manager.club?(S.manager.fdTitles||0):m.titles)+' lig şampiyonluğu</p>'+facilityPanel(c)+'<p>Oyun anlayışı: '+esc(({balanced:'Dengeli',attack:'Hücum',defense:'Savunma'})[c.id===S.manager.club?S.tactic:m.tactic]||'Dengeli')+'</p><h3>Kadro</h3>'+table(['Oyuncu','Mevki','Yetenek','Potansiyel'],roster(c.id).sort((a,b)=>b.ability-a.ability).map(p=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',p.pos,fdStars(p.ability),fdStars(p.potential)]})))+'<button onclick="closeModal()">Kapat</button>');
 }
 function fdFans(c){return c.fdFans||(c.fdFans={support:65,board:65,posts:[],results:[]})}
 function fdPost(c,text,mood='neutral',handle='Tribün Günlüğü'){let f=fdFans(c);f.posts.unshift({text,mood,handle,year:S.year,week:S.week});f.posts=f.posts.slice(0,12)}
@@ -29,7 +30,7 @@ function fdUpdateSupport(c,opponent,g,h){
  let delta=clamp(Math.round(result*5-expected*1.8+(g-h)*.55),-10,10);
  f.board=clamp(f.board+Math.round(delta*.45)-(c.ban?1:0),0,100);
  f.results.unshift({g,h,opponent:opponent.name});f.results=f.results.slice(0,6);
- let m=fdCoach(c);if(c.id!==S.manager.club){if(result>0)m.wins++;else if(result<0)m.losses++;else m.draws++}
+ let m=c.id===S.manager.club?(S.manager.fdMatchRecord||(S.manager.fdMatchRecord={wins:0,draws:0,losses:0})):fdCoach(c);if(result>0)m.wins++;else if(result<0)m.losses++;else m.draws++;
  let reaction=delta>=3?'Takım bugün karakter gösterdi!':delta<=-3?'Bu sonuç beklentimizin altında. Takımın toparlanması gerekiyor.':'Puan tablosunu ve gelecek maçı görmek lazım.';
  fdReaction(c,delta,c.name+' '+g+'–'+h+' '+opponent.name+'. '+reaction);
 }
@@ -40,7 +41,7 @@ play=function(a,b){
  fdPreviousPlay(a,b);
  const result=S.last[0];if(!result||result.a!==a.id||result.b!==b.id)return;
  for(const [c,g,h] of [[a,result.g1,result.g2],[b,result.g2,result.g1]]){
-   fdUpdateSupport(c,c.id===a.id?b:a,g,h);
+   fdUpdateSupport(c,c.id===a.id?b:a,g,h);if(c.id===S.manager.club){S.fdManagerResults=S.fdManagerResults||[];S.fdManagerResults.unshift({...result,year:S.year});S.fdManagerResults=S.fdManagerResults.slice(0,20)}
    let appeared=[];
    for(let p of roster(c.id)){let old=before.get(p.id);if(!old)continue;
      if(p.apps>old[0]){
@@ -52,7 +53,7 @@ play=function(a,b){
      }
      if(p.injury&&!old[3]){
        let type=p.injury>=4?'Kas / bağ sakatlığı':p.injury>=2?'Kas zorlanması':'Hafif darbe';
-       p.fdInjury={type,year:S.year,week:S.week,original:p.injury};
+       const medical=c.fdStaff?.find(x=>x.role==='doctor');if(medical&&medical.rating>=75&&p.injury>=2&&Math.random()<.30)p.injury--;p.fdInjury={type,year:S.year,week:S.week,original:p.injury};
        if(c.id===S.manager.club)log(p.name+': '+type+', tahmini '+p.injury+' hafta.');
      }
    }
@@ -67,7 +68,7 @@ endSeason=function(){
  let prior=new Map(S.players.map(p=>[p.id,{minutes:p.fdMinutes||0,assists:p.fdAssists||0}]));
  fdPreviousEnd();
  for(let p of S.players){let v=prior.get(p.id);if(v){p.fdCareerMinutes=(p.fdCareerMinutes||0)+v.minutes;p.fdCareerAssists=(p.fdCareerAssists||0)+v.assists;p.fdMinutes=0;p.fdAssists=0}}
- for(let [c,won] of managers){let m=fdCoach(c),f=fdFans(c);if(won){if(c.id===S.manager.club)S.manager.fdTitles=(S.manager.fdTitles||0)+1;else {m.titles++;m.rating=clamp(m.rating+3,20,99)}fdReaction(c,12,'Sezonun şampiyonluk sevinci!');}
+ for(let [c,won] of managers){let m=fdCoach(c),f=fdFans(c);if(Array.isArray(c.fdStaff)){for(let staff of c.fdStaff)staff.years--;c.fdStaff=c.fdStaff.filter(staff=>staff.years>0)}if(won){if(c.id===S.manager.club)S.manager.fdTitles=(S.manager.fdTitles||0)+1;else {m.titles++;m.rating=clamp(m.rating+3,20,99)}fdReaction(c,12,'Sezonun şampiyonluk sevinci!');}
    if(c.id!==S.manager.club&&f.board<25){c.fdFormerCoach=m;c.fdCoach={name:nameFor(c.country),source:'simulated',rating:clamp(c.rep+rnd(-8,8),25,97),wins:0,draws:0,losses:0,titles:0,started:S.year};f.board=50;fdPost(c,'Yönetim teknik direktör değişikliğini duyurdu.');}
  }
 };
@@ -88,7 +89,7 @@ clubFinances=function(){
 function fdStaffPage(){
  let c=me();if(!c)return '<h2>Teknik ekip</h2><p>Önce bir kulübe katıl.</p>';
  const crew=fdStaff(c);
- return '<h2>Teknik ekip ve danışmanlar</h2><p class="muted">Personel isimleri ve değerlendirmeleri simülasyondur. Danışmanlar oyun verilerini okuyan kural tabanlı bir sohbet sistemi kullanır; harici yapay zeka hizmeti veya ücret yoktur.</p><div class="cards">'+Object.entries(fdRoles).map(([role,title])=>{let p=crew.find(x=>x.role===role);return '<div class="card"><h3>'+title+'</h3>'+(p?'<p>'+esc(p.name)+' · '+p.age+' yaş</p><p>'+fdStars(p.rating)+' · '+money(p.wage)+'/ay</p><p>Sözleşme: '+p.years+' yıl</p><button onclick="fdChatOpen(\''+role+'\')">Konuş</button> <button onclick="fdRecruit(\''+role+'\')">Adaylar</button> <button onclick="fdDismiss(\''+role+'\')">Gönder</button>':'<p>Boş pozisyon</p><button onclick="fdRecruit(\''+role+'\')">Personel ara</button>')+'</div>'}).join('')+'</div><div class="card"><h3>Ekibin etkisi</h3><p>Asistanın puanı takımın maç gücüne küçük bir etki eder. Doktor, gözlemci ve sportif direktör kendi alanlarına ilişkin oyun içi rapor sunar. Diğer rollerin tüm oyun mekaniklerine etkisi henüz tamamlanmadı.</p></div>';
+ return '<h2>Teknik ekip ve danışmanlar</h2><p class="muted">Personel isimleri ve değerlendirmeleri simülasyondur. Danışmanlar oyun verilerini okuyan kural tabanlı bir sohbet sistemi kullanır; harici yapay zeka hizmeti veya ücret yoktur.</p><div class="cards">'+Object.entries(fdRoles).map(([role,title])=>{let p=crew.find(x=>x.role===role);return '<div class="card"><h3>'+title+'</h3>'+(p?'<p>'+esc(p.name)+' · '+p.age+' yaş</p><p>'+fdStars(p.rating)+' · '+money(p.wage)+'/ay</p><p>Sözleşme: '+p.years+' yıl</p><button onclick="fdChatOpen(\''+role+'\')">Konuş</button> <button onclick="fdRecruit(\''+role+'\')">Adaylar</button> <button onclick="fdDismiss(\''+role+'\')">Gönder</button>':'<p>Boş pozisyon</p><button onclick="fdRecruit(\''+role+'\')">Personel ara</button>')+'</div>'}).join('')+'</div><div class="card"><h3>Ekibin etkisi</h3><p>Asistanın puanı takımın maç gücüne küçük bir etki eder. Yüksek puanlı doktor bazı yeni sakatlıklarda dönüş süresini azaltabilir. Gözlemci ve sportif direktör kendi alanlarına ilişkin oyun içi rapor sunar. Diğer rollerin tüm oyun mekaniklerine etkisi henüz tamamlanmadı.</p></div>';
 }
 let fdCandidates=[];
 function fdRecruit(role){let c=me();if(!c||!fdRoles[role])return;fdCandidates=Array.from({length:3},(_,i)=>fdMakeStaff(c,role,i));
@@ -152,3 +153,10 @@ const fdPreviousManagerProfile=managerProfile;
 managerProfile=function(){return fdPreviousManagerProfile()+'<div class="card"><h3>Menajer başarısı</h3><p>İtibar '+fdStars(S.manager.reputation)+' · Lig şampiyonluğu '+(S.manager.fdTitles||0)+'</p><p>İtibar, sportif sonuçlar ve iş tekliflerine etki eder. Yıldız puanı itibarın gösterimidir.</p></div>'};
 const fdProfileWithHealth=playerProfile;
 playerProfile=function(id){fdProfileWithHealth(id);let p=playerById(id);if(!p)return;$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Performans verileri</h3><p>Bu sezon: '+(p.fdAssists||0)+' asist · '+(p.fdMinutes||0)+' tahmini dakika</p><p>Oyun kariyeri: '+((p.fdCareerAssists||0)+(p.fdAssists||0))+' asist · '+((p.fdCareerMinutes||0)+(p.fdMinutes||0))+' tahmini dakika</p><small>Dakikalar soyut maç motorundan tahmin edilir; gerçek kariyer istatistiği değildir.</small></div>')};
+
+function fdNewCoach(c){return {name:nameFor(c.country),source:'simulated',rating:clamp(c.rep+rnd(-8,8),25,97),wins:0,draws:0,losses:0,titles:0,started:S.year,tactic:pick(['balanced','attack','defense'])}}
+const fdJoinWithManual=join,fdResignWithManual=resign;
+join=function(id){const next=club(id),old=me();if(next&&old&&next.id!==old.id&&!S.manager.retired&&next.rep<=S.manager.reputation+15){old.fdCoach=fdNewCoach(old);fdPost(old,'Yönetim yeni teknik direktörünü açıkladı.');}fdJoinWithManual(id)};
+resign=function(){const c=me();if(c){c.fdCoach=fdNewCoach(c);fdPost(c,'Menajerin ayrılışının ardından yeni teknik direktör göreve başladı.')}fdResignWithManual()};
+const fdGoalWithInstructions=teamGoals;
+teamGoals=function(c,other,h){const base=fdGoalWithInstructions(c,other,h);if(c.id===S.manager.club)return base;let m=fdCoach(c),own=m.tactic,opp=other.id===S.manager.club?S.tactic:fdCoach(other).tactic;return clamp(base+(own==='attack'?.15:own==='defense'?-.12:0)+(opp==='attack'?.07:opp==='defense'?-.08:0),.12,4.6)};
