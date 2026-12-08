@@ -1,6 +1,6 @@
 'use strict';
 // Isolated shared league beta, only runs while no solo career is active.
-// Shared league rounds use the real minute engine. Cups, staff and national teams are not resolved here. Club economy and season rollover are shared.
+// Shared league rounds use the real minute engine. Staff and national teams are not resolved here. Club economy and season rollover are shared.
 function fdSharedPlan(world,clubId,revision,command){
  if(!command||command.revision!==revision||command.club!==clubId||command.ready!==true)throw Error('Güncel ve yetkili hazır komutu gerekli');
  if(!Object.hasOwn(formationMap,command.formation)||!Object.hasOwn(modes,command.mode)||!['balanced','attack','defense'].includes(command.tactic))throw Error('Geçersiz taktik');
@@ -36,7 +36,8 @@ function fdSharedLeagueResolve(room,uid,revision,commands,seed,proposals={}){
    return oldSide(c,home);
   }finally{Object.assign(S,snapshot)}};
   const reports=[],played=new Set();
-  for(const [country,tier] of leagueDefs){const f=fixtures(tier,country),idx=matchIndex(S.week,f.length);if(idx<0)continue;for(const [a,b] of f[idx]||[]){if(played.has(a)||played.has(b))throw Error('Aynı kulüp iki kez fikstürde');played.add(a);played.add(b);const m=fdRunMatch(fdCreateMatch(club(a),club(b)));fdApplyMatch(m,club(a),club(b));if(plans.has(a)||plans.has(b))reports.push({a,b,year:S.year,week:S.week,g1:m.sides[0].goals,g2:m.sides[1].goals,sides:m.sides.map(s=>({id:s.id,formation:s.formation,tactic:s.tactic,line:s.line.slice(),starting:Object.values(s.players).filter(p=>p.started).map(p=>p.id),goals:s.goals,shots:s.shots,xg:s.xg})),events:m.events});}}
+  for(const [country,tier] of leagueDefs){const f=fixtures(tier,country),idx=matchIndex(S.week,f.length);if(idx<0)continue;for(const [a,b] of f[idx]||[]){if(played.has(a)||played.has(b))throw Error('Aynı kulüp iki kez fikstürde');played.add(a);played.add(b);const m=fdRunMatch(fdCreateMatch(club(a),club(b)));fdApplyMatch(m,club(a),club(b));if(plans.has(a)||plans.has(b))reports.push({a,b,competition:'Lig',year:S.year,week:S.week,g1:m.sides[0].goals,g2:m.sides[1].goals,sides:m.sides.map(s=>({id:s.id,formation:s.formation,tactic:s.tactic,line:s.line.slice(),starting:Object.values(s.players).filter(p=>p.started).map(p=>p.id),goals:s.goals,shots:s.shots,xg:s.xg})),events:m.events});}}
+  fdSharedCupTick(plans,reports);
   fdSharedFinances();
   S.fdSharedReports=(reports.concat(S.fdSharedReports||[])).slice(0,48);S.week++;delete S.manager;delete S.manualXI;delete S.fdInstructions;delete S.lineup;
   const next=JSON.parse(JSON.stringify(S));return {world:next,ready:Object.fromEntries(users.map(u=>[u,revision])),matches:played.size/2,reports};
@@ -73,6 +74,9 @@ function fdSharedSeasonEnd(ids){
  if(!leagues.length)throw Error('Lig tablosu bulunamadı.');
  const summary={year:oldYear,champion:leagues[0].rows[0].name,championId:leagues[0].rows[0].id,economyWeeks:S.fdSharedEconomyWeeks||0,leagues:leagues.map(l=>({country:l.country,tier:l.tier,name:l.name,champion:l.rows[0].name,championId:l.rows[0].id})),clubs:leagues.flatMap(l=>l.rows.map((c,i)=>({id:c.id,name:c.name,country:l.country,tier:l.tier,league:l.name,rank:i+1,points:c.stats.pts,played:c.stats.p,cash:c.cash,debt:c.debt,ledger:{...c.ledger}})))};
  const oldTiers=new Map(S.clubs.map(c=>[c.id,c.tier]));
+ summary.cups=(S.fdSharedCups?.competitions||[]).filter(c=>c.winner).map(c=>({id:c.id,name:c.name,winner:c.winner,champion:club(c.winner)?.name,prize:c.prize||0,matches:c.matches.length}));
+ for(const c of S.clubs)c.fdLastRank=summary.clubs.find(x=>x.id===c.id)?.rank||0;
+ for(const p of S.players){if(p.fdSharedCupStats){let totals=p.fdSharedCupCareer||(p.fdSharedCupCareer={});for(const [key,val] of Object.entries(p.fdSharedCupStats))totals[key]=(totals[key]||0)+val;}p.fdSharedCupStats={}}
  const prior=new Map(S.players.map(p=>[p.id,{assists:p.fdAssists||0,minutes:p.fdMinutes||0,yellow:p.fdYellow||0,red:p.fdRed||0}]));
  fdAwardSeason();
  // The base season engine handles age, retirement, contracts, prizes and newgens.
@@ -91,5 +95,47 @@ function fdSharedSeasonEnd(ids){
  for(const k of ['fdAssists','fdMinutes','fdYellow','fdRed','fdCompleted','fdPasses','fdShots','fdOnTarget','fdTackles','fdSaves'])p[k]=0}
  S.fdSharedSeasons=[summary,...(S.fdSharedSeasons||[])].slice(0,40);
  S.fdSharedEconomyWeeks=0;
+ fdSharedCupInit();
  if(S.year!==oldYear+1||S.week!==1||Object.values(ids).some(id=>!club(id)))throw Error('Sezon geçişi başarısız.');
+}
+
+// Domestic knockout + cross-country invitational cup; deliberately not official
+// federation/UEFA formats. Uses the same simulation, never alters league standings.
+const fdSharedDomesticWeeks=[6,12,18,24,30,36,42,48],fdSharedInternationalWeeks=[9,17,25,33,41,47];
+const fdSharedCupCounters=['apps','starts','goals','fdAssists','fdMinutes','fdCompleted','fdPasses','fdShots','fdOnTarget','fdTackles','fdSaves'];
+function fdSharedCupInit(){
+ // Large old test worlds are intentionally not expanded into a cup competition.
+ // All real shared rooms have <=100 clubs.
+ if(S.clubs.length>100)return S.fdSharedCups={year:S.year,competitions:[],deferred:true};
+ const countries=new Map(),competitions=[];
+ for(const c of S.clubs){if(!countries.has(c.country))countries.set(c.country,[]);countries.get(c.country).push(c)}
+ const make=(id,name,kind,teams)=>({id,name,kind,entrants:teams.map(c=>c.id),teams:fdShuffle(teams.map(c=>c.id)),matches:[],round:0,winner:0,prize:0,deferred:S.week>(kind==='domestic'?6:9)});
+ for(const [country,clubs] of countries)if(clubs.length>1)competitions.push(make('dom-'+country,country+' Ulusal Kupası','domestic',clubs));
+ if(countries.size>1){const teams=[];for(const clubs of countries.values()){const top=Math.min(...clubs.map(c=>c.tier));teams.push(...clubs.filter(c=>c.tier===top).sort((a,b)=>(a.fdLastRank||999)-(b.fdLastRank||999)||b.rep-a.rep||a.id-b.id).slice(0,4))}
+ if(teams.length>1)competitions.push(make('international','Uluslararası Kulüpler Kupası','international',teams))}
+ return S.fdSharedCups={year:S.year,competitions};
+}
+function fdSharedCupTick(plans,reports){
+ if(S.clubs.length>100)return;
+ const cups=S.fdSharedCups?.year===S.year?S.fdSharedCups:fdSharedCupInit();
+ for(const comp of cups.competitions){
+  if(comp.deferred||comp.winner||!(comp.kind==='domestic'?fdSharedDomesticWeeks:fdSharedInternationalWeeks).includes(S.week))continue;
+  if(comp.teams.length<2)throw Error('Kupa katılımcı sayısı geçersiz');
+  comp.round++;let teams=comp.teams.slice(),next=[],target=2**Math.floor(Math.log2(teams.length)),byes=teams.length===target?0:2*target-teams.length;
+  next.push(...teams.splice(0,byes));
+  for(let i=0;i<teams.length;i+=2){
+   let a=club(teams[i]),b=club(teams[i+1]);if(!a||!b||a.id===b.id)throw Error('Geçersiz kupa fikstürü');
+   let ast={...a.stats},bst={...b.stats},pool=roster(a.id).concat(roster(b.id)),prior=new Map(pool.map(p=>[p.id,fdSharedCupCounters.map(k=>p[k]||0)]));
+   // Partial rest between league and midweek cup matches; injuries/bans persist.
+   for(const p of pool)p.fitness=clamp(p.fitness+8,0,100);
+   let m=fdRunMatch(fdCreateMatch(a,b));fdApplyMatch(m,a,b);a.stats=ast;b.stats=bst;
+   for(const p of pool){const before=prior.get(p.id),stats=p.fdSharedCupStats||(p.fdSharedCupStats={});for(let j=0;j<fdSharedCupCounters.length;j++){let k=fdSharedCupCounters[j],delta=(p[k]||0)-before[j];if(delta)stats[k]=(stats[k]||0)+delta;p[k]=before[j]}}
+   let [x,y]=m.sides,tie=x.goals===y.goals,winner=tie?(Math.random()<.5?a.id:b.id):x.goals>y.goals?a.id:b.id;
+   let report={a:a.id,b:b.id,year:S.year,week:S.week,competition:comp.name,round:comp.round,g1:x.goals,g2:y.goals,winner,penalty:tie};
+   comp.matches.push(report);next.push(winner);
+   if(plans.has(a.id)||plans.has(b.id))reports.push({...report,sides:m.sides.map(s=>({id:s.id,formation:s.formation,tactic:s.tactic,line:s.line.slice(),starting:Object.values(s.players).filter(p=>p.started).map(p=>p.id),goals:s.goals,shots:s.shots,xg:s.xg})),events:m.events});
+  }
+  comp.teams=next;
+  if(next.length===1){comp.winner=next[0];const c=club(comp.winner);comp.prize=Math.round(comp.kind==='international'?Math.max(500000,c.revenue*.05):Math.max(100000,c.revenue*.025));record(c,'Kupa ödülü',comp.prize);c.fdCupTitles=(c.fdCupTitles||0)+1;log(comp.name+' şampiyonu: '+c.name)}
+ }
 }
