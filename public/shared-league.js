@@ -5,10 +5,12 @@ function fdSharedPlan(world,clubId,revision,command){
  if(!command||command.revision!==revision||command.club!==clubId||command.ready!==true)throw Error('Güncel ve yetkili hazır komutu gerekli');
  if(!Object.hasOwn(formationMap,command.formation)||!Object.hasOwn(modes,command.mode)||!['balanced','attack','defense'].includes(command.tactic))throw Error('Geçersiz taktik');
  const instructions={};for(const k of ['press','tempo','width']){const v=command.instructions?.[k]||'normal';if(!['low','normal','high'].includes(v))throw Error('Geçersiz takım talimatı');instructions[k]=v}
- const slots=formationMap[command.formation],line=command.lineup??Array(slots.length).fill(null),byId=new Map(world.players.map(p=>[p.id,p])),seen=new Set();
+ const slots=formationMap[command.formation],line=command.lineup??(command.xi?slots.map((_,i)=>command.xi[String(i)]??null):Array(slots.length).fill(null)),byId=new Map(world.players.map(p=>[p.id,p])),seen=new Set();
+ if(command.xi&&(!Object.keys(command.xi).every(k=>/^(0|[1-9]|10)$/.test(k)&&Number(k)<slots.length)||command.lineup))throw Error('Geçersiz kadro alanı');
  if(!Array.isArray(line)||line.length!==slots.length)throw Error('Geçersiz kadro uzunluğu');
  for(let i=0;i<line.length;i++){const id=line[i];if(id===null)continue;const p=byId.get(id);if(!Number.isSafeInteger(id)||seen.has(id)||!p||p.club!==clubId||!fit(slots[i],p)||p.injury>1||p.fdBan>0)throw Error('Oyuncu bu kadroda kullanılamaz');seen.add(id)}
- return {formation:command.formation,mode:command.mode,tactic:command.tactic,instructions,lineup:line.slice(),benchGK:command.benchGK===true};
+ const halftime=command.halftime||'none';if(!['none','adaptive','attack','defense','balanced'].includes(halftime))throw Error('Geçersiz devre arası planı');
+ return {halftime,formation:command.formation,mode:command.mode,tactic:command.tactic,instructions,lineup:line.slice(),benchGK:command.benchGK===true};
 }
 function fdSharedLeagueResolve(room,uid,revision,commands,seed,proposals={}){
  if(!room?.accepted||room.phase!=='career'||uid!==room.meta.owner||room.save?.revision!==revision)throw Error('Oda yetkisi veya sürümü geçersiz');
@@ -16,7 +18,7 @@ function fdSharedLeagueResolve(room,uid,revision,commands,seed,proposals={}){
  if(!original?.fdShared||Object.hasOwn(original,'manager')||original.week>53||original.worldVersion!==5||new Set(users.map(u=>ids[u])).size!==2)throw Error('Ortak lig dünyası geçersiz veya sezon geçişi gerekiyor');
  if(S!==null)throw Error('Çözümleyici özel kariyer oturumunda çalıştırılamaz');
  if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw Error('Geçersiz simülasyon tohumu');
- const plans=new Map(users.map(u=>[ids[u],fdSharedPlan(original,ids[u],revision,commands?.[u])]));
+ const plans=new Map(users.map(u=>[ids[u],fdSharedSafePlan(original,ids[u],revision,commands?.[u])]));
  for(const id of plans.keys())if(!original.clubs.some(c=>c.id===id))throw Error('Kulüp bulunamadı');
  const copy=JSON.parse(JSON.stringify(original)),oldRandom=Math.random,oldSide=fdMatchSide;
  let rng=seed>>>0;Math.random=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296};
@@ -36,7 +38,7 @@ function fdSharedLeagueResolve(room,uid,revision,commands,seed,proposals={}){
    return oldSide(c,home);
   }finally{Object.assign(S,snapshot)}};
   const reports=[],played=new Set();
-  for(const [country,tier] of leagueDefs){const f=fixtures(tier,country),idx=matchIndex(S.week,f.length);if(idx<0)continue;for(const [a,b] of f[idx]||[]){if(played.has(a)||played.has(b))throw Error('Aynı kulüp iki kez fikstürde');played.add(a);played.add(b);const m=fdRunMatch(fdCreateMatch(club(a),club(b)));fdApplyMatch(m,club(a),club(b));if(plans.has(a)||plans.has(b))reports.push({a,b,competition:'Lig',year:S.year,week:S.week,g1:m.sides[0].goals,g2:m.sides[1].goals,sides:m.sides.map(s=>({id:s.id,formation:s.formation,tactic:s.tactic,line:s.line.slice(),starting:Object.values(s.players).filter(p=>p.started).map(p=>p.id),goals:s.goals,shots:s.shots,xg:s.xg})),events:m.events});}}
+  for(const [country,tier] of leagueDefs){const f=fixtures(tier,country),idx=matchIndex(S.week,f.length);if(idx<0)continue;for(const [a,b] of f[idx]||[]){if(played.has(a)||played.has(b))throw Error('Aynı kulüp iki kez fikstürde');played.add(a);played.add(b);const m=fdSharedPlayMatch(club(a),club(b),plans);fdApplyMatch(m,club(a),club(b));if(plans.has(a)||plans.has(b))reports.push({a,b,competition:'Lig',year:S.year,week:S.week,g1:m.sides[0].goals,g2:m.sides[1].goals,sides:m.sides.map(s=>({id:s.id,...fdSharedSideReport(s)})),events:m.events});}}
   fdSharedCupTick(plans,reports);
   fdSharedFinances();
   S.fdSharedReports=(reports.concat(S.fdSharedReports||[])).slice(0,48);S.week++;delete S.manager;delete S.manualXI;delete S.fdInstructions;delete S.lineup;
@@ -128,14 +130,44 @@ function fdSharedCupTick(plans,reports){
    let ast={...a.stats},bst={...b.stats},pool=roster(a.id).concat(roster(b.id)),prior=new Map(pool.map(p=>[p.id,fdSharedCupCounters.map(k=>p[k]||0)]));
    // Partial rest between league and midweek cup matches; injuries/bans persist.
    for(const p of pool)p.fitness=clamp(p.fitness+8,0,100);
-   let m=fdRunMatch(fdCreateMatch(a,b));fdApplyMatch(m,a,b);a.stats=ast;b.stats=bst;
+   let m=fdSharedPlayMatch(a,b,plans);fdApplyMatch(m,a,b);a.stats=ast;b.stats=bst;
    for(const p of pool){const before=prior.get(p.id),stats=p.fdSharedCupStats||(p.fdSharedCupStats={});for(let j=0;j<fdSharedCupCounters.length;j++){let k=fdSharedCupCounters[j],delta=(p[k]||0)-before[j];if(delta)stats[k]=(stats[k]||0)+delta;p[k]=before[j]}}
    let [x,y]=m.sides,tie=x.goals===y.goals,winner=tie?(Math.random()<.5?a.id:b.id):x.goals>y.goals?a.id:b.id;
    let report={a:a.id,b:b.id,year:S.year,week:S.week,competition:comp.name,round:comp.round,g1:x.goals,g2:y.goals,winner,penalty:tie};
    comp.matches.push(report);next.push(winner);
-   if(plans.has(a.id)||plans.has(b.id))reports.push({...report,sides:m.sides.map(s=>({id:s.id,formation:s.formation,tactic:s.tactic,line:s.line.slice(),starting:Object.values(s.players).filter(p=>p.started).map(p=>p.id),goals:s.goals,shots:s.shots,xg:s.xg})),events:m.events});
+   if(plans.has(a.id)||plans.has(b.id))reports.push({...report,sides:m.sides.map(s=>({id:s.id,...fdSharedSideReport(s)})),events:m.events});
   }
   comp.teams=next;
   if(next.length===1){comp.winner=next[0];const c=club(comp.winner);comp.prize=Math.round(comp.kind==='international'?Math.max(500000,c.revenue*.05):Math.max(100000,c.revenue*.025));record(c,'Kupa ödülü',comp.prize);c.fdCupTitles=(c.fdCupTitles||0)+1;log(comp.name+' şampiyonu: '+c.name)}
  }
+}
+
+function fdSharedPlayMatch(a,b,plans){
+ const m=fdCreateMatch(a,b);
+ for(const s of m.sides){s.fdStartTactic=s.tactic;s.fdStartLine=s.line.slice()}
+ fdRunMatch(m,45);
+ for(const s of m.sides){
+  const plan=plans.get(s.id),opponent=m.sides.find(x=>x.id!==s.id);if(!plan||!plan.halftime||plan.halftime==='none')continue;
+  const before=s.tactic,next=plan.halftime==='adaptive'?(s.goals<opponent.goals?'attack':s.goals>opponent.goals?'defense':'balanced'):plan.halftime;
+  if(next!==before){s.tactic=next;fdEvent(m,s,'tactic',null,'Devre arası: '+({attack:'Hücum',defense:'Savunma',balanced:'Dengeli'})[next]);}
+ }
+ return fdRunMatch(m,90);
+}
+function fdSharedSideReport(s){
+ return {formation:s.formation,tactic:s.tactic,startTactic:s.fdStartTactic||s.tactic,line:s.line.slice(),startLine:s.fdStartLine||s.line.slice(),starting:Object.values(s.players).filter(p=>p.started).map(p=>p.id),goals:s.goals,shots:s.shots,onTarget:s.onTarget||0,xg:s.xg,possession:s.possession||0,passes:s.passes||0,completed:s.completed||0,tackles:s.tackles||0,saves:s.saves||0,subs:s.subs||0,players:Object.values(s.players).filter(p=>p.minutes).map(p=>({id:p.id,name:p.name,pos:p.pos,minutes:p.minutes,goals:p.goals,assists:p.assists,yellow:p.yellow,red:p.red,fitness:Math.round(p.fitness),started:p.started}))};
+}
+function fdOnlinePreview(world,clubId,command){
+ if(S!==null)throw Error('Önce kişisel kariyerden çık.');
+ const plan=fdSharedPlan(world,clubId,command.revision,command);
+ try{S={...world,clubs:JSON.parse(JSON.stringify(world.clubs)),manager:{club:clubId},formation:plan.formation,mode:plan.mode,tactic:plan.tactic,manualXI:{club:clubId,formation:plan.formation,slots:plan.lineup},benchGK:plan.benchGK};invalidateRoster();const c=club(clubId);if(!c)throw Error('Kulüp bulunamadı');let line=choose(c,plan.mode,plan.formation,true);return {line,bench:chooseBench(c,line,plan.mode)}}
+ finally{S=null;invalidateRoster()}
+}
+
+// The compressed world is not visible to database rules. A bad numeric XI ID
+// must not deadlock an immutable ready command; discard only invalid picks.
+function fdSharedSafePlan(world,id,revision,command){
+ if(!command?.xi)return fdSharedPlan(world,id,revision,command);
+ let safe={...command,xi:{}},slots=formationMap[command.formation]||[],seen=new Set(),players=new Map(world.players.map(p=>[p.id,p]));
+ for(let i=0;i<slots.length;i++){let pid=command.xi[i],p=players.get(pid);if(Number.isSafeInteger(pid)&&p&&p.club===id&&!seen.has(pid)&&fit(slots[i],p)>0&&p.injury<=1&&!(p.fdBan>0)){seen.add(pid);safe.xi[i]=pid}}
+ return fdSharedPlan(world,id,revision,safe);
 }
