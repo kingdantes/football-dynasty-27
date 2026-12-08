@@ -1,7 +1,7 @@
 name: World and tactics candidate
 on:
   push:
-    branches: [football-depth-v11]
+    branches: [career-hub-v12]
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,11 +35,14 @@ jobs:
           node --check public/national.js
           node --check public/world-depth.js
           node --check public/football-depth.js
+          node --check public/career-hub.js
+          node tests/shared-room.cjs
           node tests/world-smoke.cjs
       - name: Chromium UI smoke test
         run: |
           npm install --no-save --no-package-lock playwright-core@1.55.0
           node tests/tactics-browser.cjs
+          node tests/career-hub-browser.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: max-world-candidate
