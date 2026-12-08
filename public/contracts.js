@@ -5,7 +5,7 @@ function fdContracts(){return S.fdDeals||(S.fdDeals={pre:[],loans:[],shortlist:[
 function fdTerm(p){return p.fdTerm||{role:'rotation',bonus:0,release:0,agent:0}}
 function fdContractMonths(p){return Math.max(0,(p.contract||0)*12-Math.floor((S.week-1)*12/52))}
 function fdCanPre(p,c){return !!p&&p.club>0&&p.club!==c.id&&p.age>=18&&fdContractMonths(p)<=6&&p.contract===1&&club(p.club)?.country!==c.country&&!fdContracts().pre.some(x=>x.player===p.id)&&!fdContracts().loans.some(x=>x.player===p.id)}
-function fdReserve(c){return fdContracts().pre.filter(x=>x.buyer===c.id).reduce((s,x)=>s+x.wage*12,0)}
+function fdReserve(c){return fdContracts().pre.filter(x=>x.buyer===c.id).reduce((s,x)=>s+x.terms.wage*12,0)}
 function fdDealCheck(c,fee,wage,extras=0){return [fee,wage,extras].every(Number.isFinite)&&fee>=0&&wage>=800&&extras>=0&&!c.ban&&fee+extras<=c.budget&&fee+extras<=c.cash&&(salaryTotal(c)+fdReserve(c)+wage*12)<=c.revenue*.70}
 const fdOldAffordable=affordable;
 affordable=function(c,fee,wage){return fdOldAffordable(c,fee,wage)&&salaryTotal(c)+fdReserve(c)+wage*12<=c.revenue*.70};
@@ -37,7 +37,7 @@ function fdEvaluate(p,c,t){
  if(!fdDealCheck(c,t.fee,t.wage,t.agent)||t.fee+t.deferred+t.agent>c.budget||debt+t.deferred>c.revenue*.25||t.bonus>t.wage*2)return 'Mali sınırlar: nakit, bütçe, maaş yükü, taksit borcu veya prim fazla.';
  let demand=t.type==='loan'?p.value*.04:asking(p);if(t.type!=='pre'&&seller&&t.fee+t.deferred*.92<demand*.95&&!(t.type==='permanent'&&fdTerm(p).release>0&&t.fee>=fdTerm(p).release))return 'Kulüp karşı teklif istiyor: yaklaşık '+money(demand)+' toplam bedel.';
  let roleBoost={star:8,starter:4,rotation:0,prospect:-2,backup:-6}[t.role];
- let interest=willingness(p,c,t.type==='loan'?p.wage:t.wage)+roleBoost+Math.min(6,t.agent/Math.max(1,p.wage*12)*5);
+ let interest=fdDealWillingness(p,c,t.type==='loan'?p.wage:t.wage)+roleBoost+Math.min(6,t.agent/Math.max(1,p.wage*12)*5);
  if(interest<52||t.type!=='loan'&&t.wage<p.wage*.9||t.type==='loan'&&t.wage<p.wage*.35)return 'Oyuncu veya temsilcisi sportif rolü ve maaş teklifini yetersiz buldu.';
  return '';
 }
@@ -46,7 +46,7 @@ function fdApplyDeal(p,c,t){
  const d=fdContracts(),seller=club(p.club);
  if(t.type==='pre'){record(c,'İmza / menajer ücreti',-t.agent);c.budget-=t.agent;d.pre.push({player:p.id,buyer:c.id,seller:p.club,year:S.year,terms:{...t,agent:0}});return 'Sezon sonu ön sözleşmesi imzalandı.'}
  if(t.type==='loan'){
-  d.loans.push({player:p.id,buyer:c.id,parent:p.club,wage:p.wage,contract:p.contract,year:S.year});
+  d.loans.push({player:p.id,buyer:c.id,parent:p.club,wage:p.wage,contract:p.contract,term:p.fdTerm||null,year:S.year});
   move(p,c,t.fee,t.wage,p.contract);return 'Kiralık transfer tamamlandı.';
  }
  move(p,c,t.fee,t.wage,t.years);
@@ -58,16 +58,13 @@ function fdApplyDeal(p,c,t){
 function fdSubmitDeal(id){const p=playerById(id),c=me(),t=fdReadDeal(),reason=fdEvaluate(p,c,t);if(reason){$('offerResult').textContent=reason;return}let result=fdApplyDeal(p,c,t);closeModal();autoLineup();commit(result)}
 const fdDealOldMove=move;
 move=function(p,b,fee,wage,years){delete p.fdTerm;fdDealOldMove(p,b,fee,wage,years)};
-const fdDealAI=aiTransfers;
-aiTransfers=function(){
- // Prevent AI from selling/reloaning protected players, without removing them from their squads.
- fdDealAI();
-};
+const fdDealWillingness=willingness;
+willingness=function(p,c,w){if(S?.fdDeals&&(S.fdDeals.loans.some(x=>x.player===p.id)||S.fdDeals.pre.some(x=>x.player===p.id)))return 0;return fdDealWillingness(p,c,w)};
 const fdDealFin=clubFinances;
-clubFinances=function(){fdDealFin();let d=fdContracts();for(let x of d.installments){let buyer=club(x.buyer),seller=club(x.seller);if(!buyer||!seller)continue;let n=Math.min(x.remaining,x.weekly);if(x.weeks<=1)n=x.remaining;record(buyer,'Bonservis taksitleri',-n);record(seller,'Bonservis taksit gelirleri',n);seller.budget+=n*.7;x.remaining-=n;x.weeks--;if(buyer.cash<0){let need=-buyer.cash;buyer.debt+=need;record(buyer,'Acil borçlanma',need)}}d.installments=d.installments.filter(x=>x.weeks>0&&x.remaining>.01)};
+clubFinances=function(){fdDealFin();let d=fdContracts();for(let x of d.loans){let parent=club(x.parent),p=playerById(x.player);if(parent&&p&&p.club===x.buyer){let cost=Math.max(0,x.wage-p.wage)*12/52;record(parent,'Kiralık oyuncu maaş payı',-cost);if(parent.cash<0){let n=-parent.cash;parent.debt+=n;record(parent,'Acil borçlanma',n)}}}for(let x of d.installments){let buyer=club(x.buyer),seller=club(x.seller);if(!buyer||!seller)continue;let n=Math.min(x.remaining,x.weekly);if(x.weeks<=1)n=x.remaining;record(buyer,'Bonservis taksitleri',-n);record(seller,'Bonservis taksit gelirleri',n);seller.budget+=n*.7;x.remaining-=n;x.weeks--;if(buyer.cash<0){let need=-buyer.cash;buyer.debt+=need;record(buyer,'Acil borçlanma',need)}}d.installments=d.installments.filter(x=>x.weeks>0&&x.remaining>.01)};
 const fdDealSeason=endSeason;
 endSeason=function(){
- let d=fdContracts(),pre=d.pre.slice();for(let x of d.loans){let p=playerById(x.player),parent=club(x.parent);if(p&&parent&&p.club===x.buyer){p.club=parent.id;p.wage=x.wage;p.contract=x.contract;p.locked=false;invalidateRoster();if(x.buyer===S.manager.club)log(p.name+' kiralık sözleşmesini tamamladı.')}}d.loans=[];
+ let d=fdContracts(),pre=d.pre.slice();for(let x of d.loans){let p=playerById(x.player),parent=club(x.parent);if(p&&parent&&p.club===x.buyer){p.club=parent.id;p.wage=x.wage;p.contract=x.contract;if(x.term)p.fdTerm=x.term;else delete p.fdTerm;p.locked=false;invalidateRoster();if(x.buyer===S.manager.club)log(p.name+' kiralık sözleşmesini tamamladı.')}}d.loans=[];
  // Reserve pre-signed footballers from automatic extension before expiry.
  let old=[];for(let x of pre){let p=playerById(x.player);if(p&&p.club===x.seller&&p.contract===1){old.push([p,p.morale]);p.morale=0}}
  fdDealSeason();
@@ -81,5 +78,5 @@ function fdDealsPage(){const c=me();if(!c)return '<h2>Transfer masası</h2><p>Bi
 const fdDealProfile=playerProfile;
 playerProfile=function(id){fdDealProfile(id);let p=playerById(id);if(!p)return;let t=fdTerm(p);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Sözleşme ayrıntıları</h3><p>Yaklaşık '+fdContractMonths(p)+' ay · '+esc(fdRolesContract[t.role]||'Rotasyon')+' · Gol primi '+money(t.bonus||0)+' · Serbest kalma '+(t.release?money(t.release):'Yok')+'</p>'+(p.club===S.manager.club?'<button onclick="fdRenewDialog('+id+')">Sözleşme yenile</button>':'<button onclick="offerDialog('+id+')">Transfer görüşmesi</button> <button onclick="fdScoutRequest('+id+')">Gözlem raporu</button>')+'</div>')};
 const fdDealPlay=play;
-play=function(a,b){let before=new Map(roster(a.id).concat(roster(b.id)).filter(p=>fdTerm(p).bonus>0).map(p=>[p.id,p.goals]));fdDealPlay(a,b);for(let [id,g] of before){let p=playerById(id),c=p&&club(p.club);if(c&&p.goals>g)record(c,'Performans primleri',fdTerm(p).bonus*(g-p.goals))}for(let c of [a,b])for(let p of roster(c.id)){let role=fdTerm(p).role;if((role==='star'||role==='starter')&&p.fitness>=70&&!p.injury&&!chooseRolePlayed(p))p.morale=clamp(p.morale-1,0,100)}};
+play=function(a,b){let before=new Map(roster(a.id).concat(roster(b.id)).filter(p=>fdTerm(p).bonus>0).map(p=>[p.id,p.goals]));fdDealPlay(a,b);for(let [id,g] of before){let p=playerById(id),c=p&&club(p.club);if(c&&p.goals>g){record(c,'Performans primleri',fdTerm(p).bonus*(g-p.goals))}}for(let c of [a,b])for(let p of roster(c.id)){let role=fdTerm(p).role;if((role==='star'||role==='starter')&&p.fitness>=70&&!p.injury&&!chooseRolePlayed(p))p.morale=clamp(p.morale-1,0,100)}};
 function chooseRolePlayed(p){return p.apps>0&&p.starts/p.apps>=.55}
