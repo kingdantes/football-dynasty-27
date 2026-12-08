@@ -57,6 +57,23 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - 1/2/3 yıllık sabit simüle sponsor teklifleri; haftalık kalan süre ve bitişte varsayılan sponsora dönüş. Aktif sözleşme varken yeni imza yok. Stadyum kapasitesi 26 haftalık peşin yatırım ile artırılır; nakit rezervi, transfer bütçesi, yasak ve proje kontrolleri. Azami 100.000 koltuk. Kullanıcı etkinleştirmedikçe eski kayıtların gelir modeli korunur.
 - 10 bağımsız regresyon; solo ve ortak kariyer CI gerekli. Ortak kariyerde yeni yönetim kontrolleri yok. Ticari yönetim gerçek stadyum ölçüsü, resmi sponsor ya da gerçekleşmiş bilet satışı iddiası değildir.
 
+## v1.4.4 aday — Menajer kariyeri
+- v1.3.9 Firebase 48169493040 başarılı; v1.4.0–v1.4.2 tüm aday testleri başarılı, birleştirilmiş v1.4.2 PR25 main commit 26e3304c6f0e5a389d2467f1cf18220d5154d759, yayın doğrulaması ayrıca kontrol edilmeli. v1.4.3 solo dünya testi inceleme anında sürüyordu.
+- Haftalık en fazla 12 simüle iş teklifi; itibar, dil, lisans ve deterministik haftalık sıralama. 1–3 yıl süre, temel/%10/%20 maaş teklifi; anlaşma şartları reddedilebilir. Sabit sözleşme maaşı sezon geçişinde korunur, süre bitince varsayılan maaşa döner; işten çıkarılma ve istifa sözleşmeyi temizler. Eski kayıtlarda sözleşme alanı zorunlu değil.
+- Kişisel varlık satın alımında tip/fiyat doğrulaması. Arayüzde üç dosyada v1.4.4 etiketi güncellendi. 11 yeni bağımsız test; aday sürüm, yayınlanmadı.
+- Gerçek iş ilanı, kulüp boş pozisyonu, tazminat veya zorunlu sözleşme bitiminde işsizlik simülasyonu yok.
+
+## v1.4.5 aday — Gözlemci ağı
+- v1.4.2 main yayını 48171813280 son kontrolde devam ediyordu. v1.4.3 aday testleri başarılı; v1.4.4 ilk iş akışları iptal edildi, bu başarısızlık veya başarı kanıtı değildir.
+- Gözlem raporları hazırlık tarihi, gözlemci seviyesinin görev başındaki değeri, tamamlanma anındaki yetenek/potansiyel aralığı, değer, maaş, kulüp ve sakatlık bilgisini saklar. Rapor canlı değerlerle sessizce güncellenmez. Sekiz hafta sonra yenilenebilir; eski kayıtlar için ilk uygun haftada tarihli yeni değerlendirme oluşturulur.
+- Kulüp başına beş bekleyen görev, küresel arşiv azami 120, mali rezerv kontrolü ve geçmiş rapor karşılaştırması. Genç aday keşfi mevki, yaş ve piyasa değeri filtresiyle en fazla 12 aday. Gerçek gizli yetenek verisi değil; veritabanı açık kalır.
+- 10 regresyon, solo haftalık entegrasyon; ortak protokol değişmedi. Yeni dalda sürüm etiketi düzeltmesi ve CI doğrulaması gerekli; yayınlanmadı.
+
 ## Acil düzeltme — kullanıcı onaylı kariyer silme
 - Kullanıcı başka cihazda değişti hatası bildirdi. Önceki işlem rev/id eşitliği şartıyla iptal ediliyordu. Açık onay sonrası seçili yuva için son bulut sürümü silinir, artan rev tombstone saklanır; eski istemcinin otomatik yazması engellenir. Bekleyen yerel kayıt silme onayına dahil, sunucu onayından sonra temizlenir. Diğer yuvalar ve ortak kariyerler değişmez. Bağlantı/izin sorununda başarı iddiası yok.
 - Birim testleri ve Chromium senaryosu güncellendi: iptal, yanlış onay, eşzamanlı kayıt, yerel temizleme, eski offline kayıt, yeniden kullanım ve diğer yuva koruması. Ana dalda yalnızca bu düzeltme, mevcut Hosting yayın kapıları çalışmadan canlıya çıkmaz.
+
+## v1.4.6 aday — Birleştirilmiş sürüm ve dinamik satış
+- v1.4.5 exact aday 3d41f6d5f1f366bccc0ea20ecac87e8f832d4eee solo/online testleri başarılı (48173258975, 48173258834). Main 5d93e01e1279aa91a41a95b6a210bd4491cdfb13 kayıt silme düzeltmesi ve IndexedDB tarayıcı testini içerir; bu dal iki kaynağı birleştirir. Main hosting henüz doğrulanmamış.
+- Solo satış teklifleri sabit %90 yerine mevki ihtiyacı, yetenek farkı, alıcı itibarı, ilgi, mali kapasite ve nakit rezervine bağlı; en fazla 6 teklif; piyasa değerinin %65–%130 aralığında. Son kaleci, 15 kişilik kadro, kiralık/ön sözleşme, alıcı kadro limiti ve yaptırım kontrolleri. Kabul öncesi rakamı yeniden denetler. Satış otomatik değildir; ortak kariyer protokolü değiştirilmedi.
+- 8 yeni bağımsız test, önceki silme testleri dahil. Gerçek temsilci, zamana yayılmış teklif yarışı ve satış karşı teklifi yok. Tüm testler tamamlanmadan yayınlanmaz.

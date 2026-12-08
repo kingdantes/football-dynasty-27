@@ -149,6 +149,37 @@ assert(run("(()=>{let c=economyFixture();c.fdCommercial=fdCommercialDefaults(c);
 assert(run("(()=>{let c=economyFixture();let s=fdCommercialDefaults(c);const raw=JSON.stringify(s);fdCommercialQuote(c,s);fdSponsorOffers(c);return JSON.stringify(s)===raw})()"));
 console.log('Commercial simulation, capacity, pricing, contracts and weekly idempotency passed');
 
+run("const countryLanguages={Türkiye:'Türkçe',İngiltere:'İngilizce'}");
+run(slice(html,'function fdManagerJobScore(','function fdManagerCareerPanel('));
+run("function managerFixture(extra={}){return {club:1,reputation:55,license:'UEFA A',languages:{Türkçe:100},salary:1000,...extra}};function jobFixture(id,extra={}){return {id,country:'Türkiye',rep:50,revenue:120e6,...extra}}");
+assert(run("fdManagerJobs(managerFixture(),Array.from({length:30},(_,i)=>jobFixture(i+1)),1).length===12"));
+assert(run("fdManagerJobs(managerFixture(),[jobFixture(1),jobFixture(2,{rep:99}),jobFixture(3)],1).map(x=>x.id).join() === '3'"));
+assert(run("fdManagerJobs(managerFixture({retired:true}),[jobFixture(2)],1).length===0"));
+assert(run("fdManagerJobScore(managerFixture(),jobFixture(2))>fdManagerJobScore(managerFixture(),jobFixture(2,{country:'İngiltere'}))"));
+assert(run("fdManagerTerms(managerFixture(),jobFixture(2),3,.2).salary===84000"));
+assert.equal(run("fdManagerTerms(managerFixture(),jobFixture(2,{rep:70}),3,.2)"),null);
+assert.equal(run("fdManagerTerms(managerFixture(),jobFixture(2),0,.1)"),null);
+assert(run("(()=>{let m=managerFixture();fdManagerSetContract(m,{club:1,years:2,salary:4000},100);m.salary=1;fdManagerContractTick(m,152);return m.salary===4000&&fdManagerContractStatus(m,152)===52})()"));
+assert(run("(()=>{let m=managerFixture();fdManagerSetContract(m,{club:1,years:1,salary:4000},100);return fdManagerContractTick(m,152)&&!m.fdEmployment})()"));
+assert(run("(()=>{let m=managerFixture();fdManagerSetContract(m,{club:1,years:1,salary:4000},100);m.club=2;return fdManagerContractTick(m,101)&&!m.fdEmployment})()"));
+assert(run("(()=>{let m=managerFixture(),c=[jobFixture(2)],raw=JSON.stringify([m,c]);fdManagerJobs(m,c,1);return JSON.stringify([m,c])===raw})()"));
+console.log('Manager job shortlist, negotiation, fixed wage and contract expiry passed');
+
+run(slice(contracts,'function fdScoutStatus(','function fdScoutTick(){'));
+run(slice(contracts,'function fdScoutDiscover(','let fdScoutCriteria='));
+run("function scoutFixture(id,extra={}){return {id,club:2,age:19,pos:'ST',ability:65,potential:85,value:1e6,wage:2000,injury:0,...extra}}");
+assert.equal(run("fdScoutStatus({ready:10},9)"),'pending');
+assert.equal(run("fdScoutStatus({ready:10},10)"),'legacy');
+assert.equal(run("fdScoutStatus({ready:10,snapshot:{when:10}},17)"),'ready');
+assert.equal(run("fdScoutStatus({ready:10,snapshot:{when:10}},18)"),'stale');
+assert(run("(()=>{let p=scoutFixture(1),q=fdScoutSnapshot(p,90,10),r=fdScoutSnapshot(p,30,10);return q.ability[1]-q.ability[0]<r.ability[1]-r.ability[0]})()"));
+assert(run("(()=>{let p=scoutFixture(1,{ability:99,potential:100}),q=fdScoutSnapshot(p,30,10);return q.ability[1]===100&&q.potential[1]===100})()"));
+assert(run("(()=>{let p=scoutFixture(1),r={ready:10,club:1,player:1,level:80};fdScoutTickReports([r],9,()=>p,()=>({}),()=>90);if(r.snapshot)return false;fdScoutTickReports([r],10,()=>p,()=>({}),()=>90);let old=JSON.stringify(r.snapshot);p.value=2e6;p.ability=80;fdScoutTickReports([r],11,()=>p,()=>({}),()=>90);return old===JSON.stringify(r.snapshot)&&r.snapshot.level===80})()"));
+assert(run("fdScoutDiscover([scoutFixture(1),scoutFixture(2,{club:1}),scoutFixture(3,{age:30}),scoutFixture(4,{pos:'GK'}),scoutFixture(5,{value:2e6})],{id:1},{position:'ST',maxAge:23,maxFee:1e6}).map(p=>p.id).join()==='1'"));
+assert.equal(run("fdScoutDiscover(Array.from({length:30},(_,i)=>scoutFixture(i+1)),{id:1},{maxAge:23}).length"),12);
+assert(run("(()=>{let ps=[scoutFixture(1),scoutFixture(2,{potential:95})],raw=JSON.stringify(ps);return fdScoutDiscover(ps,{id:1},{maxAge:23})[0].id===2&&JSON.stringify(ps)===raw})()"));
+console.log('Scouting snapshots, report age, confidence, discovery filters and bounded results passed');
+
 const deletionHubSource=fs.readFileSync('public/career-hub.js','utf8');
 run(deletionHubSource.slice(deletionHubSource.indexOf('function fdDeletedSave(')));
 assert(run("(()=>{let x=fdDeleteRecord({rev:8,id:'remote',state:'new'},{rev:3,id:'old'},'delete',1);return x.rev===9&&x.deleted&&!Object.hasOwn(x,'state')})()"));
@@ -159,3 +190,15 @@ assert(run("fdDiscardDeletedPending({rev:9,id:'delete',deleted:true},{base:8})")
 assert(!run("fdDiscardDeletedPending({rev:9,id:'delete',deleted:true},{base:9})"));
 assert(!run("fdDiscardDeletedPending({rev:9,id:'new',state:'x'},{base:8})"));
 console.log('Confirmed slot deletion overrides stale revision; idempotent tombstones and offline save guards passed');
+
+run(slice(html,'function fdSaleQuote(','function fdSaleOptions('));
+run("function salePlayer(extra={}){return {id:1,club:1,pos:'ST',ability:80,value:1e7,wage:5000,...extra}};function saleBuyer(extra={}){return {id:2,quality:75,rep:65,budget:3e7,cash:4e7,revenue:5e7,...extra}}");
+assert(run("fdSaleQuote(salePlayer(),saleBuyer(),[],80).fee>fdSaleQuote(salePlayer(),saleBuyer(),[{id:2,pos:'ST',ability:78},{id:3,pos:'ST',ability:77}],80).fee"));
+assert(run("fdSaleQuote(salePlayer(),saleBuyer({budget:7e6}),[],80).fee===7e6"));
+assert.equal(run("fdSaleQuote(salePlayer(),saleBuyer({budget:1e6}),[],80)"),null);
+assert.equal(run("fdSaleQuote(salePlayer(),saleBuyer({ban:1}),[],80)"),null);
+assert.equal(run("fdSaleQuote(salePlayer(),saleBuyer(),[],51)"),null);
+assert.equal(run("fdSaleQuote(salePlayer(),saleBuyer(),Array.from({length:28},()=>({pos:'CB'})),80)"),null);
+assert.equal(run("fdSaleQuote(salePlayer(),saleBuyer(),[{id:2,pos:'ST',ability:95},{id:3,pos:'ST',ability:94}],80)"),null);
+assert(run("(()=>{const p=salePlayer(),b=saleBuyer(),raw=JSON.stringify([p,b]);const a=fdSaleQuote(p,b,[],80),z=fdSaleQuote(p,b,[],80);return JSON.stringify(a)===JSON.stringify(z)&&JSON.stringify([p,b])===raw})()"));
+console.log('Distinct sale bids, buyer need, solvency, willingness and deterministic quote tests passed');

@@ -129,7 +129,7 @@ function fdPressReply(v){let c=me();if(!c||!Object.hasOwn(fdPressAnswers,v))retu
  fdReaction(c,v==='account'?2:v==='demand'?1:won?3:0,'Basın toplantısı: '+fdPressAnswers[v]);f.board=clamp(f.board+(v==='account'?1:0),0,100);closeModal();commit('Basın toplantısı tamamlandı.')}
 function fdBoardWeek(){let c=me();if(!c||S.week%4!==0||c.stats.p<6)return;let b=fdBoard(c),f=fdFans(c),rank=rankings(c.tier,c.country).findIndex(x=>x.id===c.id)+1;
  if(rank>b.target+3)f.board=clamp(f.board-3,0,100);else if(rank<=b.target)f.board=clamp(f.board+2,0,100);
- if(f.board<25){b.warnings++;log('Yönetim resmî uyarısı: sportif performans beklentilerin altında.');if(b.warnings>=3){let name=c.name;c.fdCoach=fdNewCoach(c);S.manager.club=0;S.manager.salary=0;S.manager.reputation=clamp(S.manager.reputation-5,0,100);delete S.manualXI;fdPost(c,'Yönetim menajerle yolları ayırdı.');log(name+' yönetimi görevine son verdi. Kariyerine işsiz olarak devam ediyorsun.')}}else if(f.board>=50)b.warnings=Math.max(0,b.warnings-1)}
+ if(f.board<25){b.warnings++;log('Yönetim resmî uyarısı: sportif performans beklentilerin altında.');if(b.warnings>=3){let name=c.name;c.fdCoach=fdNewCoach(c);delete S.manager.fdEmployment;S.manager.club=0;S.manager.salary=0;S.manager.reputation=clamp(S.manager.reputation-5,0,100);delete S.manualXI;fdPost(c,'Yönetim menajerle yolları ayırdı.');log(name+' yönetimi görevine son verdi. Kariyerine işsiz olarak devam ediyorsun.')}}else if(f.board>=50)b.warnings=Math.max(0,b.warnings-1)}
 const fdLifeFin=clubFinances;
 clubFinances=function(){fdLifeFin();fdTrainWeek();fdBoardWeek()};
 const fdLifeProfile=playerProfile;

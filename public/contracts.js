@@ -44,8 +44,73 @@ const fdOldAffordable=affordable;
 affordable=function(c,fee,wage){return fdOldAffordable(c,fee,wage)&&salaryTotal(c)+fdReserve(c)+wage*12<=c.revenue*.70};
 function fdScoutLevel(c){return c.fdStaff?.find(x=>x.role==='scout')?.rating||Math.min(75,(c.facilities?.scouting||10)*5)}
 function fdShortlist(id){const p=playerById(id);if(!p)return;let d=fdContracts();if(d.shortlist.includes(id))d.shortlist=d.shortlist.filter(x=>x!==id);else d.shortlist.push(id);closeModal();commit('Transfer takip listesi güncellendi.')}
-function fdScoutRequest(id){const c=me(),p=playerById(id);if(!c||!p||p.club===c.id)return;let d=fdContracts();if(d.reports.some(x=>x.club===c.id&&x.player===id)){closeModal();go('deals');return}let cost=Math.max(1000,Math.round(c.revenue*.00008/100)*100);if(c.cash<cost){message='Gözlem bütçesi yetersiz.';closeModal();render();return}record(c,'Gözlem masrafları',-cost);d.reports.push({club:c.id,player:id,ready:S.year*52+S.week+Math.max(1,Math.ceil((100-fdScoutLevel(c))/25)),cost});closeModal();commit('Gözlem görevi verildi.')}
-function fdScoutText(r,p,c){let uncertainty=Math.max(2,Math.round((100-fdScoutLevel(c))/8));return r.ready>S.year*52+S.week?'Rapor hazırlanıyor':p?'Yetenek '+Math.max(0,p.ability-uncertainty)+'–'+Math.min(100,p.ability+uncertainty)+' · potansiyel '+Math.max(0,p.potential-uncertainty)+'–'+Math.min(100,p.potential+uncertainty)+' · '+fdInjuryRisk(p,club(p.club))+' risk':'Oyuncu artık aktif değil'}
+// Scouting reports are dated snapshots, not live reads disguised as historical assessments.
+function fdScoutStatus(r,when){
+ if(r.ready>when)return 'pending';
+ if(!r.snapshot)return 'legacy';
+ return when-r.snapshot.when>=8?'stale':'ready';
+}
+function fdScoutSnapshot(p,level,when){
+ const uncertainty=Math.max(2,Math.round((100-Math.max(0,Math.min(100,level)))/8));
+ const band=v=>[Math.max(0,Math.round(v)-uncertainty),Math.min(100,Math.round(v)+uncertainty)];
+ return {when,level,ability:band(p.ability),potential:band(p.potential),value:p.value,wage:p.wage,age:p.age,pos:p.pos,club:p.club,injury:p.injury||0};
+}
+function fdScoutTickReports(reports,when,find,clubFind,levelFor){
+ for(const r of reports){
+  if(r.snapshot||r.ready>when)continue;
+  const p=find(r.player),c=clubFind(r.club);
+  if(p&&c)r.snapshot=fdScoutSnapshot(p,Number.isFinite(r.level)?r.level:levelFor(c),when);
+ }
+}
+function fdScoutTick(){
+ if(!S||S.fdShared||!S.fdDeals)return;
+ fdScoutTickReports(S.fdDeals.reports,S.year*52+S.week,playerById,club,fdScoutLevel);
+}
+function fdScoutRequest(id){
+ const c=me(),p=playerById(id);if(!c||!p||p.club===c.id||S.fdShared)return;
+ const d=fdContracts(),when=S.year*52+S.week,old=d.reports.find(x=>x.club===c.id&&x.player===id);
+ if(old&&['pending','ready'].includes(fdScoutStatus(old,when))){closeModal();go('deals');return}
+ if(d.reports.filter(x=>x.club===c.id&&x.ready>when).length>=5){message='En fazla beş eşzamanlı gözlem görevi verilebilir.';closeModal();render();return}
+ const level=fdScoutLevel(c),cost=Math.max(1000,Math.round(c.revenue*.00008/100)*100);
+ if(c.cash-cost<c.revenue*.08){message='Gözlem bütçesi veya nakit rezervi yetersiz.';closeModal();render();return}
+ if(d.reports.length>=120&&!old){
+  const replaceable=d.reports.filter(r=>r.ready<=when).sort((a,b)=>a.ready-b.ready);
+  if(!replaceable.length){message='Gözlem arşivi dolu.';closeModal();render();return}
+  d.reports=d.reports.filter(r=>r!==replaceable[0]);
+ }
+ record(c,'Gözlem masrafları',-cost);fdEconomyEnsureCash(c);
+ if(old)d.reports=d.reports.filter(r=>r!==old);
+ d.reports.push({club:c.id,player:id,ready:when+Math.max(1,Math.ceil((100-level)/25)),cost,level});
+ closeModal();commit('Gözlem görevi verildi.');
+}
+function fdScoutText(r,p,c){
+ const when=S.year*52+S.week,status=fdScoutStatus(r,when);
+ if(status==='pending')return 'Rapor hazırlanıyor · '+(r.ready-when)+' hafta kaldı.';
+ if(!p)return 'Oyuncu artık aktif değil.';
+ if(!r.snapshot)return 'Eski rapor; tarihli değerlendirme yok. Yenileme gerekli.';
+ const q=r.snapshot;
+ return (status==='stale'?'Güncelliğini yitirmiş · ':'')+'Yetenek '+q.ability.join('–')+' · Potansiyel '+q.potential.join('–')+' · Rapor değeri '+money(q.value)+' · Maaş '+money(q.wage)+'/ay · '+(q.injury?'Rapor tarihinde sakat':'Rapor tarihinde sakatlık yok')+' · '+Math.max(0,when-q.when)+' hafta önce';
+}
+function fdScoutDiscover(players,c,criteria){
+ const {position='',maxAge=23,maxFee=0}=criteria;
+ if(!Number.isFinite(maxAge)||maxAge<16||maxAge>35||!Number.isFinite(maxFee)||maxFee<0)return [];
+ return players.filter(p=>p.club!==c.id&&p.age>=16&&p.age<=maxAge&&(!position||p.pos===position)&&(!maxFee||p.value<=maxFee)&&Number.isFinite(p.ability)&&Number.isFinite(p.potential)&&Number.isFinite(p.value))
+ .map(p=>({p,score:p.potential*.65+p.ability*.25+Math.max(0,p.potential-p.ability)*.55-Math.max(0,p.age-18)*.8-Math.log10(Math.max(1,p.value))*2}))
+ .sort((a,b)=>b.score-a.score||a.p.value-b.p.value||a.p.id-b.p.id).slice(0,12).map(x=>x.p);
+}
+let fdScoutCriteria={position:'',maxAge:23,maxFee:0};
+function fdScoutSearch(){
+ const position=$('fdScoutPos')?.value||'',maxAge=Number($('fdScoutAge')?.value),maxFee=Number($('fdScoutFee')?.value||0)*1e6;
+ if(position&&!fdPositions.includes(position)||!Number.isFinite(maxAge)||maxAge<16||maxAge>35||!Number.isFinite(maxFee)||maxFee<0)return;
+ fdScoutCriteria={position,maxAge,maxFee};render();
+}
+function fdScoutDiscoveryPanel(c,d){
+ const q=fdScoutCriteria,players=fdScoutDiscover(S.players,c,q),when=S.year*52+S.week,own=d.reports.filter(r=>r.club===c.id),pending=own.filter(r=>r.ready>when).length;
+ const rows=players.map(p=>{const r=own.find(x=>x.player===p.id),status=r?fdScoutStatus(r,when):'none';return {cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',esc(club(p.club)?.name||'Serbest'),p.pos,p.age,money(p.value),status==='pending'?'Hazırlanıyor':status==='ready'?'Hazır':status==='stale'?'Eski':'Yok', '<button onclick="fdScoutRequest('+p.id+')">'+(status==='ready'?'Rapor':status==='pending'?'Durum':'Gözlemle')+'</button>']}});
+ const reports=own.filter(r=>r.snapshot&&playerById(r.player)).sort((a,b)=>b.snapshot.when-a.snapshot.when);
+ const comparison=reports.slice(0,3).map(r=>({cells:[esc(playerById(r.player).name),r.snapshot.ability.join('–'),r.snapshot.potential.join('–'),money(r.snapshot.value),money(r.snapshot.wage),Math.max(0,when-r.snapshot.when)+' hafta']}));
+ return '<div class="card"><h3>Gözlemci ağı ve genç yetenek keşfi</h3><p class="muted">Oyun veritabanından en fazla 12 aday. Bu bir keşif sıralamasıdır; gerçek görünmeyen bilgi sistemi değildir. Raporlar hazırlanana kadar karşılaştırma yapılamaz.</p><div class="cards">'+metric('Gözlemci seviyesi',fdScoutLevel(c)+'/100')+metric('Aktif görev',pending+'/5')+metric('Arşiv',own.length)+'</div><div class="toolbar"><label>Mevki <select id="fdScoutPos"><option value="">Tümü</option>'+fdPositions.map(v=>'<option '+(q.position===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><label>Azami yaş <input id="fdScoutAge" type="number" min="16" max="35" value="'+q.maxAge+'"></label><label>Azami değer (M €) <input id="fdScoutFee" type="number" min="0" value="'+(q.maxFee/1e6)+'"></label><button onclick="fdScoutSearch()">Adayları bul</button></div>'+table(['Oyuncu','Kulüp','Mevki','Yaş','Değer','Rapor','İşlem'],rows)+'<h4>Son üç tarihli raporun karşılaştırması</h4>'+(comparison.length?table(['Oyuncu','Yetenek','Potansiyel','Rapor değeri','Aylık maaş','Rapor yaşı'],comparison):'<p>Henüz tamamlanmış tarihli rapor yok.</p>')+'<small>Rapor aralıkları gözlemci seviyesine göre değişir. Sekiz hafta sonra rapor eski olarak işaretlenir. İstek, gerçek transfer ücreti veya oyuncunun kabul garantisi değildir.</small></div>';
+}
 const fdV07Offer=offerDialog;
 offerDialog=function(id){
  const p=playerById(id),c=me();if(!c||!p||p.club===c.id)return;
@@ -107,7 +172,7 @@ endSeason=function(){
 };
 function fdRenewDialog(id){const p=playerById(id),c=me();if(!p||!c||p.club!==c.id)return;showModal('<h2>'+esc(p.name)+' · sözleşme yenileme</h2><p>Mevcut '+money(p.wage)+'/ay · '+fdContractMonths(p)+' ay</p><label>Yeni maaş (€)</label><input id="fdRenewWage" type="number" min="800" value="'+Math.round(p.wage*1.15/100)*100+'"><label>Süre (yıl)</label><select id="fdRenewYears">'+[1,2,3,4,5].map(x=>'<option '+(x===3?'selected':'')+'>'+x+'</option>').join('')+'</select><button class="primary" onclick="fdRenew('+id+')">Teklif et</button><p id="fdRenewOut"></p><button onclick="closeModal()">Kapat</button>')}
 function fdRenew(id){let p=playerById(id),c=me(),w=Number($('fdRenewWage').value),y=Number($('fdRenewYears').value);if(!p||p.club!==c?.id)return;if(!Number.isFinite(w)||w<Math.max(800,p.wage*(p.morale<55?1.3:1))||!Number.isInteger(y)||y<1||y>5||c.ban||salaryTotal(c)+(w-p.wage)*12+fdReserve(c)>c.revenue*.70||fdContracts().loans.some(x=>x.player===id)||fdContracts().pre.some(x=>x.player===id)){$('fdRenewOut').textContent='Oyuncu veya yönetim şartları kabul etmedi.';return}p.wage=w;p.contract=y;p.morale=clamp(p.morale+5,0,100);closeModal();commit('Sözleşme yenilendi.')}
-function fdDealsPage(){const c=me();if(!c)return '<h2>Transfer masası</h2><p>Bir kulübe katıl.</p>';let d=fdContracts();const row=id=>{let p=playerById(id);return p?'<button onclick="playerProfile('+id+')">'+esc(p.name)+'</button> · '+p.pos+' · '+money(p.value):'Oyuncu artık aktif değil'};return '<h2>Transfer masası</h2><div class="cards">'+metric('Bütçe',money(c.budget))+metric('Ön sözleşme maaş yükü / yıl',money(fdReserve(c)))+metric('Kalan taksitler',money(d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0)))+'</div><div class="card"><h3>Takip listesi</h3>'+(d.shortlist.map(id=>'<div class="feed">'+row(id)+' <button onclick="offerDialog('+id+')">Görüş</button> <button onclick="fdShortlist('+id+')">Çıkar</button></div>').join('')||'Takip edilen oyuncu yok.')+'</div><div class="card"><h3>Gözlem raporları</h3>'+(d.reports.filter(r=>r.club===c.id).map(r=>'<div class="feed">'+row(r.player)+'<p>'+esc(fdScoutText(r,playerById(r.player),c))+'</p></div>').join('')||'Henüz rapor yok.')+'</div><div class="card"><h3>Ön sözleşmeler ve kiralıklar</h3>'+d.pre.filter(x=>x.buyer===c.id||x.seller===c.id).map(x=>'<p>'+row(x.player)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu)</p>').join('')+d.loans.filter(x=>x.parent===c.id||x.buyer===c.id).map(x=>'<p>'+row(x.player)+' · '+esc(club(x.parent)?.name)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu dönüş)</p>').join('')+'</div><h3>Sözleşmesi sona yaklaşanlar</h3>'+table(['Oyuncu','Kalan ay','Maaş','İşlem'],roster(c.id).filter(p=>p.contract<=2).sort((a,b)=>a.contract-b.contract).map(p=>({cells:[row(p.id),fdContractMonths(p),money(p.wage),'<button onclick="fdRenewDialog('+p.id+')">Yenile</button>']})))};
+function fdDealsPage(){const c=me();if(!c)return '<h2>Transfer masası</h2><p>Bir kulübe katıl.</p>';let d=fdContracts();const row=id=>{let p=playerById(id);return p?'<button onclick="playerProfile('+id+')">'+esc(p.name)+'</button> · '+p.pos+' · '+money(p.value):'Oyuncu artık aktif değil'};return '<h2>Transfer masası</h2><div class="cards">'+metric('Bütçe',money(c.budget))+metric('Ön sözleşme maaş yükü / yıl',money(fdReserve(c)))+metric('Kalan taksitler',money(d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0)))+'</div>'+fdScoutDiscoveryPanel(c,d)+'<div class="card"><h3>Takip listesi</h3>'+(d.shortlist.map(id=>'<div class="feed">'+row(id)+' <button onclick="offerDialog('+id+')">Görüş</button> <button onclick="fdShortlist('+id+')">Çıkar</button></div>').join('')||'Takip edilen oyuncu yok.')+'</div><div class="card"><h3>Gözlem raporları</h3>'+(d.reports.filter(r=>r.club===c.id).map(r=>'<div class="feed">'+row(r.player)+'<p>'+esc(fdScoutText(r,playerById(r.player),c))+'</p>'+(['stale','legacy'].includes(fdScoutStatus(r,S.year*52+S.week))?'<button onclick="fdScoutRequest('+r.player+')">Raporu yenile</button>':'')+'</div>').join('')||'Henüz rapor yok.')+'</div><div class="card"><h3>Ön sözleşmeler ve kiralıklar</h3>'+d.pre.filter(x=>x.buyer===c.id||x.seller===c.id).map(x=>'<p>'+row(x.player)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu)</p>').join('')+d.loans.filter(x=>x.parent===c.id||x.buyer===c.id).map(x=>'<p>'+row(x.player)+' · '+esc(club(x.parent)?.name)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu dönüş)</p>').join('')+'</div><h3>Sözleşmesi sona yaklaşanlar</h3>'+table(['Oyuncu','Kalan ay','Maaş','İşlem'],roster(c.id).filter(p=>p.contract<=2).sort((a,b)=>a.contract-b.contract).map(p=>({cells:[row(p.id),fdContractMonths(p),money(p.wage),'<button onclick="fdRenewDialog('+p.id+')">Yenile</button>']})))};
 const fdDealProfile=playerProfile;
 playerProfile=function(id){fdDealProfile(id);let p=playerById(id);if(!p)return;let t=fdTerm(p);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Sözleşme ayrıntıları</h3><p>Yaklaşık '+fdContractMonths(p)+' ay · '+esc(fdRolesContract[t.role]||'Rotasyon')+' · Gol primi '+money(t.bonus||0)+' · Serbest kalma '+(t.release?money(t.release):'Yok')+'</p>'+(p.club===S.manager.club?'<button onclick="fdRenewDialog('+id+')">Sözleşme yenile</button>':'<button onclick="offerDialog('+id+')">Transfer görüşmesi</button> <button onclick="fdScoutRequest('+id+')">Gözlem raporu</button>')+'</div>'+fdRolePanel(p))};
 const fdDealPlay=play;
