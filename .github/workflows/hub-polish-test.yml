@@ -1,0 +1,29 @@
+name: Career hub focused regression
+on:
+  push:
+    branches: [career-hub-polish-v121]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: hub-polish
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate pinned dataset
+        run: |
+          mkdir -p source
+          curl --fail --location --retry 2 --max-time 180 'https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.40.0/openfootballbase-data.tar.gz' -o source/release.tar.gz
+          tar -xzf source/release.tar.gz -C source
+          python -m pip install --quiet duckdb==1.4.4
+          python scripts/build_world.py source
+      - name: Validate hub and save paths
+        run: |
+          node --check public/career-hub.js
+          node tests/shared-room.cjs
+          npm install --no-save --no-package-lock playwright-core@1.55.0
+          node tests/career-hub-browser.cjs
