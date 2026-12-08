@@ -9,7 +9,7 @@ const html=fs.readFileSync('public/index.html','utf8');
 const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(inline,{filename:'index.inline.js'}).runInContext(ctx);
 const moduleCode=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;\s*$/gm,'');new vm.Script(moduleCode,{filename:'cloud-module-syntax.js'});
-for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p}).runInContext(ctx);
+for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p}).runInContext(ctx);
 for(const [k,v] of Object.entries({managerName:'Test',managerBirth:'1996-02-10',managerNation:'Türkiye',managerBirthplace:'İstanbul',managerGender:'Erkek',managerLicense:'UEFA Pro',careerType:'club',clubChoice:'1'}))get(k).value=v;
 const run=code=>vm.runInContext(code,ctx,{timeout:180000});
 run('configureWorld(true);newGame()');
@@ -30,7 +30,7 @@ assert(run('fdAnswer("doctor","Sakatlık durumumuz nasıl?",me()).includes("Saka
 assert(run('fdAnswer("sporting","Bütçemiz ne kadar?",me()).includes("Transfer bütçemiz")'));
 run('S.manualXI={club:me().id,formation:S.formation,slots:S.lineup.slice()};let manualTest=S.lineup[0];autoLineup()');
 assert(run('S.lineup[0]===manualTest'));run('fdClearManual();autoLineup()');
-run('advance(4)');assert(run('fdFans(me()).posts.length>0'));assert(run('roster(me().id).some(p=>p.fdMinutes>0)'));
+run('advance(4)');assert(run('fdFans(me()).posts.length>0'));assert(run('fdTraining(me()).last!==null'));assert(run('S.fdMatchReports.some(r=>r.detail&&r.detail.sides[0].possession+r.detail.sides[1].possession===90)'));assert(run('S.fdMatchReports.every(r=>r.rows.every(p=>p.minutes>0&&p.minutes<=90))'));assert(run('S.fdMatchReports.every(r=>r.rows.filter(p=>p.club===r.a).reduce((n,p)=>n+p.goals,0)===r.g1)'));console.log('Match event accounting and training passed');assert(run('roster(me().id).some(p=>p.fdMinutes>0)'));
 console.log('Optimal assignment, tactical and staff screens, health and supporter simulation passed');
 assert.equal(run('S.week'),5);assert(run('S.clubs.some(c=>c.stats.p>0)'));assert(run('S.clubs.every(c=>Number.isFinite(c.cash))'));
 console.log('4 weeks simulated');
@@ -38,7 +38,7 @@ const snap=run('JSON.stringify(S)');
 ctx.saved=snap;
 run('gameCloud.load(JSON.parse(saved))');
 assert.equal(run('S.worldVersion'),5);assert.equal(run('S.week'),5);assert.equal(run('leagueDefs.length'),stats.leagues);
-run('advance(47)');assert.equal(run('S.week'),52);assert(run('S.clubs.every(c=>c.stats.p===2*(S.clubs.filter(x=>x.country===c.country&&x.tier===c.tier).length-1))'));console.log('All clubs played full provisional double-round-robin seasons');assert(run('fdCups().competitions.length>50'));assert(run('fdCups().competitions.every(c=>c.winner>0&&c.teams.length===1)'));assert(run('S.fdMatchReports.length>0'));assert(run('S.fdMatchReports.some(r=>r.rows.length>0)'));console.log('Domestic and continental cups completed without changing league totals');run('advance(1)');
+run('for(let i=0;i<47;i++){if(me())fdFans(me()).board=80;advance(1)}');assert.equal(run('S.week'),52);assert(run('S.clubs.every(c=>c.stats.p===2*(S.clubs.filter(x=>x.country===c.country&&x.tier===c.tier).length-1))'));console.log('All clubs played full provisional double-round-robin seasons');assert(run('fdCups().competitions.length>50'));assert(run('fdCups().competitions.every(c=>c.winner>0&&c.teams.length===1)'));assert(run('S.fdMatchReports.length>0'));assert(run('S.fdMatchReports.some(r=>r.rows.length>0)'));assert(run('S.fdMatchReports.some(r=>r.detail?.events.length>0)'));assert(run('S.fdNational.cup.winner.length>0'));assert(run('S.players.some(p=>p.fdCaps>0)'));console.log('National cup and exact match reports passed');console.log('Domestic and continental cups completed without changing league totals');run('advance(1)');
 assert.equal(run('S.year'),2027);assert(run('S.players.some(p=>p.generated)'));assert(run('valid(S)'));
 console.log('Season rollover, youth intake and max save reload passed');
 checkSaveSize();
@@ -55,3 +55,8 @@ assert(run('fdCanPre(target,buyer)'));assert.equal(run('fdEvaluate(target,buyer,
 run('S.week=52;endSeason()');assert(run('playerById(target.id)?.club===buyer.id'));assert.equal(run('fdContracts().pre.length'),0);console.log('International precontract, wage reservation and season-end arrival passed');
 run('S.week=1;let loanTarget=roster(seller.id).find(p=>p.age<30&&!p.injury);loanTarget.loyalty=25;loanTarget.ambition=45;loanTarget.nat=buyer.country;loanTarget.contract=3;loanTarget.wage=2000;loanTarget.ability=40;loanTarget.value=100000;let loanTerms={type:"loan",fee:10000,deferred:0,wage:1200,years:1,role:"star",agent:0,bonus:0,release:0};buyer.revenue=1e9;buyer.cash=1e8;buyer.budget=1e8;buyer.ban=0;');
 assert.equal(run('fdEvaluate(loanTarget,buyer,loanTerms)'),'');run('fdApplyDeal(loanTarget,buyer,loanTerms)');assert(run('loanTarget.club===buyer.id&&loanTarget.wage===1200'));run('S.week=52;endSeason()');assert(run('playerById(loanTarget.id)?.club===seller.id&&playerById(loanTarget.id)?.wage===2000'));console.log('Loan arrival and season-end return passed');
+
+run('S.week=1;let liveA=me(),liveB=S.clubs.find(c=>c.id!==liveA.id);let liveTest=fdCreateMatch(liveA,liveB,true);let liveSide=liveTest.sides.find(x=>x.mine);let slot=liveSide.slots.findIndex((pos,i)=>liveSide.bench.some(id=>fdCanSub(liveSide,i,id)));let incoming=liveSide.bench.find(id=>fdCanSub(liveSide,slot,id));');
+assert(run('slot>=0'));assert(run('fdSub(liveTest,liveSide,slot,incoming)'));assert(run('!fdCanSub(liveSide,slot,incoming)'));run('fdRunMatch(liveTest,45)');assert.equal(run('liveTest.minute'),45);run('fdRunMatch(liveTest,90)');assert(run('liveTest.finished&&liveSide.subs<=5'));assert(run('liveTest.sides.every(s=>s.shots>=s.onTarget&&s.onTarget>=s.goals)'));
+run('let suspended=roster(me().id).find(p=>!p.injury);suspended.fdBan=1');assert(run('!choose(me(),"best",S.formation,false).includes(suspended.id)&&!chooseBench(me(),[]).includes(suspended.id)'));console.log('Live match steps, no repeated substitutions and suspension selection passed');
+run('fdNatCache=null;let nations=fdNationalPool();let selectedNat=[...nations.keys()][0];let natState=fdNatGet();natState.manager=selectedNat;natState.callups=[];fdNatAuto()');assert(run('fdNational().callups.length<=23&&fdNational().callups.every(id=>playerById(id)?.nat===fdNational().manager)'));console.log('National callup nationality constraints passed');
