@@ -45,6 +45,8 @@ jobs:
           node --check public/world-depth.js
           node --check public/football-depth.js
           node --check public/career-hub.js
+          node --check public/foundation.js
+          node tests/foundation.cjs
           node tests/match-intelligence.cjs
           node tests/shared-room.cjs
           node tests/world-smoke.cjs

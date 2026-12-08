@@ -7,7 +7,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  const html=full.replace(/<script src="[^"]+"><\/script>/g,'').replace(/<script type="module">[\s\S]*?<\/script>/,'').replace(/<link rel="stylesheet" href="tactics.css">/,'');
  await page.route('http://localhost:9123/',route=>route.fulfill({contentType:'text/html',body:html}));await page.goto('http://localhost:9123/');
  await page.addStyleTag({path:'public/tactics.css'});
- for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js','public/career-hub.js','public/shared-league.js','public/online-transfers.js','public/online-ui.js','public/online-cloud.js'])await page.addScriptTag({path:p});
+ for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js','public/foundation.js','public/career-hub.js','public/shared-league.js','public/online-transfers.js','public/online-ui.js','public/online-cloud.js'])await page.addScriptTag({path:p});
  await page.evaluate(()=>{gameCloud.load(null);$('managerName').value='İlk kayıt';newGame();window.__fixture=gameCloud.snapshot();gameCloud.clear();$('app').innerHTML=''});
  function mock(){
  window.__db={'users/test-user/career':{rev:7,id:'old',state:window.__fixture,updatedAt:1700000000000}};
