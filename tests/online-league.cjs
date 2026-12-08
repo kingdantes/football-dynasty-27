@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const nodes=new Map();function get(id){if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},querySelector(){return null},insertAdjacentHTML(){}});return nodes.get(id)}
 const ctx=vm.createContext({console,document:{getElementById:get,querySelectorAll(){return [{value:'Türkçe'}]}},alert:m=>{throw Error(m)},URL,Blob,Intl,CompressionStream,DecompressionStream,setInterval,clearInterval});ctx.window=ctx;
 const html=fs.readFileSync('public/index.html','utf8');new vm.Script(html.match(/<script>([\s\S]*?)<\/script>/)[1]).runInContext(ctx);
-for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js','public/shared-league.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p}).runInContext(ctx);
+for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js','public/shared-league.js','public/online-transfers.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p}).runInContext(ctx);
 for(const [k,v] of Object.entries({managerName:'Test fixture',managerBirth:'1996-02-10',managerNation:'Türkiye',managerBirthplace:'İstanbul',managerGender:'Erkek',managerLicense:'UEFA Pro',careerType:'club',clubChoice:'1'}))get(k).value=v;
 const run=code=>vm.runInContext(code,ctx,{timeout:180000});
 run('configureWorld(true);newGame();let sharedPair,sharedWeek;for(let w=3;w<=48&&!sharedPair;w++){for(let [country,tier] of leagueDefs){let f=fixtures(tier,country),idx=matchIndex(w,f.length);if(f[idx]?.length){sharedPair=f[idx][0];sharedWeek=w;break}}}');
@@ -44,3 +44,18 @@ for(let i=0;i<106;i++){
  multi={...multi,save:{...multi.save,revision:multi.save.revision+1,world:w,year:w.year,week:w.week}};ctx.multi=multi;
 }
 assert.deepEqual(years,[2027,2028]);assert.equal(multi.save.world.fdSharedSeasons.length,2);assert.equal(multi.save.revision,107);console.log('Online two complete seasons: '+played+' league matches, 106 ready-gated revisions, accounts isolated, finances, prize and youth rollover passed');
+
+ctx.transferFixture=JSON.parse(JSON.stringify(subset));
+run('let tf=transferFixture;let ta=tf.clubs.find(c=>c.id===sharedPair[0]),tb=tf.clubs.find(c=>c.id===sharedPair[1]),tc=tf.clubs.find(c=>c.id!==ta.id&&c.id!==tb.id);for(let c of tf.clubs){c.cash=1e9;c.budget=1e9;c.revenue=1e10;c.ban=0;c.rep=99}let tp=tf.players.find(p=>p.club===tc.id&&p.pos!=="GK"),hp=tf.players.find(p=>p.club===tb.id&&p.pos!=="GK");for(let p of [tp,hp]){p.loyalty=0;p.ambition=45;p.wage=1000;p.ability=60;p.value=100000;p.contract=2}tf.week=1');
+let tf=ctx.transferFixture;let tp=JSON.parse(run('JSON.stringify(tp)')),hp=JSON.parse(run('JSON.stringify(hp)'));
+const offer=(club,p,fee)=>({revision:1,club,player:p.id,seller:p.club,fee,wage:10000,years:3});
+ctx.testRoom=fdRoomInitialSave(fdRoomAccept(fdRoomCreate('host','guest','Transfers',1),'guest'),'host',tf,{host:pair[0],guest:pair[1]});ctx.commands.host.revision=1;ctx.commands.guest.revision=1;ctx.commands.host.lineup=undefined;ctx.commands.guest.approve=false;
+ctx.bids={host:offer(pair[0],tp,20000000),guest:offer(pair[1],tp,30000000)};
+let tr=run('fdSharedLeagueResolve(testRoom,"host",1,commands,42,bids)').world;
+assert.equal(tr.players.find(p=>p.id===tp.id).club,pair[1]);assert.equal(tr.fdSharedTransferResults.filter(x=>x.ok).length,1);assert.equal(tr.clubs.find(c=>c.id===tp.club).ledger['Oyuncu satışları'],30000000);assert.equal(tr.clubs.find(c=>c.id===pair[1]).ledger['Bonservis ödemeleri'],-30000000);
+ctx.bids={host:offer(pair[0],hp,200000)};
+tr=run('fdSharedLeagueResolve(testRoom,"host",1,commands,42,bids)').world;assert(!tr.fdSharedTransferResults[0].ok);assert.equal(tr.players.find(p=>p.id===hp.id).club,pair[1]);
+ctx.commands.guest.approve=true;tr=run('fdSharedLeagueResolve(testRoom,"host",1,commands,42,bids)').world;assert(tr.fdSharedTransferResults[0].ok);assert.equal(tr.players.find(p=>p.id===hp.id).club,pair[0]);assert.equal(tr.players.find(p=>p.id===hp.id).contract,3);
+ctx.bids.host.fee=1000000000;ctx.testRoom.save.world.clubs.find(c=>c.id===pair[0]).budget=0;tr=run('fdSharedLeagueResolve(testRoom,"host",1,commands,42,bids)').world;assert(!tr.fdSharedTransferResults[0].ok);
+assert.equal(tf.players.find(p=>p.id===hp.id).club,pair[1]);assert.equal(run('S===null'),true);
+console.log('Shared transfers: rival consent, competing bids, budget rejection, ledger accounting and input isolation passed');

@@ -22,6 +22,23 @@ const {ref,set,get}=require('firebase/database');
  const cmd=(club)=>({revision:1,club,ready:true,formation:'4-4-2',mode:'best',tactic:'attack',benchGK:false,instructions:{press:'normal',tempo:'normal',width:'normal'}});
  await assertFails(w(h,r+'/commands/guest',cmd(2)));await assertFails(w(g,r+'/commands/guest',cmd(1)));await assertFails(w(g,r+'/commands/guest',{...cmd(2),formation:'bogus'}));await assertSucceeds(w(h,r+'/commands/host',cmd(1)));await assertFails(w(h,r+'/save',{...record,revision:2,week:2}));await assertSucceeds(w(g,r+'/commands/guest',cmd(2)));await assertFails(w(g,r+'/commands/guest',{...cmd(2),tactic:'defense'}));await assertFails(w(g,r+'/commands/guest',null));await assertFails(w(h,r+'/save',{...record,revision:2,week:3}));await assertFails(w(g,r+'/save',{...record,revision:2,week:2}));await assertSucceeds(w(h,r+'/save',{...record,revision:2,week:2}));await assertFails(w(h,r+'/save',{...record,revision:3,week:3}));await assertFails(w(h,r,null));assert.equal((await q(g,r+'/save/revision')).val(),2);
 
+
+ // Current revision 2, both previous readiness records are stale.
+ const bid={revision:2,club:1,player:100,seller:2,fee:100000,wage:5000,years:3};
+ await assertFails(w(g,r+'/proposals/host',bid));
+ await assertFails(w(h,r+'/proposals/host',{...bid,club:2}));
+ await assertFails(w(h,r+'/proposals/host',{...bid,fee:-1}));
+ await assertFails(w(g,r+'/commands/guest',{...cmd(2),revision:2,approve:true}));
+ await assertSucceeds(w(h,r+'/proposals/host',bid));
+ await assertFails(w(h,r+'/proposals/host',{...bid,fee:200000}));
+ await assertFails(w(h,r+'/proposals/host',null));
+ await assertFails(w(h,r+'/commands/host',{...cmd(1),revision:2,approve:true}));
+ await assertSucceeds(w(g,r+'/commands/guest',{...cmd(2),revision:2,approve:true}));
+ await assertFails(w(g,r+'/proposals/guest',{...bid,club:2,seller:1}));
+ await assertSucceeds(w(h,r+'/commands/host',{...cmd(1),revision:2,approve:false}));
+ await assertSucceeds(w(h,r+'/save',{...record,revision:3,week:3}));
+ await assertFails(w(h,r+'/proposals/host',bid));
+ console.log('Immutable shared proposals, ownership, current revision and explicit sale consent passed');
  // Seed a late-season record only in emulator, then test real client writes.
  await env.withSecurityRulesDisabled(async context=>{await set(ref(context.database(),r+'/save'),{...record,revision:53,week:53})});
  await assertFails(w(h,r+'/save',{...record,revision:54,year:2027,week:1}));

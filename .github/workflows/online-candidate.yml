@@ -1,12 +1,12 @@
 name: Online league candidate
 on:
   push:
-    branches: [online-seasons-v131]
+    branches: [online-transfers-v132]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: online-seasons-v131
+  group: online-transfers-v132
   cancel-in-progress: true
 jobs:
   security:
@@ -40,6 +40,7 @@ jobs:
         run: |
           node --check public/career-hub.js
           node --check public/shared-league.js
+          node --check public/online-transfers.js
           node --check public/online-ui.js
           node --check public/online-cloud.js
           node tests/shared-room.cjs
