@@ -164,7 +164,7 @@ function fdSubmitDeal(id){const p=playerById(id),c=me(),t=fdReadDeal(),reason=fd
 const fdDealOldMove=move;
 move=function(p,b,fee,wage,years){delete p.fdTerm;delete p.fdRoleTrack;fdDealOldMove(p,b,fee,wage,years)};
 const fdDealWillingness=willingness;
-willingness=function(p,c,w){if(S?.fdDeals&&(S.fdDeals.loans.some(x=>x.player===p.id)||S.fdDeals.pre.some(x=>x.player===p.id)))return 0;return fdDealWillingness(p,c,w)};
+willingness=function(p,c,w,scan=null){if(scan?.club===c.id?scan.locked.has(p.id):S?.fdDeals&&(S.fdDeals.loans.some(x=>x.player===p.id)||S.fdDeals.pre.some(x=>x.player===p.id)))return 0;return fdDealWillingness(p,c,w,scan)};
 const fdDealFin=clubFinances;
 clubFinances=function(){fdDealFin();let d=fdContracts();for(let x of d.loans){let parent=club(x.parent),p=playerById(x.player);if(parent&&p&&p.club===x.buyer){let cost=Math.max(0,x.wage-p.wage)*12/52;record(parent,'Kiralık oyuncu maaş payı',-cost);if(parent.cash<0){let n=-parent.cash;parent.debt+=n;record(parent,'Acil borçlanma',n)}}}for(let x of d.installments){let buyer=club(x.buyer),seller=club(x.seller);if(!buyer||!seller)continue;let n=Math.min(x.remaining,x.weekly);if(x.weeks<=1)n=x.remaining;record(buyer,'Bonservis taksitleri',-n);record(seller,'Bonservis taksit gelirleri',n);seller.budget+=n*.7;x.remaining-=n;x.weeks--;if(buyer.cash<0){let need=-buyer.cash;buyer.debt+=need;record(buyer,'Acil borçlanma',need)}}d.installments=d.installments.filter(x=>x.weeks>0&&x.remaining>.01)};
 const fdDealSeason=endSeason;

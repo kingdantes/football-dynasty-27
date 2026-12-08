@@ -248,3 +248,14 @@ assert(run('fdStudioImportant([{kind:"yellow"},{kind:"goal"}],1)&&!fdStudioImpor
 assert(run('fdStudioRisk({id:1,fitness:50,yellow:1})==="Kritik kondisyon"&&fdStudioRisk({id:1,fitness:90,red:true})==="Kırmızı kart"'));
 assert(run('fdStudioShare(0,0)===50&&fdStudioShare(3,1)===75'));
 console.log('Match Studio: highlight boundaries, event filter, live status and comparison bars passed');
+
+const workspaceSrc=fs.readFileSync('public/football-depth.js','utf8');
+run(slice(workspaceSrc,'function fdMarketSecond(','function fdMarketScan('));
+run(slice(workspaceSrc,'function fdMarketFilterNormalize(','let fdMarketPrefs='));
+assert(run('(()=>{const q=fdMarketSecond([{pos:"ST",ability:90},{pos:"ST",ability:80},{pos:"ST",ability:90},{pos:"GK",ability:75}]);return q.ST===90&&q.GK===-Infinity})()'));
+assert(run('fdMarketScanAffordable({budget:1e6,cash:1e6,revenue:1e6},1000,1000,{payroll:600000,reserve:0})&&!fdMarketScanAffordable({budget:1e6,cash:1e6,revenue:1e6},1000,1000,{payroll:690000,reserve:0})'));
+assert(run('fdMarketFilterNormalize({age:-5,sort:"bad",pageSize:99}).age===0&&fdMarketFilterNormalize({age:-5,sort:"bad",pageSize:99}).sort==="value"'));
+assert(run('fdMarketBuiltin("bosman").status==="bosman"&&fdMarketBuiltin("young").age===21&&fdMarketBuiltin("invalid")===null'));
+assert(run('fdMarketPrefNormalize({view:"cards",saved:Array(9).fill({name:"A",filter:{}})}).saved.length===6'));
+assert(run('fdMarketSortRows([{id:1,value:10,wage:200},{id:2,value:20,wage:100}],"wage")[0].id===2'));
+console.log('Transfer workspace: scan summary, budget parity, presets, bounded saved filters and salary sorting passed');
