@@ -177,3 +177,6 @@ const fdDealProfile=playerProfile;
 playerProfile=function(id){fdDealProfile(id);let p=playerById(id);if(!p)return;let t=fdTerm(p);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Sözleşme ayrıntıları</h3><p>Yaklaşık '+fdContractMonths(p)+' ay · '+esc(fdRolesContract[t.role]||'Rotasyon')+' · Gol primi '+money(t.bonus||0)+' · Serbest kalma '+(t.release?money(t.release):'Yok')+'</p>'+(p.club===S.manager.club?'<button onclick="fdRenewDialog('+id+')">Sözleşme yenile</button>':'<button onclick="offerDialog('+id+')">Transfer görüşmesi</button> <button onclick="fdScoutRequest('+id+')">Gözlem raporu</button>')+'</div>'+fdRolePanel(p))};
 const fdDealPlay=play;
 play=function(a,b){let before=new Map(roster(a.id).concat(roster(b.id)).filter(p=>fdTerm(p).bonus>0).map(p=>[p.id,p.goals]));fdDealPlay(a,b);for(let [id,g] of before){let p=playerById(id),c=p&&club(p.club);if(c&&p.goals>g){record(c,'Performans primleri',fdTerm(p).bonus*(g-p.goals))}}};
+
+const fdMegaDealsBefore=fdDealsPage;
+fdDealsPage=function(){return fdMegaDealsBefore()+(typeof fdMegaClausePanel==='function'?fdMegaClausePanel(me()):'')};

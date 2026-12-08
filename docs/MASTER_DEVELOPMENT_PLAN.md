@@ -831,3 +831,6 @@ Durum: gate; ekran: operations.
 7. Uzun dönem denge, gerçek cihaz ve yayın kabulü.
 
 Evidence states for each requirement: planned → coded → integrated → tested → verified live. Do not equate an existing entrypoint or checkboxes with acceptance.
+
+## v1.6.0 aday uygulama
+Kadro şablonu ve dışlama, futbolcu karşılaştırma ve per-90, kurgusal temsilci önerisi, lisans eğitimi, sonraki peşin satış payı, sezon özeti, kontrollü ilerleme. Kod ve test kapsamı; canlı doğrulama beklenir.

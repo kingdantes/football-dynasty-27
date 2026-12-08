@@ -102,3 +102,6 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - Foundation bağımsız testleri ve 6 ekran boyutu browser kapsamı, tüm üç CI iş akışına bağlandı. 50 sezon ve gerçek cihazlar henüz doğrulanmadı. v1.5.0 aday, canlı değil.
 
 - İlk Foundation CI 48182109375 kapsam bütünlüğü kontrolünde oyun modlarının tek satırda gruplanmasını yakaladı. 11 ayrı maddeye ayrıldı; aynı kapsamın daha ince takibi. Yeni aday yeniden test edilmeli.
+
+## v1.6.0 — Career Systems, tek aday
+- 1.4.8 birleşik main yayını 48181298246 başarılı. Aynı PR32: dört kadro şablonu, kulüp bazlı kadro dışı, üç oyuncu karşılaştırması, per-90, kurgusal temsilci teklif formu, kişisel ücretli lisans eğitimi, %5 peşin indirim karşılığında sonraki peşin satıştan %10 pay, 50 sezon özeti, 2/4/8 haftalık kontrollü ilerletme. Opsiyonel fdMega v1, solo. 14 bağımsız assertion ve motor/browser test genişletmesi. Taksitli satış payı yalnızca peşin; gerçek temsilci ilişkisi, worker, 50 sezon tam stres testi ve tüm 498 madde tamamlanmadı.

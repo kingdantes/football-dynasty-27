@@ -1,5 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({console});const run=s=>vm.runInContext(s,ctx,{timeout:2000});
+run('let S=null;let playerProfile=()=>{},offerDialog=()=>{},move=()=>{}');
 run(fs.readFileSync('public/foundation.js','utf8'));
 const html=fs.readFileSync('public/index.html','utf8');run(html.slice(html.indexOf('function fdMarketNameKey('),html.indexOf('function fdMarketSortRows(')));
 assert.equal(run('fdFoundationSystems.length'),41);
@@ -22,3 +23,19 @@ assert(run('(()=>{const s={fdShared:true};return !fdFoundationStore(s,{year:2026
 assert(run('(()=>{const s={fdFoundation:{version:2,reports:[]}};return !fdFoundationStore(s,{year:2026,week:1})&&s.fdFoundation.version===2})()'));
 assert(run('(()=>{const raw=JSON.stringify(fixture);fdFoundationSummary(fixture,c,m,2026,1);fdFoundationNeeds(fixture,["CM"]);fdFoundationSearch(fixture,[c],"felix");return JSON.stringify(fixture)===raw})()'));
 console.log('Foundation: 41 unique systems, routes, actual summaries, needs, alerts, search, bounded archive, isolation and read-only selectors passed');
+
+assert(run('fdMegaPer90(5,450)===1&&fdMegaPer90(1,20)===null'));
+assert(run('(()=>{const s={};return fdMegaState(s)===null&&fdMegaClub(s,1,true).templates.length===0&&fdMegaClub(s,2)===null})()'));
+assert(run('fdMegaState({fdShared:true},true)===null&&fdMegaState({fdMega:{version:2}},true)===null'));
+assert(run('(()=>{const t={templates:[]},q={slot:1,name:"A",line:Array(11).fill(null)};fdMegaTemplateStore(t,q);fdMegaTemplateStore(t,{...q,name:"B"});return t.templates.length===1&&t.templates[0].name==="B"&&!fdMegaTemplateStore(t,{...q,slot:5})})()'));
+assert(run('JSON.stringify(fdMegaCleanSlots([1,1,2,99],["CM","CM","ST","CB"],fixture,[],p=>!p.injury,(pos,p)=>pos===p.pos?1:0))==="[1,null,null,null]"'));
+assert(run('fdMegaCleanSlots([1],["CM"],fixture,[1])[0]===null'));
+assert(run('fdMegaAgent(fixture[0]).wage>=fixture[0].wage&&fdMegaAgent(fixture[0]).agent>0&&JSON.stringify(fdMegaAgent(fixture[0]))===JSON.stringify(fdMegaAgent(fixture[0]))'));
+assert(run('(()=>{const m={license:"Lisans yok",cash:1200};if(!fdMegaStartCourse(m)||m.cash!==0||fdMegaStartCourse(m))return false;for(let i=0;i<7;i++)if(fdMegaCourseTick(m))return false;return fdMegaCourseTick(m)&&m.license==="Ulusal C"&&!m.fdCourse})()'));
+assert(run('!fdMegaStartCourse({license:"UEFA Pro",cash:1e6})&&!fdMegaStartCourse({license:"Lisans yok",cash:1199})'));
+assert(run('fdMegaClauseFee(10000000)===9500000&&fdMegaClausePayout({holder:2,beneficiary:1,rate:.1},2,12000000)===1200000'));
+assert(run('fdMegaClausePayout({holder:2,beneficiary:1,rate:.1},3,12000000)===0&&fdMegaClausePayout({holder:2,beneficiary:1,rate:.1},2,0)===0'));
+assert(run('(()=>{const s={};for(let i=0;i<55;i++)fdMegaSeasonStore(s,{year:2026+i});return s.fdMega.seasons.length===50&&s.fdMega.seasons[0].year===2031})()'));
+assert(run('fdMegaStopReason({club:1,year:2026,injured:0},{club:1,year:2026,injured:1},"important")==="Yeni sakatlık gündemi."'));
+assert(run('fdMegaStopReason({club:1,year:2026},{club:2,year:2026},"season")!==""&&fdMegaStopReason({club:1,year:2026},{club:1,year:2027},"season")!==""'));
+console.log('Career systems: templates, exclusion, per-90, fictional agents, licences, sell-on math, seasonal retention and controlled advance passed');

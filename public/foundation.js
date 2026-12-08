@@ -970,8 +970,8 @@ function fdFoundationSearch(players,clubs,query){
  clubs:clubs.filter(c=>match(c.name)).sort((a,b)=>rank(a.name)-rank(b.name)||b.rep-a.rep||a.id-b.id).slice(0,8)};
 }
 let fdFoundationTab='overview',fdFoundationQuery='',fdFoundationFilter='';
-function fdFoundationResetUI(){fdFoundationTab='overview';fdFoundationQuery='';fdFoundationFilter=''}
-function fdFoundationSetTab(value){if(!['overview','history','search','scope'].includes(value))return;fdFoundationTab=value;render()}
+function fdFoundationResetUI(){fdFoundationTab='overview';fdFoundationQuery='';fdFoundationFilter='';fdMegaCompareIds=[]}
+function fdFoundationSetTab(value){if(!['overview','history','search','compare','scope'].includes(value))return;fdFoundationTab=value;render()}
 function fdFoundationFind(form){fdFoundationQuery=String(form.elements.namedItem('q')?.value||'').slice(0,120);render()}
 function fdFoundationFilterScope(form){fdFoundationFilter=String(form.elements.namedItem('q')?.value||'').slice(0,120);render()}
 function fdFoundationOpen(id){const entry=fdFoundationSystems.find(x=>x.id===id);if(entry?.page&&nav.some(x=>x[0]===entry.page)){go(entry.page);return}}
@@ -1003,5 +1003,102 @@ function fdFoundationScopePage(){
  return '<section class="card"><h3>41 sistem · Ana geliştirme planı</h3><p class="muted">Bu katalog hedef kapsamı gösterir. “Kısmi altyapı” tüm maddelerin tamamlandığı anlamına gelmez. Her sistem ayrı kabul testine ihtiyaç duyar.</p><form class="toolbar" onsubmit="event.preventDefault();fdFoundationFilterScope(this)"><label>Sistem veya özellik <input name="q" maxlength="120" value="'+esc(fdFoundationFilter)+'"></label><button type="submit">Filtrele</button></form><p>'+rows.length+' / '+fdFoundationSystems.length+' sistem</p>'+rows.map(x=>'<details class="fd-foundation-system"><summary><strong>'+esc(x.title)+'</strong> <small>'+esc(x.state==='planned'?'Planlandı':x.state==='gate'?'Kabul kriteri':'Kısmi altyapı')+'</small></summary><p class="muted">'+esc(x.group)+'</p><ul>'+x.scope.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><p><strong>Kabul koşulu:</strong> '+esc(x.gate)+'</p>'+(x.page?'<button onclick="fdFoundationOpen(\''+x.id+'\')">İlgili ekranı aç</button>':'<p>Henüz ayrı bir oynanabilir ekran yok.</p>')+'</details>').join('')+'</section>';
 }
 function fdFoundationPage(){
- return '<h2>Menajer gündemi</h2><p class="muted">Kulübün gerçek oyun verileri, görev ayarları, dünya araması ve haftalık gelişim arşivi.</p><div class="toolbar fd-foundation-tabs">'+[['overview','Gündem'],['history','Haftalık arşiv'],['search','Dünya araması'],['scope','Ana plan']].map(([k,t])=>'<button class="'+(fdFoundationTab===k?'primary':'')+'" onclick="fdFoundationSetTab(\''+k+'\')">'+t+'</button>').join('')+'</div>'+({overview:()=>fdFoundationOverview(me()),history:fdFoundationHistory,search:fdFoundationSearchPage,scope:fdFoundationScopePage}[fdFoundationTab]||(()=>fdFoundationOverview(me())))();
+ return '<h2>Menajer gündemi</h2><p class="muted">Kulübün gerçek oyun verileri, görev ayarları, dünya araması ve haftalık gelişim arşivi.</p><div class="toolbar fd-foundation-tabs">'+[['overview','Gündem'],['history','Haftalık arşiv'],['search','Dünya araması'],['compare','Karşılaştırma'],['scope','Ana plan']].map(([k,t])=>'<button class="'+(fdFoundationTab===k?'primary':'')+'" onclick="fdFoundationSetTab(\''+k+'\')">'+t+'</button>').join('')+'</div>'+({overview:()=>fdFoundationOverview(me())+fdMegaBatchPanel(),history:()=>fdFoundationHistory()+fdMegaSeasonPanel(),search:fdFoundationSearchPage,compare:fdMegaComparePage,scope:fdFoundationScopePage}[fdFoundationTab]||(()=>fdFoundationOverview(me())))();
 }
+
+/* Optional solo career extension, v1. No parallel finance ledger. */
+function fdMegaState(s,create=false){
+ if(!s||s.fdShared)return null;
+ if(s.fdMega)return s.fdMega.version===1&&s.fdMega.clubs&&Array.isArray(s.fdMega.clauses)&&Array.isArray(s.fdMega.settlements)&&Array.isArray(s.fdMega.seasons)?s.fdMega:null;
+ return create?(s.fdMega={version:1,clubs:{},clauses:[],settlements:[],seasons:[]}):null;
+}
+function fdMegaClub(s,id,create=false){
+ const x=fdMegaState(s,create);if(!x||!Number.isSafeInteger(id)||id<=0)return null;
+ return x.clubs[id]||(create?(x.clubs[id]={templates:[],excluded:[]}):null);
+}
+function fdMegaEligible(c,p,honor){return !honor||!S||S.fdShared||c.id!==S.manager.club||!(fdMegaClub(S,c.id)?.excluded||[]).includes(p.id)}
+function fdMegaCleanSlots(slots,positions,team,excluded=[],ready=()=>true,fitFor=()=>1){
+ const byId=new Map(team.map(p=>[p.id,p])),used=new Set();return positions.map((pos,i)=>{const p=byId.get(slots?.[i]);if(!p||used.has(p.id)||excluded.includes(p.id)||!ready(p)||fitFor(pos,p)<=0)return null;used.add(p.id);return p.id});
+}
+function fdMegaTemplateStore(x,t){
+ if(!x||!t||!Array.isArray(x.templates)||!Number.isInteger(t.slot)||t.slot<1||t.slot>4||typeof t.name!=='string'||!t.name.trim()||!Array.isArray(t.line)||t.line.length!==11)return false;
+ x.templates=x.templates.filter(q=>q.slot!==t.slot).concat({...t,name:t.name.trim().slice(0,40),line:t.line.slice()}).sort((a,b)=>a.slot-b.slot);return true;
+}
+function fdMegaSaveTemplate(slot){
+ const c=me();if(!c||S.fdShared||S.manager.retired)return;const name=String($('fdMegaTemplateName')?.value||'').trim();if(!name){message='Şablona ad ver.';render();return}
+ const x=fdMegaClub(S,c.id,true);if(x?.templates.some(t=>t.slot===slot)&&!confirm('Şablonun üzerine yazılsın mı?'))return;
+ if(fdMegaTemplateStore(x,{slot,name,formation:S.formation,mode:S.mode,tactic:S.tactic,line:choose(c,S.mode,S.formation,true),manual:!!S.manualXI,benchGK:S.benchGK!==false,subAuto:!!S.subAuto,instructions:{...S.fdInstructions}}))commit('Kadro şablonu kaydedildi.');
+}
+function fdMegaLoadTemplate(slot){
+ const c=me(),x=c&&fdMegaClub(S,c.id),t=x?.templates.find(t=>t.slot===slot);if(!c||!t||S.fdShared||S.manager.retired||!Object.hasOwn(formationMap,t.formation)||!Object.hasOwn(modes,t.mode))return;
+ S.formation=t.formation;S.mode=t.mode;S.tactic=['attack','balanced','defense'].includes(t.tactic)?t.tactic:'balanced';S.benchGK=!!t.benchGK;S.subAuto=!!t.subAuto;
+ S.fdInstructions=Object.fromEntries(['press','tempo','width'].map(k=>[k,['low','normal','high'].includes(t.instructions?.[k])?t.instructions[k]:'normal']));
+ delete S.manualXI;if(t.manual)S.manualXI={club:c.id,formation:S.formation,slots:fdMegaCleanSlots(t.line,formationMap[S.formation],roster(c.id),x.excluded||[],fdReady,fit)};
+ autoLineup();commit('Şablon uygulandı; uygun olmayan futbolcular yeniden seçildi.');
+}
+function fdMegaExclude(id){
+ const c=me(),p=playerById(id);if(!c||!p||p.club!==c.id||S.fdShared||S.manager.retired)return;
+ const x=fdMegaClub(S,c.id,true);if(!x)return;const prev=x.excluded||[];
+ if(prev.includes(id))x.excluded=prev.filter(v=>v!==id);
+ else {const ready=roster(c.id).filter(q=>fdReady(q)&&!prev.includes(q.id)&&q.id!==id);
+ if(ready.length<11||!ready.some(q=>q.pos==='GK')){message='Hazır 11 oyuncu ve kaleci korunmalı.';render();return}x.excluded=[...prev,id];p.locked=false}
+ autoLineup();commit('Kadro dışı tercihi güncellendi.');
+}
+function fdMegaSquadPanel(c){
+ if(!c||S.fdShared)return '';const x=fdMegaClub(S,c.id),excluded=x?.excluded||[];
+ return '<section class="card"><h3>Kadro şablonları ve seçim kontrolü</h3><p>Otomatik şablonlar güncel kadroyu seçer; elle seçilenler uygun isimleri korur. Dört ayrı yuva.</p><label>Şablon adı <input id="fdMegaTemplateName" maxlength="40" placeholder="Avrupa ilk 11"></label>'+table(['Yuva','Kayıt','İşlem'],[1,2,3,4].map(slot=>{const t=x?.templates.find(t=>t.slot===slot);return {cells:[slot,t?esc(t.name)+' · '+esc(t.formation)+' · '+esc(modes[t.mode]):'Boş','<button onclick="fdMegaSaveTemplate('+slot+')">Şablonu kaydet</button> '+(t?'<button onclick="fdMegaLoadTemplate('+slot+')">Uygula</button>':'')]}}))+'<h4>Kadro dışı bırakma</h4><p>İlk 11 ve yedeklerden çıkarır. Sakatlık veya ceza sonrası eksik kadro oluşursa tercihleri gözden geçir.</p>'+table(['Oyuncu','Durum',''],roster(c.id).map(p=>({cells:[esc(p.name),excluded.includes(p.id)?'Kadro dışı':fdReady(p)?'Uygun':'Müsait değil','<button onclick="fdMegaExclude('+p.id+')">'+(excluded.includes(p.id)?'Geri al':'Kadro dışı bırak')+'</button>']})))+'</section>';
+}
+let fdMegaCompareIds=[];
+function fdMegaCompareToggle(id){if(!playerById(id))return;if(fdMegaCompareIds.includes(id))fdMegaCompareIds=fdMegaCompareIds.filter(x=>x!==id);else if(fdMegaCompareIds.length<3)fdMegaCompareIds.push(id);else{message='En fazla üç oyuncu.';render();return}closeModal();go('operations');fdFoundationSetTab('compare')}
+function fdMegaPer90(v,m){return Number.isFinite(v)&&Number.isFinite(m)&&m>=90?Math.round(v/m*9000)/100:null}
+function fdMegaComparePage(){
+ const ps=fdMegaCompareIds.map(playerById).filter(Boolean),metrics=[['Kulüp',p=>esc(club(p.club)?.name||'Serbest')],['Mevki',p=>esc(p.pos)],['Yaş',p=>p.age],['Yetenek',p=>p.ability],['Potansiyel',p=>p.potential],['Değer',p=>money(p.value)],['Maaş',p=>money(p.wage)],['Sözleşme',p=>fdContractMonths(p)+' ay'],['Kondisyon',p=>p.fitness+'%'],['Form',p=>p.form.toFixed(1)],['Dakika',p=>p.fdMinutes||0],['Gol / 90',p=>fdMegaPer90(p.goals,p.fdMinutes)??'—'],['Asist / 90',p=>fdMegaPer90(p.fdAssists||0,p.fdMinutes)??'—']];
+ return '<section class="card"><h3>Futbolcu karşılaştırması</h3><p>Profilden veya dünya aramasından üç oyuncu seç. Güncel simülasyon verisi; 90 dakikadan az sürede oran yok.</p><button onclick="fdFoundationSetTab(\'search\')">Dünya araması</button> <button onclick="fdMegaCompareIds=[];render()">Temizle</button>'+(ps.length?table(['Ölçüt',...ps.map(p=>esc(p.name))],metrics.map(([n,fn])=>({cells:[n,...ps.map(fn)]})).concat([{cells:['İşlem',...ps.map(p=>'<button onclick="fdMegaCompareToggle('+p.id+')">Çıkar</button>')]}])):'<p>Henüz seçim yok.</p>')+'</section>';
+}
+const fdMegaProfileBefore=playerProfile;
+playerProfile=function(id){fdMegaProfileBefore(id);const p=playerById(id);if(!p||!S||S.fdShared)return;$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Karşılaştırma ve performans</h3><p>Gol / 90: '+(fdMegaPer90(p.goals,p.fdMinutes)??'—')+' · Asist / 90: '+(fdMegaPer90(p.fdAssists||0,p.fdMinutes)??'—')+'</p><button onclick="fdMegaCompareToggle('+id+')">'+(fdMegaCompareIds.includes(id)?'Karşılaştırmadan çıkar':'Karşılaştırmaya ekle')+'</button></div>')};
+function fdMegaAgent(p){
+ const profiles=[['Kuzey Spor','Maaş odaklı',1.18,.06,'starter'],['Atlas Yönetim','Sportif kariyer',1.10,.035,'starter'],['Mavi Futbol','Uzun vadeli',1.08,.025,'rotation'],['Pera Temsil','Komisyon odaklı',1.12,.09,'rotation'],['Ufuk Spor','Genç gelişimi',1.06,.03,'prospect']];
+ const a=profiles[Math.abs(Number(p.id)||0)%profiles.length]||profiles[0],w=Math.max(800,Math.ceil(p.wage*a[2]/100)*100);
+ return {name:a[0],style:a[1],wage:w,agent:Math.round(w*12*a[3]/100)*100,role:p.age>23&&a[4]==='prospect'?'rotation':a[4],years:p.age<=23?4:3};
+}
+function fdMegaAgentApply(id){const p=playerById(id),c=me();if(!p||!c||p.club===c.id||S.fdShared||$('fdDealType')?.value==='loan')return;const a=fdMegaAgent(p);$('wage').value=a.wage;$('fdAgent').value=a.agent;$('fdRole').value=a.role;$('years').value=a.years;fdPreviewDeal(id)}
+const fdMegaOfferBefore=offerDialog;
+offerDialog=function(id){fdMegaOfferBefore(id);const p=playerById(id);if(!p||!me()||p.club===me().id||S.fdShared)return;const a=fdMegaAgent(p);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Temsilci ön görüşmesi</h3><p>'+esc(a.name)+' · '+esc(a.style)+' (kurgusal ajans)</p><p>Maaş '+money(a.wage)+'/ay · Komisyon '+money(a.agent)+' · '+a.years+' yıl · '+esc(fdRolesContract[a.role])+'</p><button onclick="fdMegaAgentApply('+id+')">Öneriyi forma uygula</button><small>Kiralıkta geçerli değil; mevcut mali ve sportif şartlar teklifi belirler.</small></div>')};
+const fdMegaLicences=Object.freeze(['Lisans yok','Ulusal C','UEFA B','UEFA A','UEFA Pro']);
+function fdMegaNextCourse(m){const i=fdMegaLicences.indexOf(m?.license);return i<0||i>=4?null:{from:fdMegaLicences[i],to:fdMegaLicences[i+1],cost:[1200,3500,9000,18000][i],remaining:[8,12,20,30][i]}}
+function fdMegaStartCourse(m){const q=fdMegaNextCourse(m);if(!q||m.retired||m.fdCourse||!Number.isFinite(m.cash)||m.cash<q.cost)return false;m.cash-=q.cost;m.fdCourse=q;return true}
+function fdMegaCourseTick(m){const q=m?.fdCourse;if(!q||m.retired)return false;if(q.from!==m.license||fdMegaLicences.indexOf(q.to)!==fdMegaLicences.indexOf(q.from)+1||!Number.isInteger(q.remaining)||q.remaining<1){delete m.fdCourse;return false}if(--q.remaining>0)return false;m.license=q.to;delete m.fdCourse;return true}
+function fdMegaEnroll(){if(!S||S.fdShared||!fdMegaStartCourse(S.manager)){message='Uygun lisans veya kişisel bakiye yok.';render();return}commit('Antrenörlük eğitimi başladı.')}
+function fdMegaCoursePanel(m){if(S.fdShared)return '';const q=fdMegaNextCourse(m),a=m.fdCourse;return '<div class="card"><h3>Antrenörlük lisansı eğitimi</h3><p>Mevcut: '+esc(m.license)+'</p>'+(a?'<p>'+esc(a.to)+' · '+a.remaining+' hafta kaldı.</p>':q?'<p>'+esc(q.to)+' · '+q.remaining+' hafta · '+money(q.cost)+' kişisel ücret</p><button '+(m.retired||m.cash<q.cost?'disabled':'')+' onclick="fdMegaEnroll()">Eğitime başla</button>':'<p>Üst eğitim bulunmuyor.</p>')+'<small>Simülasyon eğitimi, gerçek UEFA lisansı değil.</small></div>'}
+function fdMegaClauseFee(fee){return Number.isFinite(fee)&&fee>=0?Math.floor(fee*.95/1000)*1000:0}
+function fdMegaClausePayout(z,oldId,fee){return z&&z.holder===oldId&&z.beneficiary!==oldId&&z.rate===.1&&Number.isFinite(fee)&&fee>0?Math.round(fee*z.rate):0}
+function fdMegaSaleClause(id,bid,original){
+ const p=playerById(id),seller=me(),buyer=club(bid);if(!p||!seller||!buyer||S.fdShared||p.club!==seller.id)return;
+ const q=fdSaleOptions(p).find(z=>z.buyer===bid),existing=fdMegaState(S);
+ if(!q||q.fee!==original||existing?.clauses.length>=100){sellDialog(id);return}
+ const fee=fdMegaClauseFee(q.fee);if(fee<p.value*.65||!affordable(buyer,fee,q.wage)){message='Satış payı şartları uygun değil.';closeModal();render();return}
+ if(!confirm(money(fee)+' peşin + sonraki kalıcı satışın %10’u; satış onaylansın mı?'))return;
+ const x=fdMegaState(S,true);if(!x)return;move(p,buyer,fee,q.wage,q.years);if(p.club!==buyer.id)return;
+ x.clauses=x.clauses.filter(z=>z.player!==p.id);x.clauses.push({player:p.id,holder:buyer.id,beneficiary:seller.id,rate:.1,year:S.year,week:S.week});closeModal();autoLineup();commit('Sonraki satıştan %10 pay maddesiyle satıldı.');
+}
+const fdMegaMoveBefore=move;
+move=function(p,b,fee,wage,years){
+ const oldId=p.club,x=fdMegaState(S),old=x?.clauses.find(z=>z.player===p.id),loan=S.fdDeals?.loans?.some(z=>z.player===p.id&&z.buyer===b.id);
+ fdMegaMoveBefore(p,b,fee,wage,years);
+ if(!x||!old||loan||oldId===b.id||p.club!==b.id||old.holder!==oldId)return;
+ const seller=club(oldId),beneficiary=club(old.beneficiary),amount=fdMegaClausePayout(old,oldId,fee);
+ if(seller&&beneficiary&&amount>0){record(seller,'Sonraki satış payı gideri',-amount);record(beneficiary,'Sonraki satış payı geliri',amount);seller.budget=Math.max(0,seller.budget-amount*.7);beneficiary.budget+=amount*.7;fdEconomyEnsureCash(seller);fdEconomyEnsureCash(beneficiary);x.settlements.push({player:p.id,from:oldId,to:old.beneficiary,amount,year:S.year,week:S.week});x.settlements=x.settlements.slice(-100)}
+ x.clauses=x.clauses.filter(z=>z!==old);
+};
+function fdMegaPrune(){const x=fdMegaState(S);if(!x)return;x.clauses=x.clauses.filter(z=>{const p=playerById(z.player);return p&&(p.club===z.holder||S.fdDeals?.loans?.some(l=>l.player===p.id&&l.parent===z.holder&&l.buyer===p.club))})}
+function fdMegaClausePanel(c){const x=fdMegaState(S);if(!x||!c)return '';return '<section class="card"><h3>Sonraki satış payları</h3><p>%5 peşin indirim karşılığında sonraki kalıcı satıştan %10. Bedelsiz ayrılıkta gelir yok; kiralama tetiklemez. Taksitli sonraki satışlarda yalnızca peşin kısım dikkate alınır.</p>'+table(['Oyuncu','Ödeyecek','Alacaklı','Pay'],x.clauses.filter(z=>z.holder===c.id||z.beneficiary===c.id).map(z=>({cells:[esc(playerById(z.player)?.name||'—'),esc(club(z.holder)?.name||'—'),esc(club(z.beneficiary)?.name||'—'),'%10']})))+'<h4>Gerçekleşen</h4>'+table(['Sezon','Oyuncu','Tutar'],x.settlements.filter(z=>z.from===c.id||z.to===c.id).slice().reverse().map(z=>({cells:[z.year,esc(playerById(z.player)?.name||'Eski oyuncu'),money(z.amount)]})))+'</section>'}
+function fdMegaSeasonStore(s,e){const x=fdMegaState(s,true);if(!x||!e||!Number.isInteger(e.year))return false;x.seasons=x.seasons.filter(z=>z.year!==e.year).concat(e).slice(-50);return true}
+function fdMegaSeasonCapture(){if(!S||S.fdShared)return;const c=me();if(!c||!c.stats?.p)return;fdMegaSeasonStore(S,{year:S.year,club:c.id,name:c.name,rank:rankings(c.tier,c.country).findIndex(z=>z.id===c.id)+1,points:c.stats.pts,goals:c.stats.gf,against:c.stats.ga,cash:c.cash,debt:c.debt})}
+function fdMegaSeasonPanel(){return '<section class="card"><h3>Sezonluk menajer arşivi</h3><p>En fazla 50 tamamlanmış lig sezonu.</p>'+table(['Sezon','Kulüp','Sıra','Puan','Gol','Yenen','Nakit','Borç'],(fdMegaState(S)?.seasons||[]).slice().reverse().map(r=>({cells:[r.year,esc(r.name),r.rank,r.points,r.goals,r.against,money(r.cash),money(r.debt)]})))+'</section>'}
+let fdMegaBatch=null;
+function fdMegaStopReason(a,b,policy){if(b.retired)return 'Kariyer sona erdi.';if(a.club!==b.club)return 'Kulüp görevi değişti.';if(a.year!==b.year)return 'Yeni sezon başladı.';if(policy==='important'&&b.injured>a.injured)return 'Yeni sakatlık gündemi.';if(policy==='important'&&!a.ban&&b.ban)return 'Transfer yasağı başladı.';if(policy==='important'&&b.cash<b.revenue*.08&&a.cash>=a.revenue*.08)return 'Nakit rezervi düştü.';return ''}
+function fdMegaBatchSnapshot(){const c=me();return {club:c?.id||0,year:S.year,retired:!!S.manager.retired,injured:c?roster(c.id).filter(p=>p.injury>0).length:0,ban:c?.ban||0,cash:c?.cash||0,revenue:c?.revenue||0}}
+function fdMegaBatchCheck(){if(!fdMegaBatch)return false;const a=fdMegaBatchSnapshot(),reason=fdMegaStopReason(fdMegaBatch.before,a,fdMegaBatch.policy);fdMegaBatch.before=a;fdMegaBatch.done++;if(reason){message=fdMegaBatch.done+' hafta ilerletildi. '+reason;return true}return false}
+function fdMegaAdvance(){if(!S||S.fdShared||S.manager.retired||fdLive||fdMegaBatch)return;const n=Number($('fdMegaWeeks')?.value),policy=$('fdMegaStop')?.value;if(![2,4,8].includes(n)||!['important','season'].includes(policy))return;fdMegaBatch={before:fdMegaBatchSnapshot(),policy,done:0};try{advance(n)}finally{fdMegaBatch=null}}
+function fdMegaBatchPanel(){return '<section class="card"><h3>Kontrollü hızlı ilerleme</h3><p>Yeni sezon, görev değişimi ve emeklilikte durur; isteğe bağlı sakatlık, yasak, nakit uyarısı. Hesaplama sırasında arayüz bekleyebilir.</p><div class="toolbar"><label>Hafta <select id="fdMegaWeeks"><option>2</option><option>4</option><option>8</option></select></label><label>Durma koşulu <select id="fdMegaStop"><option value="important">Önemli olay</option><option value="season">Sezon veya görev değişimi</option></select></label><button onclick="fdMegaAdvance()" '+(S.manager.retired?'disabled':'')+'>İlerlet</button></div></section>'}
