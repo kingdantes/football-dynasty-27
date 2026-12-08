@@ -36,7 +36,7 @@ playerProfile=function(id){fdRoleProfile(id);let p=playerById(id);if(!p)return;l
 function fdRoleGrade(c,p,pos,i,formation,mode){let baseline=fdGrade(p,pos,mode);if(!p||baseline<0)return baseline;let r=fdSlotRole(c,formation,i,pos);return baseline+(fdRoleFit(p,r.role)-p.ability)*.12}
 function fdMatchRole(s,p){let i=s.line.indexOf(p.id),pos=s.slots[i]||p.pos;return s.roles?.[i]||{role:fdRoleDefault[pos]||'BBM',duty:'support'}}
 function fdRoleEffect(s,p,k){let x=fdMatchRole(s,p),r=fdRoleDefs[x.role]||fdRoleDefs.BBM;let duty=x.duty==='attack'?(k==='shot'?1.22:k==='defend'?.85:k==='work'?1.13:1.05):x.duty==='defend'?(k==='shot'?.70:k==='defend'?1.18:k==='work'?.95:.9):1;return r[k]*duty}
-function fdSetPiecePlayer(s,k){let active=fdActive(s).filter(p=>p.pos!=='GK'),preferred=s.setpieces?.[k];return active.find(p=>p.id===preferred)||active.sort((a,b)=>(k==='penalty'?b.finishing-a.finishing:b.passing-a.passing))[0]||null}
+function fdSetPiecePlayer(s,k){let active=fdActive(s).filter(p=>p.pos!=='GK'),preferred=s.setpieces?.[k];return active.find(p=>p.id===preferred)||active.sort((a,b)=>(k==='penalty'?b.finishing-a.finishing:(b.setpiece||b.passing)-(a.setpiece||a.passing)))[0]||null}
 const fdRoleMatchSide=fdMatchSide;
 fdMatchSide=function(c,home){let s=fdRoleMatchSide(c,home);s.roles=s.slots.map((pos,i)=>fdSlotRole(c,s.formation,i,pos));s.setpieces={...(c.fdTacticalRoles?.setpieces||{})};s.captain=s.line.includes(s.setpieces.captain)?s.setpieces.captain:s.line.filter(Boolean).sort((a,b)=>(playerById(b)?.attrs?.Liderlik||10)-(playerById(a)?.attrs?.Liderlik||10))[0];s.leadership=playerById(s.captain)?.attrs?.Liderlik||10;s.team={build:'mixed',line:'normal',tackle:'normal',...(c.fdTacticalRoles?.team||{})};return s};
 function fdStatInit(s){for(let k of ['passes','completed','tackles','saves','offsides','penalties','freeKicks'])s[k]=s[k]||0}
@@ -44,14 +44,20 @@ function fdRoleMinute(m,attack,defend){
  fdStatInit(attack);fdStatInit(defend);let active=fdActive(attack),opponents=fdActive(defend);if(!active.length)return;
  let style=attack.team?.build||'mixed',line=defend.team?.line||'normal',tack=defend.team?.tackle||'normal';
  let passer=fdWeighted(active,p=>(p.passing+3)*fdRoleEffect(attack,p,'create'));let attempts=style==='short'?rnd(6,12):style==='direct'?rnd(2,6):rnd(4,9);
- let accuracy=clamp(.65+(passer.passing-10)*.012+(style==='short'?.07:style==='direct'?-.08:0),.45,.95);attack.passes+=attempts;
- for(let i=0;i<attempts;i++)if(Math.random()<accuracy)attack.completed++;
- if(opponents.length&&Math.random()<.27+(tack==='hard'?.07:tack==='easy'?-.05:0))defend.tackles++;
- if(Math.random()<.025+(line==='high'?.035:line==='deep'?-.01:0)){attack.offsides++;if(m.interactive)fdEvent(m,attack,'offside',null,'Ofsayt')}
+ let accuracy=clamp(.65+(passer.passing-10)*.012+(style==='short'?.07:style==='direct'?-.08:0),.45,.95);attack.passes+=attempts;passer.passes=(passer.passes||0)+attempts;
+ for(let i=0;i<attempts;i++)if(Math.random()<accuracy){attack.completed++;passer.completed=(passer.completed||0)+1}
+ if(opponents.length&&Math.random()<.27+(tack==='hard'?.07:tack==='easy'?-.05:0)){defend.tackles++;let t=fdWeighted(opponents,p=>fdRoleEffect(defend,p,'defend')*(p.tackling||10));t.tackles=(t.tackles||0)+1}
+ if(Math.random()<.025+(line==='high'?.035:line==='deep'?-.01:0)){attack.offsides++;if(m.interactive)fdEvent(m,attack,'offside',null,'Ofsayt');return true}return false;
 }
 function fdRoleChance(s){let active=fdActive(s);return active.length?active.reduce((n,p)=>n+fdRoleEffect(s,p,'create'),0)/active.length:0}
 function fdRoleDefense(s){let active=fdActive(s);return active.length?active.reduce((n,p)=>n+fdRoleEffect(s,p,'defend'),0)/active.length:0}
-function fdSetPieceAttempt(m,s,defend,kind){let p=fdSetPiecePlayer(s,kind);if(!p)return;fdStatInit(s);fdStatInit(defend);let chance=kind==='penalty'?clamp(.70+(p.finishing-10)*.014,.54,.86):clamp(.065+(p.passing-10)*.004,.025,.14);if(kind==='penalty')s.penalties++;else if(kind==='freekick')s.freeKicks++;s.shots++;s.xg+=chance;let goal=Math.random()<chance,on=goal||Math.random()<.55;if(on)s.onTarget++;if(goal){s.goals++;p.goals++;fdEvent(m,s,'goal',p,kind==='penalty'?'Penaltı golü':kind==='corner'?'Korner organizasyonu':'Serbest vuruş golü')}else{if(on&&fdActive(defend).some(x=>x.pos==='GK'))defend.saves++;fdEvent(m,s,kind==='penalty'?'penalty':kind==='corner'?'corner':'freekick',p,on?'Kaleci kurtardı':'Dışarı')}}
+function fdSetPieceAttempt(m,s,defend,kind){
+ let taker=fdSetPiecePlayer(s,kind);if(!taker)return;let shooter=kind==='corner'?fdWeighted(fdActive(s).filter(p=>p.pos!=='GK'&&p.id!==taker.id),p=>p.heading||10)||taker:taker;
+ fdStatInit(s);fdStatInit(defend);let skill=taker.setpiece||taker.passing,chance=kind==='penalty'?clamp(.70+(taker.finishing-10)*.014,.54,.86):kind==='corner'?clamp(.07+(skill-10)*.003+(shooter.heading-10||0)*.003,.025,.16):clamp(.065+(skill-10)*.004,.025,.14);
+ if(kind==='penalty')s.penalties++;else if(kind==='freekick')s.freeKicks++;s.shots++;shooter.shots=(shooter.shots||0)+1;s.xg+=chance;let goal=Math.random()<chance,on=goal||Math.random()<.55;if(on){s.onTarget++;shooter.onTarget=(shooter.onTarget||0)+1}
+ if(goal){s.goals++;shooter.goals++;if(kind==='corner'&&taker.id!==shooter.id)taker.assists++;if(m.interactive)m.visual={team:s.id,x:s.home?98:2,y:50,kind:'goal'};fdEvent(m,s,'goal',shooter,kind==='penalty'?'Penaltı golü':kind==='corner'?'Korner: '+taker.name:'Serbest vuruş golü')}
+ else{let keeper=fdActive(defend).find(x=>x.pos==='GK');if(on&&keeper){defend.saves++;keeper.saves=(keeper.saves||0)+1}fdEvent(m,s,kind==='penalty'?'penalty':kind==='corner'?'corner':'freekick',shooter,on?'İsabetli, gol olmadı':'Dışarı')}
+}
 const fdRoleReport=fdMatchReport;
 fdMatchReport=function(i){fdRoleReport(i);let r=S.fdMatchReports?.[i],d=r?.detail;if(!d)return;let a=d.sides[0],b=d.sides[1];$('modalContent').insertAdjacentHTML('beforeend','<h3>Pas, savunma ve duran top analizi</h3>'+table(['İstatistik',esc(club(r.a)?.name),esc(club(r.b)?.name)],[['Pas denemesi','passes'],['Başarılı pas','completed'],['Top kapma','tackles'],['Kurtarış','saves'],['Ofsayt','offsides'],['Penaltı','penalties'],['Direkt serbest vuruş','freeKicks']].map(([n,k])=>({cells:[n,a[k]??'—',b[k]??'—']}))))};
 
@@ -66,3 +72,8 @@ function fdMarketEligible(p,c){
  return true;
 }
 function fdMarketAdvancedHTML(){let f=fdMarketAdvanced,nations=[...new Set(S.players.map(p=>p.nat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));return '<div class="card"><h3>Ayrıntılı transfer araması</h3><div class="toolbar"><label>Sözleşme / transfer türü <select onchange="fdMarketSet(\'status\',this.value)">'+[['all','Tüm oyuncular'],['free','Serbest oyuncular'],['expiring','12 ay içinde sözleşmesi bitenler'],['bosman','Ön sözleşmeye uygun (Bosman)'],['loan','Kiralık görüşmesine uygun'],['listed','Takip listem']].map(([k,v])=>'<option value="'+k+'" '+(k===f.status?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label>Uyruk <select onchange="fdMarketSet(\'nat\',this.value)"><option value="">Tümü</option>'+nations.map(x=>'<option '+(x===f.nat?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'+[['age','Azami yaş'],['ability','Asgari yetenek'],['potential','Asgari potansiyel']].map(([k,n])=>'<label>'+n+' <input type="number" min="0" max="100" value="'+(f[k]||'')+'" placeholder="Sınır yok" onchange="fdMarketSet(\''+k+'\',this.value)"></label>').join('')+'<label><input type="checkbox" '+(f.affordable?'checked':'')+' onchange="fdMarketSet(\'affordable\',this.checked)"> Mali açıdan erişilebilir / istekli</label><button onclick="fdMarketReset()">Filtreleri temizle</button></div><small>Ön sözleşme ve kiralama uygunluğu mevcut oyun kurallarına göre hesaplanır. Erişilebilirlik kesin transfer garantisi değildir.</small></div>'}
+
+const fdV11Profile=playerProfile;
+playerProfile=function(id){fdV11Profile(id);let p=playerById(id);if(!p)return;$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Ayrıntılı sezon performansı (v1.1 maçları)</h3><p>Pas: '+(p.fdCompleted||0)+' / '+(p.fdPasses||0)+' · Şut: '+(p.fdShots||0)+' · İsabet: '+(p.fdOnTarget||0)+' · Top kapma: '+(p.fdTackles||0)+' · Kurtarış: '+(p.fdSaves||0)+'</p></div>')};
+const fdV11End=endSeason;
+endSeason=function(){fdV11End();for(let p of S.players)for(let k of ['fdCompleted','fdPasses','fdShots','fdOnTarget','fdTackles','fdSaves'])if(p[k])p[k]=0};
