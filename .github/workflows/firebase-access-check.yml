@@ -19,15 +19,28 @@ jobs:
           python - <<'PY'
           import json, os, sys
           from google.oauth2 import service_account
-          from google.auth.transport.requests import AuthorizedSession
+          from google.auth.transport.requests import AuthorizedSession, Request
+          import requests
           try:
               info = json.loads(os.environ['FIREBASE_SERVICE_ACCOUNT'])
               assert info['project_id'] == 'football-dynasty-27'
               assert info['client_email'] == 'fd27-github-hosting@football-dynasty-27.iam.gserviceaccount.com'
               creds = service_account.Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/firebase.database','https://www.googleapis.com/auth/userinfo.email'])
+              iam = service_account.Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/cloud-platform'])
+              with AuthorizedSession(iam) as session:
+                  p = session.post('https://cloudresourcemanager.googleapis.com/v1/projects/football-dynasty-27:testIamPermissions', json={'permissions':['firebasedatabase.instances.get','firebasedatabase.instances.update']}, timeout=20, allow_redirects=False)
+                  print('IAM test status:', p.status_code)
+                  if p.status_code == 200:
+                      perms = p.json().get('permissions',[])
+                      print('Database read permission:', 'firebasedatabase.instances.get' in perms)
+                      print('Database update permission:', 'firebasedatabase.instances.update' in perms)
               with AuthorizedSession(creds) as session:
                   response = session.get('https://football-dynasty-27-default-rtdb.europe-west1.firebasedatabase.app/.settings/rules.json', timeout=25, allow_redirects=False)
                   print('Rules HTTP status:', response.status_code)
+                  if response.status_code != 200:
+                      creds.refresh(Request())
+                      response = requests.get('https://football-dynasty-27-default-rtdb.europe-west1.firebasedatabase.app/.settings/rules.json', params={'access_token':creds.token}, timeout=25, allow_redirects=False)
+                      print('Documented rules authentication HTTP status:', response.status_code)
                   if response.status_code != 200:
                       sys.exit(1)
                   rules = response.json()
