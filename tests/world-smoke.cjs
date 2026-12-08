@@ -17,6 +17,9 @@ const stats=JSON.parse(run('JSON.stringify({clubs:S.clubs.length,players:S.playe
 console.log('Initial world',stats);
 function checkSaveSize(){const raw=run('JSON.stringify(S)');const coded=run('fdEncodeSave(JSON.stringify(S))');ctx.coded=coded;const restored=run('fdDecodeSave(coded)');assert.deepEqual(JSON.parse(restored),JSON.parse(raw));const gzip=zlib.gzipSync(coded);const encoded=gzip.toString('base64');console.log('Save size: JSON',Buffer.byteLength(raw),'gzip',gzip.length,'base64',encoded.length);assert(encoded.length<9*1024*1024,'Cloud payload exceeds safety threshold');assert.equal(zlib.gunzipSync(Buffer.from(encoded,'base64')).toString(),coded);}
 checkSaveSize();
+assert(run('valid(S)'));
+run('let invalidTest=JSON.parse(JSON.stringify(S));invalidTest.players[1].id=invalidTest.players[0].id');assert(!run('valid(invalidTest)'));run('invalidTest.players[1].id=S.players[1].id;invalidTest.players[1].club=999999999');assert(!run('valid(invalidTest)'));run('invalidTest.players[1].club=S.players[1].club;invalidTest.nextId=1');assert(!run('valid(invalidTest)'));run('invalidTest=null');
+assert.deepEqual(JSON.parse(run('fdDecodeSave(fdEncodeSave(JSON.stringify({players:[{attrs:{a:null,b:12}},{attrs:{b:9}}]})))')),{players:[{attrs:{a:null,b:12}},{attrs:{b:9}}]});assert.throws(()=>run('fdDecodeSave(JSON.stringify({fdCodec:1,keys:["id","id"],attrKeys:[],rows:[],rest:{}}))'));console.log('Save integrity: duplicate IDs, orphan references, next ID and null attribute roundtrip passed');
 assert(stats.clubs>=50);assert(stats.players>=2000);assert(stats.leagues>=5);assert.equal(stats.players,stats.ids);assert(stats.valid);assert(stats.allReal);assert.equal(stats.lineup,11);assert(stats.facility);
 // A greedy first slot would steal the optimal player for the second slot.
 assert.deepEqual(JSON.parse(run('JSON.stringify(fdAssignment([[10,9],[10,0]]))')),[1,0]);

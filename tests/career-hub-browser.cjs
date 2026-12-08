@@ -64,6 +64,17 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert.equal(await page.evaluate(()=>__db['users/test-user/careerSlots/slot2'].summary.manager),'Yeniden açılan yuva');
  assert.equal(await page.evaluate(()=>__db['users/test-user/career'].rev),7);assert(await page.evaluate(()=>__writes.every(p=>p==='users/test-user/careerSlots/slot2')));
  console.log('Delete cancellation, typed confirmation, pending guard, concurrent save rejection, payload removal, slot reuse and other save preservation passed');
+ await page.waitForFunction(()=>!!window.fdImportContext?.());
+ const writesBefore=await page.evaluate(()=>__writes.length);
+ await page.evaluate(async()=>{let bad=JSON.parse(gameCloud.snapshot());bad.players[1].id=bad.players[0].id;await importSave({files:[new Blob([JSON.stringify(bad)])],value:'test'})});
+ assert.equal(await page.evaluate(()=>__writes.length),writesBefore);
+ assert.equal(await page.evaluate(()=>S.manager.name),'Yeniden açılan yuva');
+ // The slot may change while a large file is being read.
+ await page.evaluate(()=>{let state=gameCloud.snapshot();window.__importRelease=null;window.__importTask=importSave({files:[{size:state.length,text:()=>new Promise(resolve=>{window.__importRelease=()=>resolve(state)})}],value:'test'})});
+ await page.locator('#cloudhome').click();await page.waitForFunction(()=>document.querySelectorAll('.fd-hub-slot').length===3);
+ await page.evaluate(async()=>{window.__importRelease();await window.__importTask});
+ assert.equal(await page.evaluate(()=>gameCloud.has()),false);assert.equal(await page.evaluate(()=>__writes.length),writesBefore);
+ console.log('Corrupt file import and delayed import after returning to hub rejected safely');
  assert.deepEqual(errors,[]);console.log('Google auth mock: hub first, metadata reads only, old save preserved, second save isolated, online disabled, return to menu passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

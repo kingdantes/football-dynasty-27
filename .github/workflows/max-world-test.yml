@@ -1,7 +1,7 @@
 name: World and tactics candidate
 on:
   push:
-    branches: [performance-v123]
+    branches: [save-integrity-v124]
   workflow_dispatch:
 permissions:
   contents: read
