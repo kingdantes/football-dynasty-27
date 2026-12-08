@@ -29,6 +29,10 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.locator('#modalContent h2').first().click();assert(await page.locator('#modal').isVisible());
  await page.mouse.click(2,2);await page.locator('#modal').waitFor({state:'hidden'});
  await page.locator('.fd-info').first().click();await page.keyboard.press('Escape');await page.locator('#modal').waitFor({state:'hidden'});
+ // Isolate negotiation UI from the full transfer market: opening and rejecting must not move players.
+ await page.evaluate(()=>{const p=roster(me().id).find(p=>p.pos!=='GK'),b=S.clubs.find(c=>c.id!==me().id);window.__saleTest={id:p.id,buyer:b.id,club:p.club};window.__saleOptions=fdSaleOptions;fdSaleOptions=()=>[{buyer:b.id,fee:100000,wage:800,interest:80,missing:2,gain:10,years:3}];fdSaleNegotiate(p.id,b.id)});
+ await page.locator('#fdSaleCounter').fill('999999999');await page.getByRole('button',{name:'Karşı teklif gönder',exact:true}).click();assert((await page.locator('#fdSaleCounterResult').textContent()).includes('kabul etmiyor'));assert.equal(await page.evaluate(()=>playerById(__saleTest.id).club),await page.evaluate(()=>__saleTest.club));
+ await page.evaluate(()=>{fdSaleOptions=window.__saleOptions;closeModal()});
  await page.getByRole('button',{name:'Teknik ekip',exact:true}).first().click();
  await page.getByRole('button',{name:'Konuş',exact:true}).first().click();
  await page.locator('#fdQuestion').fill('En iyi ilk 11 kimlerden oluşmalı?');
@@ -39,7 +43,12 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.getByText('Taraftar memnuniyeti',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Transfer masası',exact:true}).click();assert(await page.getByText('Gözlem raporları',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Kupalar',exact:true}).click();assert(await page.getByText('Kupalar ve uluslararası turnuvalar',{exact:true}).isVisible());
- await page.getByRole('button',{name:'Transfer merkezi',exact:true}).click();await page.getByRole('button',{name:'Teklif yap',exact:true}).first().click();assert(await page.locator('#fdDealType').isVisible());assert(await page.locator('#fdDeferred').isVisible());await page.evaluate(()=>closeModal());
+ await page.getByRole('button',{name:'Transfer merkezi',exact:true}).click();
+ await page.locator('#fdMarketForm [name="pageSize"]').selectOption('25');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),25);
+ await page.getByRole('button',{name:'Sonraki',exact:true}).click();assert.equal(await page.evaluate(()=>marketPage),1);
+ await page.locator('#fdMarketForm [name="query"]').fill('___no_such_football_player___');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();assert.equal(await page.evaluate(()=>marketPage),0);assert(await page.getByText('Arama kriterlerine uygun oyuncu bulunamadı.',{exact:false}).isVisible());
+ await page.getByRole('button',{name:'Filtreleri temizle',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),50);
+ await page.getByRole('button',{name:'Teklif yap',exact:true}).first().click();assert(await page.locator('#fdDealType').isVisible());assert(await page.locator('#fdDeferred').isVisible());await page.evaluate(()=>closeModal());
  await page.getByRole('button',{name:'Antrenman',exact:true}).click();assert(await page.getByText('Bireysel planlar',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Yönetim & basın',exact:true}).click();await page.getByRole('button',{name:'Basın toplantısı düzenle',exact:true}).click();await page.locator('#modalContent .feed button').first().click();assert(await page.getByText('Basın toplantısı tamamlandı.',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Milli takımlar',exact:true}).click();assert(await page.locator('#fdNation').isVisible());
