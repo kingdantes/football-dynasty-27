@@ -1,0 +1,182 @@
+{
+  "fdSharedRooms": {
+    "$room": {
+      ".read": "auth != null && (data.child('meta/owner').val() === auth.uid || (data.child('accepted').val() === true && data.child('meta/guest').val() === auth.uid))",
+      ".write": "auth != null && !data.exists() && newData.child('meta/owner').val() === auth.uid && newData.child('meta/guest').isString() && newData.child('meta/guest').val() !== auth.uid && newData.child('accepted').val() === false && !newData.child('save').exists() && !newData.child('choices').exists() && !newData.child('commands').exists() && !newData.child('proposals').exists()",
+      ".validate": "newData.hasChildren(['meta','accepted'])",
+      "meta": {
+        ".read": "auth != null && (root.child('fdSharedRooms').child($room).child('meta/owner').val() === auth.uid || root.child('fdSharedRooms').child($room).child('meta/guest').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['owner','guest','name','createdAt'])",
+        "owner": {
+          ".validate": "newData.isString() && newData.val().length <= 128"
+        },
+        "guest": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 128"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "accepted": {
+        ".read": "auth != null && (root.child('fdSharedRooms').child($room).child('meta/owner').val() === auth.uid || root.child('fdSharedRooms').child($room).child('meta/guest').val() === auth.uid)",
+        ".write": "auth != null && auth.uid === root.child('fdSharedRooms').child($room).child('meta/guest').val() && data.val() === false && newData.val() === true",
+        ".validate": "newData.isBoolean()"
+      },
+      "choices": {
+        "$uid": {
+          ".write": "auth != null && (root.child('fdSharedRooms').child($room).child('meta/owner').val() === auth.uid || (root.child('fdSharedRooms').child($room).child('accepted').val() === true && root.child('fdSharedRooms').child($room).child('meta/guest').val() === auth.uid)) && auth.uid === $uid && root.child('fdSharedRooms').child($room).child('accepted').val() === true && !root.child('fdSharedRooms').child($room).child('save').exists() && newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() > 0 && newData.val() <= 2000"
+        }
+      },
+      "commands": {
+        "$uid": {
+          ".write": "auth != null && (root.child('fdSharedRooms').child($room).child('meta/owner').val() === auth.uid || (root.child('fdSharedRooms').child($room).child('accepted').val() === true && root.child('fdSharedRooms').child($room).child('meta/guest').val() === auth.uid)) && auth.uid === $uid && root.child('fdSharedRooms').child($room).child('accepted').val() === true && root.child('fdSharedRooms').child($room).child('save').exists() && newData.exists() && newData.child('revision').val() === root.child('fdSharedRooms').child($room).child('save').child('revision').val() && (!data.exists() || data.child('revision').val() < newData.child('revision').val())",
+          ".validate": "newData.hasChildren(['revision','club','ready','formation','mode','tactic','instructions','benchGK']) && newData.child('club').val() === root.child('fdSharedRooms').child($room).child('save').child('clubs').child($uid).val() && (newData.child('approve').val() !== true || ((root.child('fdSharedRooms').child($room).child('meta/owner').val() === $uid && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('revision').val() === root.child('fdSharedRooms').child($room).child('save').child('revision').val() && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('seller').val() === root.child('fdSharedRooms').child($room).child('save').child('clubs').child($uid).val() && (root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('kind').val() === null || root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('kind').val() === 'buy' || newData.child('approveKind').val() === root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('kind').val())) || (root.child('fdSharedRooms').child($room).child('meta/guest').val() === $uid && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('revision').val() === root.child('fdSharedRooms').child($room).child('save').child('revision').val() && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('seller').val() === root.child('fdSharedRooms').child($room).child('save').child('clubs').child($uid).val() && (root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('kind').val() === null || root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('kind').val() === 'buy' || newData.child('approveKind').val() === root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('kind').val()))))",
+          "revision": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0"
+          },
+          "club": {
+            ".validate": "newData.isNumber()"
+          },
+          "ready": {
+            ".validate": "newData.val() === true"
+          },
+          "formation": {
+            ".validate": "newData.val() === '4-3-3' || newData.val() === '4-4-2' || newData.val() === '4-2-3-1' || newData.val() === '3-5-2' || newData.val() === '4-1-4-1' || newData.val() === '4-3-3 DM' || newData.val() === '4-2-2-2' || newData.val() === '3-4-3' || newData.val() === '5-3-2' || newData.val() === '4-4-2 Elmas'"
+          },
+          "mode": {
+            ".validate": "newData.val() === 'best' || newData.val() === 'rotation' || newData.val() === 'young' || newData.val() === 'potential' || newData.val() === 'value' || newData.val() === 'form' || newData.val() === 'balanced' || newData.val() === 'fitness'"
+          },
+          "tactic": {
+            ".validate": "newData.val() === 'balanced' || newData.val() === 'attack' || newData.val() === 'defense'"
+          },
+          "benchGK": {
+            ".validate": "newData.isBoolean()"
+          },
+          "instructions": {
+            ".validate": "newData.hasChildren(['press','tempo','width'])",
+            "press": {
+              ".validate": "newData.val() === 'low' || newData.val() === 'normal' || newData.val() === 'high'"
+            },
+            "tempo": {
+              ".validate": "newData.val() === 'low' || newData.val() === 'normal' || newData.val() === 'high'"
+            },
+            "width": {
+              ".validate": "newData.val() === 'low' || newData.val() === 'normal' || newData.val() === 'high'"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "$other": {
+            ".validate": false
+          },
+          "approve": {
+            ".validate": "newData.isBoolean() && (newData.val() === false || ((root.child('fdSharedRooms').child($room).child('meta/owner').val() === $uid && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('revision').val() === root.child('fdSharedRooms').child($room).child('save').child('revision').val() && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('seller').val() === root.child('fdSharedRooms').child($room).child('save').child('clubs').child($uid).val()) || (root.child('fdSharedRooms').child($room).child('meta/guest').val() === $uid && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('revision').val() === root.child('fdSharedRooms').child($room).child('save').child('revision').val() && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('seller').val() === root.child('fdSharedRooms').child($room).child('save').child('clubs').child($uid).val())))"
+          },
+          "approveKind": {
+            ".validate": "newData.isString() && ((root.child('fdSharedRooms').child($room).child('meta/owner').val() === $uid && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('revision').val() === root.child('fdSharedRooms').child($room).child('save').child('revision').val() && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('seller').val() === root.child('fdSharedRooms').child($room).child('save').child('clubs').child($uid).val() && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('kind').val() === newData.val()) || (root.child('fdSharedRooms').child($room).child('meta/guest').val() === $uid && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('revision').val() === root.child('fdSharedRooms').child($room).child('save').child('revision').val() && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('seller').val() === root.child('fdSharedRooms').child($room).child('save').child('clubs').child($uid).val() && root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('kind').val() === newData.val()))"
+          },
+          "halftime": {
+            ".validate": "newData.val() === 'none' || newData.val() === 'adaptive' || newData.val() === 'attack' || newData.val() === 'defense' || newData.val() === 'balanced'"
+          },
+          "xi": {
+            "$slot": {
+              ".validate": "$slot.matches(/^(0|[1-9]|10)$/) && newData.isNumber() && newData.val() % 1 === 0 && newData.val() > 0 && newData.val() <= 1000000000"
+            }
+          }
+        }
+      },
+      "save": {
+        ".write": "auth != null && auth.uid === root.child('fdSharedRooms').child($room).child('meta/owner').val() && root.child('fdSharedRooms').child($room).child('accepted').val() === true && newData.exists() && ((!data.exists() && newData.child('revision').val() === 1 && newData.child('year').val() === 2026 && newData.child('week').val() === 1) || (data.exists() && newData.child('revision').val() === data.child('revision').val() + 1 && root.child('fdSharedRooms').child($room).child('commands').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('revision').val() === data.child('revision').val() && root.child('fdSharedRooms').child($room).child('commands').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('revision').val() === data.child('revision').val() && ((newData.child('year').val() === data.child('year').val() && newData.child('week').val() === data.child('week').val() + 1 && data.child('week').val() < 53) || (data.child('week').val() === 53 && newData.child('year').val() === data.child('year').val() + 1 && newData.child('week').val() === 1)))) && (!data.exists() || (!(data.child('contractRevision').exists() || (root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('revision').val() === data.child('revision').val() && (root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('kind').val() === 'loan' || root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('kind').val() === 'pre' || root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('kind').val() === 'renew')) || (root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('revision').val() === data.child('revision').val() && (root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('kind').val() === 'loan' || root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('kind').val() === 'pre' || root.child('fdSharedRooms').child($room).child('proposals').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('kind').val() === 'renew'))) || newData.child('contractRevision').val() === newData.child('revision').val())) && (!data.child('worldRevision').exists() || newData.child('worldRevision').val() === newData.child('revision').val()) && (!data.child('cupRevision').exists() || newData.child('cupRevision').val() === newData.child('revision').val()) && (!data.child('tacticsRevision').exists() || newData.child('tacticsRevision').val() === newData.child('revision').val()) && (!data.exists() || root.child('fdSharedRooms').child($room).child('commands').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('revision').val() !== data.child('revision').val() || (!root.child('fdSharedRooms').child($room).child('commands').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('xi').exists() && (!root.child('fdSharedRooms').child($room).child('commands').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('halftime').exists() || root.child('fdSharedRooms').child($room).child('commands').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).child('halftime').val() === 'none')) || newData.child('tacticsRevision').val() === newData.child('revision').val()) && (!data.exists() || root.child('fdSharedRooms').child($room).child('commands').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('revision').val() !== data.child('revision').val() || (!root.child('fdSharedRooms').child($room).child('commands').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('xi').exists() && (!root.child('fdSharedRooms').child($room).child('commands').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('halftime').exists() || root.child('fdSharedRooms').child($room).child('commands').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).child('halftime').val() === 'none')) || newData.child('tacticsRevision').val() === newData.child('revision').val())",
+        ".validate": "newData.hasChildren(['revision','year','week','state','clubs','updatedAt']) && newData.child('clubs').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).val() === root.child('fdSharedRooms').child($room).child('choices').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).val() && newData.child('clubs').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).val() === root.child('fdSharedRooms').child($room).child('choices').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).val() && newData.child('clubs').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).isNumber() && newData.child('clubs').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).isNumber() && newData.child('clubs').child(root.child('fdSharedRooms').child($room).child('meta/owner').val()).val() !== newData.child('clubs').child(root.child('fdSharedRooms').child($room).child('meta/guest').val()).val() && (!newData.child('contractRevision').exists() || newData.child('contractRevision').val() === newData.child('revision').val()) && (!newData.child('worldRevision').exists() || newData.child('worldRevision').val() === newData.child('revision').val()) && (!newData.child('cupRevision').exists() || newData.child('cupRevision').val() === newData.child('revision').val()) && (!newData.child('tacticsRevision').exists() || newData.child('tacticsRevision').val() === newData.child('revision').val())",
+        "revision": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1"
+        },
+        "year": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 2026"
+        },
+        "week": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 53"
+        },
+        "state": {
+          ".validate": "newData.isString() && newData.val().length <= 9437184"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "clubs": {
+          "$uid": {
+            ".validate": "newData.isNumber() && ($uid === root.child('fdSharedRooms').child($room).child('meta/owner').val() || $uid === root.child('fdSharedRooms').child($room).child('meta/guest').val()) && (!data.exists() || data.val() === newData.val())"
+          }
+        },
+        "$other": {
+          ".validate": false
+        },
+        "contractRevision": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1"
+        },
+        "worldRevision": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1"
+        },
+        "cupRevision": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1"
+        },
+        "tacticsRevision": {
+          ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1"
+        }
+      },
+      "$other": {
+        ".validate": false
+      },
+      "proposals": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && (root.child('fdSharedRooms').child($room).child('meta/owner').val() === auth.uid || root.child('fdSharedRooms').child($room).child('meta/guest').val() === auth.uid) && root.child('fdSharedRooms').child($room).child('accepted').val() === true && root.child('fdSharedRooms').child($room).child('save').exists() && newData.exists() && newData.child('revision').val() === root.child('fdSharedRooms').child($room).child('save').child('revision').val() && (!data.exists() || data.child('revision').val() < root.child('fdSharedRooms').child($room).child('save').child('revision').val()) && root.child('fdSharedRooms').child($room).child('commands').child($uid).child('revision').val() !== root.child('fdSharedRooms').child($room).child('save').child('revision').val() && ((newData.child('kind').val() === 'renew' && root.child('fdSharedRooms').child($room).child('save').child('week').val() <= 52) || (newData.child('kind').val() === 'pre' && root.child('fdSharedRooms').child($room).child('save').child('week').val() >= 27 && root.child('fdSharedRooms').child($room).child('save').child('week').val() <= 52) || ((newData.child('kind').val() === null || newData.child('kind').val() === 'buy' || newData.child('kind').val() === 'loan') && (root.child('fdSharedRooms').child($room).child('save').child('week').val() <= 8 || (root.child('fdSharedRooms').child($room).child('save').child('week').val() >= 24 && root.child('fdSharedRooms').child($room).child('save').child('week').val() <= 28) || (root.child('fdSharedRooms').child($room).child('save').child('week').val() >= 49 && root.child('fdSharedRooms').child($room).child('save').child('week').val() <= 52))))",
+          ".validate": "newData.hasChildren(['revision','club','player','seller','fee','wage','years']) && newData.child('club').val() === root.child('fdSharedRooms').child($room).child('save').child('clubs').child($uid).val() && ((newData.child('kind').val() === 'renew' && newData.child('club').val() === newData.child('seller').val()) || (!(newData.child('kind').val() === 'renew') && newData.child('club').val() !== newData.child('seller').val())) && (newData.child('seller').val() !== 0 || newData.child('fee').val() === 0) && ((!(newData.child('kind').val() === 'pre') && !(newData.child('kind').val() === 'renew')) || newData.child('fee').val() === 0) && (newData.child('kind').val() !== 'loan' || (newData.child('years').val() === 1 && newData.child('seller').val() > 0))",
+          "$other": {
+            ".validate": false
+          },
+          "revision": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000"
+          },
+          "club": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 2000"
+          },
+          "player": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 1000000000"
+          },
+          "seller": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 2000"
+          },
+          "fee": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 0 && newData.val() <= 1000000000"
+          },
+          "wage": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 800 && newData.val() <= 10000000"
+          },
+          "years": {
+            ".validate": "newData.isNumber() && newData.val() % 1 === 0 && newData.val() >= 1 && newData.val() <= 5"
+          },
+          "kind": {
+            ".validate": "newData.val() === 'buy' || newData.val() === 'loan' || newData.val() === 'pre' || newData.val() === 'renew'"
+          }
+        }
+      }
+    }
+  },
+  "fdRoomIndex": {
+    "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
+      "$room": {
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || root.child('fdSharedRooms').child($room).child('meta/owner').val() === auth.uid || (root.child('fdSharedRooms').child($room).child('accepted').val() === true && root.child('fdSharedRooms').child($room).child('meta/guest').val() === auth.uid))",
+        ".validate": "newData.val() === true"
+      }
+    }
+  }
+}
