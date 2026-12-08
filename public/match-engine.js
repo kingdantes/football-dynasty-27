@@ -126,7 +126,7 @@ function fdApplyMatch(m,a,b){
   for(let p of roster(c.id)){
    const wasSuspended=p.fdBan>0;
    if(wasSuspended)p.fdBan--;
-   let x=s.players[p.id];if(!S.fdShared&&typeof fdCompetitionContext!=='undefined'&&fdCompetitionContext==='league')fdLeagueExposureStep(p,c.id,x?.minutes||0);
+   let x=s.players[p.id];if(typeof fdDevMarkSenior==='function')fdDevMarkSenior(p,c,x?.minutes||0);if(!S.fdShared&&typeof fdCompetitionContext!=='undefined'&&fdCompetitionContext==='league')fdLeagueExposureStep(p,c.id,x?.minutes||0);
    const eligible=!wasSuspended&&!p.injury&&!x?.injury&&(p.fitness>=70||x?.minutes>=45);
    const concern=fdRoleMatch(p,x?.minutes||0,eligible);
    if(concern?.newConcern&&c.id===S.manager.club)log(p.name+' sözleşmesindeki oynama süresi beklentisinden memnun değil.');

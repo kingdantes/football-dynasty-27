@@ -115,3 +115,7 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - Lig dakikası ve maç fırsatı ayrı sayaç, transfer ve sezon sınırında reset; geçmiş kayıtlar için eski tahmin. Hızlı ilerlemede haftalar arası iptal ve progress, ayrı worker yok. Her hafta mevcut commit ile kayıt. Geniş dayanıklılık iş akışı 2 tam sezon + 48 hızlandırılmış geçiş; 50 tam sezon değildir. 10 odaklı assertion, motor ve browser regresyonu. Son testler doğrulanmadı.
 
 - v1.8.0 aday ek kontrol: bağımsız Foundation VM stub'ları, sıfır şutlu maç raporu, 160 şut sınırı bildirimi ve tüm kadro hareketlerinde (kiralık dönüşü dahil) lig örneklemi reseti.
+
+## v1.9.0 Academy & Contracts — consolidated candidate
+- Optional U23 seven-a-side 4–8 club same-country double round robin, actual player IDs, separate match minutes/standings/results/archive, senior exclusion with emergency fallback, no double senior/youth appearance in same week. Managed youth fatigue/development and match expense. Modelled NPC youth results do not alter NPC fitness/ability; not official full 11-a-side reserve league.
+- Loan purchase options and early return terms, fixed quote and current finance check at exercise, no refund, sell-on payout. Appearance/assist/clean-sheet bonus terms and accounting correction: bonuses deducted from club funds, not added. Old loans unchanged. No shared protocol change. 14 focused assertions plus UI and engine regression checks. Pending exact-head tests and hosting.

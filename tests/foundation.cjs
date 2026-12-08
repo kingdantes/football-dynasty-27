@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({console});const run=s=>vm.runInContext(s,ctx,{timeout:2000});
-run('let S=null;let playerProfile=()=>{},offerDialog=()=>{},move=()=>{},advance=()=>{},fdMatchReport=()=>{}');
+run('let S=null;let playerProfile=()=>{},offerDialog=()=>{},move=()=>{},advance=()=>{},fdMatchReport=()=>{},endSeason=()=>{}');
 run(fs.readFileSync('public/foundation.js','utf8'));
 const html=fs.readFileSync('public/index.html','utf8');run(html.slice(html.indexOf('function fdMarketNameKey('),html.indexOf('function fdMarketSortRows(')));
 assert.equal(run('fdFoundationSystems.length'),41);
@@ -55,3 +55,20 @@ assert(run('(()=>{let x={listed:[1,2],offers:[{player:2,buyer:3,until:8}],cursor
 assert(run('fdSportScoutConfig({mode:"on",age:23,fee:1e7,cap:5000,pos:"ST"}).cap===5000&&!fdSportScoutConfig({mode:"on",age:15,fee:0,cap:1,pos:""})&&!fdSportScoutConfig({mode:"on",age:23,fee:0,cap:-1,pos:""})'));
 assert(run('fdSportRenewalCandidates(fixture).length===1&&fdSportRenewalCandidates(fixture)[0].id===1'));
 console.log('Sporting director: secondary positions, development sampling, academy origin, expiring inbox, scouting limits and renewal priorities passed');
+
+// Development competition and contracts, no account or network.
+assert(run('(()=>{const rounds=fdDevSchedule([1,2,3,4,5,6,7,8]),pairs=rounds.flat().map(([a,b])=>a+":"+b);return rounds.length===14&&new Set(pairs).size===56&&rounds.every(r=>new Set(r.flat()).size===8)})()'));
+assert(run('fdDevSchedule([1,2,3]).length===0&&fdDevSchedule([1,1,2,3]).length===0'));
+assert(run('fdDevPool([{id:1,age:20,fitness:90,fdDevSeniorWeek:5},{id:2,age:24,fitness:90},{id:3,age:20,fitness:90},{id:4,age:20,fitness:50}],null,5).map(p=>p.id).join() === "3"'));
+assert(run('(()=>{const team=Array.from({length:9},(_,i)=>({id:i+1,pos:i===0?"GK":"ST",ability:70,fitness:100}));const q=fdDevSide(team);return q.selected.length===7&&q.selected[0].pos==="GK"&&Math.abs(q.power-70)<1e-8})()'));
+assert(run('fdDevScore({selected:[],power:0},{selected:Array(7).fill({}),power:60},1).g2===3'));
+assert(run('(()=>{const a={selected:Array(7).fill({}),power:70},b={selected:Array(7).fill({}),power:60};return JSON.stringify(fdDevScore(a,b,25))===JSON.stringify(fdDevScore(a,b,25))})()'));
+assert(run('(()=>{const r={1:{p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0},2:{p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}};fdDevTableUpdate(r,1,2,{g1:3,g2:1});return r[1].pts===3&&r[2].ga===3&&r[1].p===1})()'));
+assert(run('fdDevData({fdShared:true},true)===null&&fdDevData({fdDev:{version:2}},true)===null'));
+assert(run('(()=>{const team=Array.from({length:12},(_,i)=>({id:i+1,pos:i===0?"GK":"ST"}));return fdDevCanAssign(team,[12])&&!fdDevCanAssign(team,[1])})()'));
+assert(run('(()=>{const clubs=[1,2,3,4].map(id=>({id,country:"T"})),rs=id=>Array.from({length:20},(_,i)=>({id:id*100+i,age:i<9?20:30,pos:i===19?"GK":"ST"}));const q=fdDevBuild({year:2026,week:1},clubs[0],rs(1).slice(0,7).map(p=>p.id),clubs,rs);return q.teams.length===4&&q.schedule.length===6&&q.assigned.length===7&&!fdDevBuild({year:2026,week:50},clubs[0],q.assigned,clubs,rs)})()'));
+assert(run('fdV19BonusAmount({bonus:100,appearanceBonus:50,assistBonus:25,cleanBonus:100},{pos:"CB",minutes:90,goals:1,assists:2,against:0})===300'));
+assert(run('fdV19BonusAmount({appearanceBonus:50},{minutes:0})===0&&fdV19BonusAmount({cleanBonus:100},{pos:"ST",minutes:90,against:0})===0&&fdV19BonusAmount({cleanBonus:100},{pos:"GK",minutes:59,against:0})===0'));
+assert(run('(()=>{const p={club:1,wage:1000,value:1e6,potential:80,ability:70,contract:3},q=fdV19LoanQuote(p);return q.fee>1e6&&q.wage===1200&&q.years===3})()'));
+assert(run('(()=>{const p={club:1,wage:1000},c={id:1,cash:1e6,budget:1e6,revenue:1e6},l={buyer:1,parent:2,option:{fee:1e5,wage:2000,years:3}};return fdV19LoanCheck(p,c,l,0,50000)===""&&fdV19LoanCheck(p,{...c,budget:1},l,0,50000)!==""&&fdV19LoanCheck(p,c,l,0,699999)!==""})()'));
+console.log('Development league: fixtures, eligibility, deterministic score, forfeits, senior depth and loan/bonus rules passed');

@@ -58,9 +58,9 @@ function fdManual(c,honor,formation){
  return honor&&c.id===S.manager.club&&S.manualXI?.club===c.id&&S.manualXI.formation===formation?S.manualXI.slots:null;
 }
 choose=function(c,mode='best',formation='4-3-3',honor=false){
- const slots=formationMap[formation]||POS, pool=roster(c.id).filter(p=>fdReady(p)&&(typeof fdMegaEligible!=='function'||fdMegaEligible(c,p,honor))), manual=fdManual(c,honor,formation);
+ const slots=formationMap[formation]||POS, basePool=roster(c.id).filter(p=>fdReady(p)&&(typeof fdMegaEligible!=='function'||fdMegaEligible(c,p,honor))),pool=typeof fdDevSeniorPool==='function'?fdDevSeniorPool(c,basePool,honor):basePool, manual=fdManual(c,honor,formation);
  const selected=Array(slots.length).fill(null), used=new Set();
- if(manual)for(let i=0;i<slots.length;i++){const p=playerById(manual[i]);if(fdReady(p)&&(typeof fdMegaEligible!=='function'||fdMegaEligible(c,p,honor))&&p.club===c.id&&!used.has(p.id)&&fit(slots[i],p)>0){selected[i]=p.id;used.add(p.id)}}
+ if(manual)for(let i=0;i<slots.length;i++){const p=playerById(manual[i]);if(fdReady(p)&&pool.some(q=>q.id===p.id)&&p.club===c.id&&!used.has(p.id)&&fit(slots[i],p)>0){selected[i]=p.id;used.add(p.id)}}
  const vacant=slots.map((_,i)=>i).filter(i=>selected[i]===null), remaining=pool.filter(p=>!used.has(p.id));
  const w=vacant.map(i=>remaining.map(p=>(typeof fdRoleGrade==='function'?fdRoleGrade(c,p,slots[i],i,formation,mode):fdGrade(p,slots[i],mode))+(honor&&p.locked&&fit(slots[i],p)>=.74?500:0)).concat(Array(vacant.length).fill(-500)));
  const assignment=fdAssignment(w);
@@ -68,7 +68,7 @@ choose=function(c,mode='best',formation='4-3-3',honor=false){
  return selected;
 };
 chooseBench=function(c,line,mode='best'){
- const candidates=roster(c.id).filter(p=>fdReady(p)&&(typeof fdMegaEligible!=='function'||fdMegaEligible(c,p,true))&&!line.includes(p.id)&&(c.id!==S.manager.club||S.benchGK!==false||p.pos!=='GK'));
+ const available=roster(c.id).filter(p=>fdReady(p)&&(typeof fdMegaEligible!=='function'||fdMegaEligible(c,p,true))),pool=typeof fdDevSeniorPool==='function'?fdDevSeniorPool(c,available,true):available,candidates=pool.filter(p=>!line.includes(p.id)&&(c.id!==S.manager.club||S.benchGK!==false||p.pos!=='GK'));
  const sorted=candidates.sort((a,b)=>fdGrade(b,b.pos,mode)-fdGrade(a,a.pos,mode)||b.ability-a.ability||a.id-b.id);
  // The next best outfield players are not discarded to satisfy a rigid positional quota.
  let bench=sorted.slice(0,7);

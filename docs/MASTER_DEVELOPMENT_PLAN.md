@@ -840,3 +840,6 @@ Yakın mevki öğrenimi ve motor bağlantısı; genç ve altyapı mezun takibi, 
 
 ## v1.8.0 aday
 Maç şut olayları/xG/xA/maç puanı; skor tepkisi; bireysel seri penaltı ve rapor; lig dakikası temelli değerleme; haftalar arası iptal; 50 geçişlik dayanıklılık test altyapısı (2 tam sezon + 48 hızlandırılmış). Kısmi kapsam, test ve canlı doğrulama beklenir.
+
+## v1.9.0 candidate implementation
+U23 seven-a-side development competition, separate reserve squad and archive; loan purchase option and early return; appearance/assist/clean-sheet bonuses and accounting correction. Acceptance pending; not full reserve league or complete multiplayer parity.
