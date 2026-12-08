@@ -1,0 +1,85 @@
+'use strict';
+// V08: contract and recruitment mechanics. All terms and market prices are simulated.
+const fdRolesContract={star:'Yıldız oyuncu',starter:'İlk 11',rotation:'Rotasyon',prospect:'Gelecek vadeden',backup:'Yedek'};
+function fdContracts(){return S.fdDeals||(S.fdDeals={pre:[],loans:[],shortlist:[],reports:[],installments:[]})}
+function fdTerm(p){return p.fdTerm||{role:'rotation',bonus:0,release:0,agent:0}}
+function fdContractMonths(p){return Math.max(0,(p.contract||0)*12-Math.floor((S.week-1)*12/52))}
+function fdCanPre(p,c){return !!p&&p.club>0&&p.club!==c.id&&p.age>=18&&fdContractMonths(p)<=6&&p.contract===1&&club(p.club)?.country!==c.country&&!fdContracts().pre.some(x=>x.player===p.id)&&!fdContracts().loans.some(x=>x.player===p.id)}
+function fdReserve(c){return fdContracts().pre.filter(x=>x.buyer===c.id).reduce((s,x)=>s+x.wage*12,0)}
+function fdDealCheck(c,fee,wage,extras=0){return [fee,wage,extras].every(Number.isFinite)&&fee>=0&&wage>=800&&extras>=0&&!c.ban&&fee+extras<=c.budget&&fee+extras<=c.cash&&(salaryTotal(c)+fdReserve(c)+wage*12)<=c.revenue*.70}
+const fdOldAffordable=affordable;
+affordable=function(c,fee,wage){return fdOldAffordable(c,fee,wage)&&salaryTotal(c)+fdReserve(c)+wage*12<=c.revenue*.70};
+function fdScoutLevel(c){return c.fdStaff?.find(x=>x.role==='scout')?.rating||Math.min(75,(c.facilities?.scouting||10)*5)}
+function fdShortlist(id){const p=playerById(id);if(!p)return;let d=fdContracts();if(d.shortlist.includes(id))d.shortlist=d.shortlist.filter(x=>x!==id);else d.shortlist.push(id);closeModal();commit('Transfer takip listesi güncellendi.')}
+function fdScoutRequest(id){const c=me(),p=playerById(id);if(!c||!p||p.club===c.id)return;let d=fdContracts();if(d.reports.some(x=>x.club===c.id&&x.player===id)){closeModal();go('deals');return}let cost=Math.max(1000,Math.round(c.revenue*.00008/100)*100);if(c.cash<cost){message='Gözlem bütçesi yetersiz.';closeModal();render();return}record(c,'Gözlem masrafları',-cost);d.reports.push({club:c.id,player:id,ready:S.year*52+S.week+Math.max(1,Math.ceil((100-fdScoutLevel(c))/25)),cost});closeModal();commit('Gözlem görevi verildi.')}
+function fdScoutText(r,p,c){let uncertainty=Math.max(2,Math.round((100-fdScoutLevel(c))/8));return r.ready>S.year*52+S.week?'Rapor hazırlanıyor':p?'Yetenek '+Math.max(0,p.ability-uncertainty)+'–'+Math.min(100,p.ability+uncertainty)+' · potansiyel '+Math.max(0,p.potential-uncertainty)+'–'+Math.min(100,p.potential+uncertainty)+' · '+fdInjuryRisk(p,club(p.club))+' risk':'Oyuncu artık aktif değil'}
+const fdV07Offer=offerDialog;
+offerDialog=function(id){
+ const p=playerById(id),c=me();if(!c||!p||p.club===c.id)return;
+ const pre=fdCanPre(p,c),loan=!!p.club&&p.contract>1&&!fdContracts().loans.some(x=>x.player===p.id);
+ showModal('<h2>'+esc(p.name)+' · transfer görüşmesi</h2><p>'+esc(club(p.club)?.name||'Serbest')+' · '+p.pos+' · '+p.age+' yaş · '+fdStars(p.ability)+'</p><p>Değer '+money(p.value)+' · Maaş '+money(p.wage)+'/ay · Sözleşme yaklaşık '+fdContractMonths(p)+' ay</p><label>İşlem türü</label><select id="fdDealType" onchange="fdDealTypeChanged('+id+')"><option value="permanent">Kalıcı transfer</option>'+(pre?'<option value="pre">Sezon sonu bedelsiz ön sözleşme</option>':'')+(loan?'<option value="loan">Sezon sonuna kadar kiralık</option>':'')+'</select><label>Peşin bonservis / kiralama bedeli (€)</label><input id="fee" type="number" min="0" value="'+asking(p)+'"><label>Taksitli bonservis (€; sonraki 12 ay)</label><input id="fdDeferred" type="number" min="0" value="0"><label>Aylık maaş (€; kiralıkta ödenecek pay)</label><input id="wage" type="number" min="800" value="'+Math.max(800,Math.round(p.wage*1.2/100)*100)+'"><label>Sözleşme süresi</label><select id="years">'+[1,2,3,4,5].map(x=>'<option '+(x===3?'selected':'')+'>'+x+'</option>').join('')+'</select><label>Kadro rolü</label><select id="fdRole">'+Object.entries(fdRolesContract).map(([k,v])=>'<option value="'+k+'" '+(k==='rotation'?'selected':'')+'>'+v+'</option>').join('')+'</select><label>İmza / menajer ücreti (€)</label><input id="fdAgent" type="number" min="0" value="0"><label>Gol başına prim (€)</label><input id="fdBonus" type="number" min="0" value="0"><label>Serbest kalma bedeli (€; 0 = yok)</label><input id="fdRelease" type="number" min="0" value="0"><div class="toolbar"><button onclick="fdPreviewDeal('+id+')">Pazarlık / değerlendirme</button><button class="primary" onclick="fdSubmitDeal('+id+')">Teklif gönder</button><button onclick="fdShortlist('+id+')">'+(fdContracts().shortlist.includes(id)?'Takipten çıkar':'Takibe al')+'</button><button onclick="fdScoutRequest('+id+')">Gözlemci görevlendir</button><button onclick="closeModal()">Kapat</button></div><p id="offerResult" class="warn"></p><p class="muted">Ön sözleşme, uluslararası transferlerde son altı ay için basitleştirilmiş oyun kuralıdır. Yerel kurallar ve gerçek sözleşme tarihleri henüz doğrulanmış değildir.</p>');
+};
+function fdDealTypeChanged(id){let p=playerById(id),type=$('fdDealType').value;if(!p)return;$('fee').value=type==='pre'?0:type==='loan'?Math.round(p.value*.05/1000)*1000:asking(p);$('fdDeferred').value=0;$('wage').value=type==='loan'?Math.max(800,Math.round(p.wage*.6/100)*100):Math.max(800,Math.round(p.wage*1.2/100)*100)}
+function fdReadDeal(){return {type:$('fdDealType').value,fee:Number($('fee').value),deferred:Number($('fdDeferred').value),wage:Number($('wage').value),years:Number($('years').value),role:$('fdRole').value,agent:Number($('fdAgent').value),bonus:Number($('fdBonus').value),release:Number($('fdRelease').value)}}
+function fdEvaluate(p,c,t){
+ if(!p||!c||p.club===c.id||!['permanent','pre','loan'].includes(t.type)||!Object.hasOwn(fdRolesContract,t.role)||!Number.isInteger(t.years)||t.years<1||t.years>5||![t.fee,t.deferred,t.agent,t.bonus,t.release,t.wage].every(x=>Number.isFinite(x)&&x>=0&&x<=1e10)||t.wage<800)return 'Geçersiz teklif.';
+ const d=fdContracts(),seller=club(p.club);
+ if(d.loans.some(x=>x.player===p.id)||d.pre.some(x=>x.player===p.id))return 'Oyuncunun devam eden kiralık veya ön sözleşme kaydı var.';
+ if(t.type==='pre'){
+  if(!fdCanPre(p,c)||t.fee||t.deferred)return 'Ön sözleşme koşulları sağlanmıyor; bonservis sıfır olmalı.';
+ }else{
+  if(!isWindow())return 'Transfer dönemi kapalı.';
+  if(seller&&roster(seller.id).length<=15)return 'Satıcı kulüp kadro yetersizliği nedeniyle teklifi reddediyor.';
+  if(t.type==='loan'&&(!seller||p.contract<=1||t.deferred||t.agent||t.bonus||t.release||t.wage>p.wage))return 'Kiralama için 1 yıldan uzun sözleşme ve en fazla mevcut maaş kadar pay gerekir; taksit ve ek maddeler yok.';
+  if(t.type==='permanent'&&!seller&&(t.fee||t.deferred))return 'Serbest oyuncuya bonservis ödenmez.';
+ }
+ const debt=d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0);
+ if(!fdDealCheck(c,t.fee,t.wage,t.agent)||t.fee+t.deferred+t.agent>c.budget||debt+t.deferred>c.revenue*.25||t.bonus>t.wage*2)return 'Mali sınırlar: nakit, bütçe, maaş yükü, taksit borcu veya prim fazla.';
+ let demand=t.type==='loan'?p.value*.04:asking(p);if(t.type!=='pre'&&seller&&t.fee+t.deferred*.92<demand*.95&&!(t.type==='permanent'&&fdTerm(p).release>0&&t.fee>=fdTerm(p).release))return 'Kulüp karşı teklif istiyor: yaklaşık '+money(demand)+' toplam bedel.';
+ let roleBoost={star:8,starter:4,rotation:0,prospect:-2,backup:-6}[t.role];
+ let interest=willingness(p,c,t.type==='loan'?p.wage:t.wage)+roleBoost+Math.min(6,t.agent/Math.max(1,p.wage*12)*5);
+ if(interest<52||t.type!=='loan'&&t.wage<p.wage*.9||t.type==='loan'&&t.wage<p.wage*.35)return 'Oyuncu veya temsilcisi sportif rolü ve maaş teklifini yetersiz buldu.';
+ return '';
+}
+function fdPreviewDeal(id){let p=playerById(id),c=me(),t=fdReadDeal(),reason=fdEvaluate(p,c,t);$('offerResult').textContent=reason||'Koşullar anlaşmaya uygun. Tahmini maliyet '+money(t.fee+t.deferred+t.agent+t.wage*12*t.years)+'.';}
+function fdApplyDeal(p,c,t){
+ const d=fdContracts(),seller=club(p.club);
+ if(t.type==='pre'){record(c,'İmza / menajer ücreti',-t.agent);c.budget-=t.agent;d.pre.push({player:p.id,buyer:c.id,seller:p.club,year:S.year,terms:{...t,agent:0}});return 'Sezon sonu ön sözleşmesi imzalandı.'}
+ if(t.type==='loan'){
+  d.loans.push({player:p.id,buyer:c.id,parent:p.club,wage:p.wage,contract:p.contract,year:S.year});
+  move(p,c,t.fee,t.wage,p.contract);return 'Kiralık transfer tamamlandı.';
+ }
+ move(p,c,t.fee,t.wage,t.years);
+ if(t.agent){record(c,'İmza / menajer ücreti',-t.agent);c.budget-=t.agent}
+ if(t.deferred&&seller){c.budget-=t.deferred;d.installments.push({buyer:c.id,seller:seller.id,remaining:t.deferred,weeks:52,weekly:t.deferred/52})}
+ p.fdTerm={role:t.role,bonus:t.bonus,release:t.release,agent:t.agent};
+ return 'Kalıcı transfer tamamlandı.';
+}
+function fdSubmitDeal(id){const p=playerById(id),c=me(),t=fdReadDeal(),reason=fdEvaluate(p,c,t);if(reason){$('offerResult').textContent=reason;return}let result=fdApplyDeal(p,c,t);closeModal();autoLineup();commit(result)}
+const fdDealOldMove=move;
+move=function(p,b,fee,wage,years){delete p.fdTerm;fdDealOldMove(p,b,fee,wage,years)};
+const fdDealAI=aiTransfers;
+aiTransfers=function(){
+ // Prevent AI from selling/reloaning protected players, without removing them from their squads.
+ fdDealAI();
+};
+const fdDealFin=clubFinances;
+clubFinances=function(){fdDealFin();let d=fdContracts();for(let x of d.installments){let buyer=club(x.buyer),seller=club(x.seller);if(!buyer||!seller)continue;let n=Math.min(x.remaining,x.weekly);if(x.weeks<=1)n=x.remaining;record(buyer,'Bonservis taksitleri',-n);record(seller,'Bonservis taksit gelirleri',n);seller.budget+=n*.7;x.remaining-=n;x.weeks--;if(buyer.cash<0){let need=-buyer.cash;buyer.debt+=need;record(buyer,'Acil borçlanma',need)}}d.installments=d.installments.filter(x=>x.weeks>0&&x.remaining>.01)};
+const fdDealSeason=endSeason;
+endSeason=function(){
+ let d=fdContracts(),pre=d.pre.slice();for(let x of d.loans){let p=playerById(x.player),parent=club(x.parent);if(p&&parent&&p.club===x.buyer){p.club=parent.id;p.wage=x.wage;p.contract=x.contract;p.locked=false;invalidateRoster();if(x.buyer===S.manager.club)log(p.name+' kiralık sözleşmesini tamamladı.')}}d.loans=[];
+ // Reserve pre-signed footballers from automatic extension before expiry.
+ let old=[];for(let x of pre){let p=playerById(x.player);if(p&&p.club===x.seller&&p.contract===1){old.push([p,p.morale]);p.morale=0}}
+ fdDealSeason();
+ for(let [p,m] of old){if(playerById(p.id))p.morale=m}
+ for(let x of pre){let p=playerById(x.player),c=club(x.buyer);if(p&&c&&!p.club){move(p,c,0,x.terms.wage,x.terms.years);p.fdTerm={role:x.terms.role,bonus:x.terms.bonus,release:x.terms.release,agent:0};if(c.id===S.manager.club)log(p.name+' ön sözleşmeyle katıldı.')}else if(c?.id===S.manager.club)log('Ön sözleşme tamamlanamadı: oyuncu artık uygun değil.')}
+ d.pre=[];d.shortlist=d.shortlist.filter(id=>playerById(id));d.reports=d.reports.filter(r=>playerById(r.player)).slice(-120);autoLineup();
+};
+function fdRenewDialog(id){const p=playerById(id),c=me();if(!p||!c||p.club!==c.id)return;showModal('<h2>'+esc(p.name)+' · sözleşme yenileme</h2><p>Mevcut '+money(p.wage)+'/ay · '+fdContractMonths(p)+' ay</p><label>Yeni maaş (€)</label><input id="fdRenewWage" type="number" min="800" value="'+Math.round(p.wage*1.15/100)*100+'"><label>Süre (yıl)</label><select id="fdRenewYears">'+[1,2,3,4,5].map(x=>'<option '+(x===3?'selected':'')+'>'+x+'</option>').join('')+'</select><button class="primary" onclick="fdRenew('+id+')">Teklif et</button><p id="fdRenewOut"></p><button onclick="closeModal()">Kapat</button>')}
+function fdRenew(id){let p=playerById(id),c=me(),w=Number($('fdRenewWage').value),y=Number($('fdRenewYears').value);if(!p||p.club!==c?.id)return;if(!Number.isFinite(w)||w<Math.max(800,p.wage*(p.morale<55?1.3:1))||!Number.isInteger(y)||y<1||y>5||c.ban||salaryTotal(c)+(w-p.wage)*12+fdReserve(c)>c.revenue*.70||fdContracts().loans.some(x=>x.player===id)||fdContracts().pre.some(x=>x.player===id)){$('fdRenewOut').textContent='Oyuncu veya yönetim şartları kabul etmedi.';return}p.wage=w;p.contract=y;p.morale=clamp(p.morale+5,0,100);closeModal();commit('Sözleşme yenilendi.')}
+function fdDealsPage(){const c=me();if(!c)return '<h2>Transfer masası</h2><p>Bir kulübe katıl.</p>';let d=fdContracts();const row=id=>{let p=playerById(id);return p?'<button onclick="playerProfile('+id+')">'+esc(p.name)+'</button> · '+p.pos+' · '+money(p.value):'Oyuncu artık aktif değil'};return '<h2>Transfer masası</h2><div class="cards">'+metric('Bütçe',money(c.budget))+metric('Ön sözleşme maaş yükü / yıl',money(fdReserve(c)))+metric('Kalan taksitler',money(d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0)))+'</div><div class="card"><h3>Takip listesi</h3>'+(d.shortlist.map(id=>'<div class="feed">'+row(id)+' <button onclick="offerDialog('+id+')">Görüş</button> <button onclick="fdShortlist('+id+')">Çıkar</button></div>').join('')||'Takip edilen oyuncu yok.')+'</div><div class="card"><h3>Gözlem raporları</h3>'+(d.reports.filter(r=>r.club===c.id).map(r=>'<div class="feed">'+row(r.player)+'<p>'+esc(fdScoutText(r,playerById(r.player),c))+'</p></div>').join('')||'Henüz rapor yok.')+'</div><div class="card"><h3>Ön sözleşmeler ve kiralıklar</h3>'+d.pre.filter(x=>x.buyer===c.id||x.seller===c.id).map(x=>'<p>'+row(x.player)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu)</p>').join('')+d.loans.filter(x=>x.parent===c.id||x.buyer===c.id).map(x=>'<p>'+row(x.player)+' · '+esc(club(x.parent)?.name)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu dönüş)</p>').join('')+'</div><h3>Sözleşmesi sona yaklaşanlar</h3>'+table(['Oyuncu','Kalan ay','Maaş','İşlem'],roster(c.id).filter(p=>p.contract<=2).sort((a,b)=>a.contract-b.contract).map(p=>({cells:[row(p.id),fdContractMonths(p),money(p.wage),'<button onclick="fdRenewDialog('+p.id+')">Yenile</button>']})))};
+const fdDealProfile=playerProfile;
+playerProfile=function(id){fdDealProfile(id);let p=playerById(id);if(!p)return;let t=fdTerm(p);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Sözleşme ayrıntıları</h3><p>Yaklaşık '+fdContractMonths(p)+' ay · '+esc(fdRolesContract[t.role]||'Rotasyon')+' · Gol primi '+money(t.bonus||0)+' · Serbest kalma '+(t.release?money(t.release):'Yok')+'</p>'+(p.club===S.manager.club?'<button onclick="fdRenewDialog('+id+')">Sözleşme yenile</button>':'<button onclick="offerDialog('+id+')">Transfer görüşmesi</button> <button onclick="fdScoutRequest('+id+')">Gözlem raporu</button>')+'</div>')};
+const fdDealPlay=play;
+play=function(a,b){let before=new Map(roster(a.id).concat(roster(b.id)).filter(p=>fdTerm(p).bonus>0).map(p=>[p.id,p.goals]));fdDealPlay(a,b);for(let [id,g] of before){let p=playerById(id),c=p&&club(p.club);if(c&&p.goals>g)record(c,'Performans primleri',fdTerm(p).bonus*(g-p.goals))}for(let c of [a,b])for(let p of roster(c.id)){let role=fdTerm(p).role;if((role==='star'||role==='starter')&&p.fitness>=70&&!p.injury&&!chooseRolePlayed(p))p.morale=clamp(p.morale-1,0,100)}};
+function chooseRolePlayed(p){return p.apps>0&&p.starts/p.apps>=.55}
