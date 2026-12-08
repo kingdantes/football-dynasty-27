@@ -29,6 +29,7 @@ function fdSharedLeagueResolve(room,uid,revision,commands,seed,proposals={}){
   }
   for(const p of S.players){p.fitness=clamp(p.fitness+rnd(8,15),0,100);p.injury=Math.max(0,p.injury-1);updateValue(p)}
   fdSharedResolveTransfers(ids,revision,commands,proposals);
+  fdSharedAITurn(ids);
   for(const [id,plan] of plans)plan.lineup=plan.lineup.map(pid=>playerById(pid)?.club===id?pid:null);
   fdMatchSide=function(c,home){const plan=plans.get(c.id);if(!plan)return oldSide(c,home);let snapshot={manager:S.manager,formation:S.formation,mode:S.mode,tactic:S.tactic,fdInstructions:S.fdInstructions,manualXI:S.manualXI,benchGK:S.benchGK};try{
    S.manager={...snapshot.manager,club:c.id};S.formation=plan.formation;S.mode=plan.mode;S.tactic=plan.tactic;S.fdInstructions=plan.instructions;S.manualXI={club:c.id,formation:plan.formation,slots:plan.lineup};S.benchGK=plan.benchGK;
@@ -60,6 +61,7 @@ function fdOnlineWorld(a,b){
 function fdSharedFinances(){
  // Base club ledger only; do not invoke the solo-only cup/national/board wrappers.
  previousFinances();
+ for(const x of fdContracts().loans){const p=playerById(x.player),parent=club(x.parent);if(p&&parent&&p.club===x.buyer)record(parent,'Kiralık oyuncu maaş payı',-Math.max(0,x.wage-p.wage)*12/52)}
  for(const c of S.clubs){
   if(c.cash<0){let borrowed=-c.cash;c.debt+=borrowed;record(c,'Acil borçlanma',borrowed)}
   c.budget=Math.max(0,Math.min(c.budget,c.cash*.85));
@@ -74,7 +76,15 @@ function fdSharedSeasonEnd(ids){
  fdAwardSeason();
  // The base season engine handles age, retirement, contracts, prizes and newgens.
  // It cannot promote/relegate because this world has only one league.
+ const deals=fdContracts(),pre=deals.pre.slice(),protectedPlayers=[];
+ for(const x of deals.loans){let p=playerById(x.player),parent=club(x.parent);if(p&&parent&&p.club===x.buyer){fdRosterMove(p,parent.id);p.wage=x.wage;p.contract=x.contract;if(x.term)p.fdTerm=x.term;else delete p.fdTerm;p.locked=false;log(p.name+' kiralıktan döndü.')}}deals.loans=[];
+ for(const x of pre){let p=playerById(x.player);if(p&&p.club===x.seller&&p.contract===1){protectedPlayers.push([p.id,p.morale]);p.morale=0}}
  fdPreviousEnd();
+ deals.pre=[];
+ for(const [id,morale] of protectedPlayers){let p=playerById(id);if(p)p.morale=morale}
+ for(const x of pre){let p=playerById(x.player),c=club(x.buyer),ok=!!(p&&c&&!p.club&&roster(c.id).length<35&&fdSharedAffordable(c,0,x.terms.wage));if(ok)move(p,c,0,x.terms.wage,x.terms.years);
+ S.fdSharedTransferResults=[{year:S.year,week:1,kind:'pre',club:x.buyer,seller:x.seller,player:x.player,name:p?.name||'Emekli oyuncu',fee:0,wage:x.terms.wage,years:x.terms.years,ok,reason:ok?'Ön sözleşme ile katıldı':'Ön sözleşme gerçekleşmedi (emeklilik, kadro veya mali limit)'},...(S.fdSharedTransferResults||[])].slice(0,100)
+ }
  for(let p of S.players){let old=prior.get(p.id);if(old){p.fdCareerAssists=(p.fdCareerAssists||0)+old.assists;p.fdCareerMinutes=(p.fdCareerMinutes||0)+old.minutes;p.fdCareerYellow=(p.fdCareerYellow||0)+old.yellow;p.fdCareerRed=(p.fdCareerRed||0)+old.red}
  for(const k of ['fdAssists','fdMinutes','fdYellow','fdRed','fdCompleted','fdPasses','fdShots','fdOnTarget','fdTackles','fdSaves'])p[k]=0}
  S.fdSharedSeasons=[summary,...(S.fdSharedSeasons||[])].slice(0,40);
