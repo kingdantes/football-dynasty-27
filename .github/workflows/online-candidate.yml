@@ -1,12 +1,12 @@
 name: Online league candidate
 on:
   push:
-    branches: [stadium-ui-v138]
+    branches: [stadium-ui-v138, 'candidate-*']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: stadium-ui-v138
+  group: online-candidate-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   security:
@@ -43,6 +43,7 @@ jobs:
           node --check public/online-transfers.js
           node --check public/online-ui.js
           node --check public/online-cloud.js
+          node tests/match-intelligence.cjs
           node tests/shared-room.cjs
           node tests/online-league.cjs
           npm install --no-save --no-package-lock playwright-core@1.55.0

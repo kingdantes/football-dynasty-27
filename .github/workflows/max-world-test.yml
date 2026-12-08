@@ -1,7 +1,7 @@
 name: World and tactics candidate
 on:
   push:
-    branches: [save-integrity-v124]
+    branches: [save-integrity-v124, 'candidate-*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,6 +36,7 @@ jobs:
           node --check public/world-depth.js
           node --check public/football-depth.js
           node --check public/career-hub.js
+          node tests/match-intelligence.cjs
           node tests/shared-room.cjs
           node tests/world-smoke.cjs
       - name: Chromium UI smoke test

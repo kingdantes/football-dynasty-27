@@ -22,8 +22,35 @@ function fdEvent(m,s,kind,p,detail=''){if(m.events.length<170)m.events.push({min
 function fdWeighted(arr,weight){if(!arr.length)return null;let total=arr.reduce((n,p)=>n+Math.max(.01,weight(p)),0),x=Math.random()*total;for(let p of arr){x-=Math.max(.01,weight(p));if(x<=0)return p}return arr[arr.length-1]}
 function fdCanSub(s,slot,id){let p=s.players[id],out=s.players[s.line[slot]];return s.subs<(s.subLimit||5)&&((s.clock||0)===0||s.clock===45||s.lastSubMinute===s.clock||(s.subWindows||0)<3)&&Number.isInteger(slot)&&slot>=0&&slot<s.slots.length&&s.bench.includes(id)&&p&&!p.used&&!p.injury&&!p.red&&out&&!out.red&&fit(s.slots[slot],p)>0}
 function fdSub(m,s,slot,id){if(!fdCanSub(s,slot,id))return false;let out=s.players[s.line[slot]],p=s.players[id];s.line[slot]=id;p.used=true;s.subs++;if(m.minute!==0&&m.minute!==45&&s.lastSubMinute!==m.minute){s.subWindows=(s.subWindows||0)+1;s.lastSubMinute=m.minute}fdEvent(m,s,'sub',p,out.name+' çıktı');return true}
-function fdAutoSub(m,s){if(s.subs>=(s.subLimit||5))return;let options=s.line.map((id,i)=>({p:s.players[id],i})).filter(x=>x.p&&!x.p.red).sort((a,b)=>Number(!!b.p.injury)-Number(!!a.p.injury)||a.p.fitness-b.p.fitness);
- for(let x of options){let best=s.bench.filter(id=>fdCanSub(s,x.i,id)).map(id=>s.players[id]).sort((a,b)=>b.ability*fit(s.slots[x.i],b)-a.ability*fit(s.slots[x.i],a))[0];if(best&&(x.p.injury||x.p.fitness<80||m.minute>=70)&&fit(s.slots[x.i],best)>=.5){fdSub(m,s,x.i,best.id);return}}
+// Choose an actual improvement, not simply the least fit player at minute 75.
+function fdSubQuality(p,pos,active=false){
+ const condition=Math.max(0,Math.min(100,p.fitness??100)),ability=p.ability??0;
+ const base=ability*(.48+.52*fit(pos,p))*(.48+.0052*condition)+2*((p.form??6.8)-6.8);
+ const impact=active?Math.min(12,(p.goals||0)*6+(p.assists||0)*3+(p.saves||0)*.8):0;
+ return base+impact-(active&&p.yellow?5:0);
+}
+function fdAutoSub(m,s){
+ if(s.subs>=(s.subLimit||5))return false;
+ let best=null;
+ for(let i=0;i<s.line.length;i++){
+  const out=s.players[s.line[i]],pos=s.slots[i];
+  if(!out||out.red)continue;
+  const condition=out.fitness??100,injured=!!out.injury;
+  if(pos==='GK'&&!injured&&condition>=35)continue;
+  for(const id of s.bench){
+   if(!fdCanSub(s,i,id))continue;
+   const incoming=s.players[id],compat=fit(pos,incoming);
+   // Emergency: any legal outfield replacement is better than playing injured or without a man.
+   if(!injured&&compat<.5)continue;
+   const gain=fdSubQuality(incoming,pos)-fdSubQuality(out,pos,true);
+   const risk=Math.max(0,78-condition)*.36+(out.yellow?3:0);
+   const priority=injured?1000+fdSubQuality(incoming,pos):gain+risk;
+   const threshold=m.minute>=70?5:8;
+   if(!injured&&(m.minute<45||gain<-12||priority<threshold))continue;
+   if(!best||priority>best.priority||(priority===best.priority&&id<best.id))best={i,id,priority};
+  }
+ }
+ return best?fdSub(m,s,best.i,best.id):false;
 }
 function fdMinute(m){
  if(m.finished)return;m.minute++;for(let s of m.sides)s.clock=m.minute;let [a,b]=m.sides,ap=fdPower(a),bp=fdPower(b);
@@ -54,8 +81,9 @@ function fdApplyMatch(m,a,b){
  for(let s of m.sides){let c=club(s.id),other=m.sides.find(x=>x.id!==s.id),g=s.goals,h=other.goals,stats=c.stats;stats.p++;stats.gf+=g;stats.ga+=h;stats.w+=Number(g>h);stats.d+=Number(g===h);stats.l+=Number(g<h);stats.pts+=g>h?3:g===h?1:0;
   c.power=fdPower(s);
   for(let p of roster(c.id)){
-   if(p.fdBan>0)p.fdBan--;
-   let x=s.players[p.id];if(!x||!x.minutes){if(p.ability>=c.quality&&!p.injury)p.morale=clamp(p.morale-1,20,100);continue}
+   const wasSuspended=p.fdBan>0;
+   if(wasSuspended)p.fdBan--;
+   let x=s.players[p.id];if(!x||!x.minutes){if(p.ability>=c.quality&&!p.injury&&!wasSuspended)p.morale=clamp(p.morale-1,20,100);continue}
    for(let [a,b] of [['fdPasses','passes'],['fdCompleted','completed'],['fdShots','shots'],['fdOnTarget','onTarget'],['fdTackles','tackles'],['fdSaves','saves']])if(x[b])p[a]=(p[a]||0)+x[b];p.apps++;if(x.started)p.starts++;p.goals+=x.goals;p.fdAssists=(p.fdAssists||0)+x.assists;p.fdMinutes=(p.fdMinutes||0)+x.minutes;
    p.fitness=Math.min(p.fitness,Math.round(x.fitness));p.morale=clamp(p.morale+(g>h?2:g<h?-3:0),20,100);
    p.form=clamp(p.form*.45+(6.3+(g-h)*.18+x.goals*.65+x.assists*.35-x.red*.9+rnd(-6,7)/10)*.55,4,10);

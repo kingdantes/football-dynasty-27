@@ -1,0 +1,18 @@
+# Football Dynasty 27 — proje hafızası
+Güncelleme: 9 Aralık 2026 (Türkiye). Canlı temel: v1.3.8 Stadium Edition.
+- main temel commit: b806a02c84798e0ce3f808d647b7c17bed17c769; Firebase Hosting run 48162963585 başarılı (yayın doğrulama adımı dahil iş akışı).
+- Bu dal: candidate-v139-match-intelligence. Aday geliştirmeler: maç içi otomatik değişiklikte kalite, kondisyon, form, kart ve maç katkısı; sakatlık acili; cezalı oyuncuya seçim dışı moral cezası verilmemesi; sonlu kadro optimizasyon matrisi; kayıt kodlayıcı biçim kontrolü; bağımsız regresyon ve aday CI.
+- Aday testler tamamlanmadan main'e birleştirmeyin; sürüm etiketi ancak yayın doğrulandığında değişmeli.
+## Kullanıcının öncelikleri
+Türkçe, mobil/tablet öncelikli modern arayüz; en iyi 11, rotasyon, genç kadro, isteğe bağlı yedek kaleci; değerli oyuncuları yok saymayan akıllı seçim; ayrıntılı fakat düşük mikro yönetim; uzun kariyer; gerçek kaynaklı veri ile simülasyonu açıkça ayırma; ücretsiz altyapıyı koruma.
+## Mimari ve durum
+public/index.html temel UI, solo durum ve Firebase entegrasyonu; tactics.js / football-depth.js kadro ve roller; match-engine.js canlı maç; contracts.js / online-transfers.js transfer; world-engine.js / world-depth.js dünya; competitions.js ve national.js turnuvalar; club-life.js / staff-social.js yönetim; save-codec.js kayıt; career-hub.js / online-cloud.js / online-ui.js / shared-league.js ortak kariyer. Veri scripts/build_world.py ile sabitlenmiş kaynaktan CI'da üretilir.
+## Kalıcı yayın kapıları
+1. Aday dalda dünya/çok sezon, kayıt codec, maç, tarayıcı ve ortak kariyer regresyonları; Firebase emülatör kuralları.
+2. Mevcut kariyer alanlarını koru; yeni alanlara geriye uyumlu varsayılanlar; otomatik veri silme yok.
+3. Main'e yalnızca yeşil testle birleştir; canlı Hosting doğrulamasını kontrol et. Veri tabanı güvenlik kurallarını ayrı test et; sırları depoya ekleme, ücretli plana geçme.
+## Öncelikli denetim / geliştirme kuyruğu (henüz tamamlanmadı)
+P0: gerçek cihaz performansı, çevrimdışı ve çok cihaz kayıt çakışması, kurtarma ve geri dönüş; ortak kariyer güvenlik/otorite sınırları.
+P1: kadro seçiminin değerli futbolcu, yoğun takvim ve genç gelişimi senaryoları; maç dengesi ve oyuncu değişikliği performansı; turnuvaya özel disiplin; AI transfer ve finans dengesi; çok sezonlu ekonomi ve altyapı.
+P2: erişilebilirlik, dokunmatik kullanım, filtreler, arama, kulüp/oyuncu karşılaştırması; hızlı ilerleme ve otomatik görev devri; kaynak kapsamı ve tarihler; fikstür/kupa doğruluğu.
+Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın bağlantısı kaydet. Belirsiz veya tamamlanmamış işleri yapılmış gibi yazma.
