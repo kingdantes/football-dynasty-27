@@ -90,3 +90,7 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - v1.4.3.1 Hosting 48177584203 ve v1.4.6 world/online 48177718801/48177718709 inceleme sırasında devam ediyordu; yeni çalışma ayrı dalda, yayın sürecine müdahale etmez.
 - Solo satış ekranında karşı teklif: mevcut alıcı ihtiyacı/ilgiye göre sınırlı pazarlık payı, en fazla %12; toplam bedel piyasa değerinin %130'u, bütçe ve nakit rezervi sınırını aşmaz. Reddedilen karşı teklif hiçbir mali veya kadro değişikliği yapmaz. Kabulden sonra ayrı satış onayı, ilk teklif/maaş ve mali koşullar yeniden doğrulanır. Gerçek temsilci veya haftalar süren rekabet değildir.
 - 6 bağımsız test ve tarayıcı senaryosu eklendi; aday sürüm. Ana dal ve kullanıcının mevcut kaydı değişmedi.
+
+## v1.4.8 aday — Transfer merkezi kullanım kolaylığı
+- Ayrı dal, v1.4.7 ve ana yayınlara müdahale etmez. Tüm temel ve gelişmiş filtreler bir formda; Ara/Enter ile birlikte uygulanır, blur yeniden çizim yapmaz, sayfa sıfırlanır. Türkçe ve Latin aksanları, kelime sırası toleranslı isim arama; sabit sıralama ve 25/50/100 satır seçimi. İlk/son sayfa düğmeleri devre dışı, boş sonuç mesajı, aralık göstergesi. Kariyer açma/temizlemede filtreleri sıfırlar. Pahalı uygunluk kontrolleri ucuz filtrelerden sonra yapılır.
+- 9 bağımsız test ve tarayıcı senaryosu eklendi. Solo arayüz; ortak kariyer ve oyun kayıt biçimi değişmedi. Performans kazancı ölçülmedi, yayınlanmadı.

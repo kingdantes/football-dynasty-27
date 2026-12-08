@@ -43,7 +43,12 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.getByText('Taraftar memnuniyeti',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Transfer masası',exact:true}).click();assert(await page.getByText('Gözlem raporları',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Kupalar',exact:true}).click();assert(await page.getByText('Kupalar ve uluslararası turnuvalar',{exact:true}).isVisible());
- await page.getByRole('button',{name:'Transfer merkezi',exact:true}).click();await page.getByRole('button',{name:'Teklif yap',exact:true}).first().click();assert(await page.locator('#fdDealType').isVisible());assert(await page.locator('#fdDeferred').isVisible());await page.evaluate(()=>closeModal());
+ await page.getByRole('button',{name:'Transfer merkezi',exact:true}).click();
+ await page.locator('#fdMarketForm [name="pageSize"]').selectOption('25');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),25);
+ await page.getByRole('button',{name:'Sonraki',exact:true}).click();assert.equal(await page.evaluate(()=>marketPage),1);
+ await page.locator('#fdMarketForm [name="query"]').fill('___no_such_football_player___');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();assert.equal(await page.evaluate(()=>marketPage),0);assert(await page.getByText('Arama kriterlerine uygun oyuncu bulunamadı.',{exact:false}).isVisible());
+ await page.getByRole('button',{name:'Filtreleri temizle',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),50);
+ await page.getByRole('button',{name:'Teklif yap',exact:true}).first().click();assert(await page.locator('#fdDealType').isVisible());assert(await page.locator('#fdDeferred').isVisible());await page.evaluate(()=>closeModal());
  await page.getByRole('button',{name:'Antrenman',exact:true}).click();assert(await page.getByText('Bireysel planlar',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Yönetim & basın',exact:true}).click();await page.getByRole('button',{name:'Basın toplantısı düzenle',exact:true}).click();await page.locator('#modalContent .feed button').first().click();assert(await page.getByText('Basın toplantısı tamamlandı.',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Milli takımlar',exact:true}).click();assert(await page.locator('#fdNation').isVisible());

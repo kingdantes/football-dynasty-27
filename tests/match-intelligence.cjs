@@ -211,3 +211,15 @@ assert(run("(()=>{const p=salePlayer(),b=saleBuyer(),q=fdSaleQuote(p,b,[],80);re
 assert(run("(()=>{const p=salePlayer(),b=saleBuyer(),q=fdSaleQuote(p,b,[],80);return !fdSaleCounterCheck(p,{...b,id:3},q,q.fee+1000)})()"));
 assert(run("(()=>{const p=salePlayer(),b=saleBuyer(),q=fdSaleQuote(p,b,[],80),raw=JSON.stringify([p,b,q]);fdSaleCounterLimit(p,b,q);fdSaleCounterCheck(p,b,q,q.fee);return JSON.stringify([p,b,q])===raw})()"));
 console.log('Sale counteroffer caps, validation, no mutation and buyer identity passed');
+
+run(slice(html,'function fdMarketNameKey(','let fdMarketPageSize='));
+assert(run("fdMarketNameMatches('Çağlar Söyüncü','caglar soyuncu')"));
+assert(run("fdMarketNameMatches('İlkay Gündoğan','gundogan ilkay')"));
+assert(run("fdMarketNameMatches('João Félix','joao felix')"));
+assert(run("fdMarketNameMatches('Martin Ødegaard','odegaard')"));
+assert(!run("fdMarketNameMatches('Martin Ødegaard','martin xyz')"));
+assert(run("fdMarketPageInfo(0,9,50).index===0&&fdMarketPageInfo(0,9,50).from===0"));
+assert(run("fdMarketPageInfo(101,9,50).index===2&&fdMarketPageInfo(101,9,50).from===101&&fdMarketPageInfo(101,9,50).to===101"));
+assert(run("fdMarketPageInfo(100,-1,25).index===0&&fdMarketPageInfo(100,-1,25).count===4"));
+assert(run("fdMarketSortRows([{id:3,value:50,age:20},{id:1,value:50,age:20},{id:2,value:100,age:20}],'age').map(p=>p.id).join()==='2,1,3'"));
+console.log('Accent-insensitive player search, stable sort and bounded pagination passed');
