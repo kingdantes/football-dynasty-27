@@ -7,7 +7,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  const html=full.replace(/<script src="[^"]+"><\/script>/g,'').replace(/<script type="module">[\s\S]*?<\/script>/,'').replace(/<link rel="stylesheet" href="tactics.css">/,'');
  await page.route('http://localhost:9123/',route=>route.fulfill({contentType:'text/html',body:html}));await page.goto('http://localhost:9123/');
  await page.addStyleTag({path:'public/tactics.css'});
- for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js','public/career-hub.js'])await page.addScriptTag({path:p});
+ for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js','public/career-hub.js','public/shared-league.js','public/online-ui.js','public/online-cloud.js'])await page.addScriptTag({path:p});
  await page.evaluate(()=>{gameCloud.load(null);$('managerName').value='İlk kayıt';newGame();window.__fixture=gameCloud.snapshot();gameCloud.clear();$('app').innerHTML=''});
  function mock(){
  window.__db={'users/test-user/career':{rev:7,id:'old',state:window.__fixture,updatedAt:1700000000000}};
@@ -15,7 +15,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  Object.assign(window,{initializeApp:()=>({}),getAuth:()=>({}),getDatabase:()=>({}),GoogleAuthProvider:class{},signInWithPopup:async()=>{},signOut:async()=>{},ref:(db,p)=>p});
  function val(p){if(p==='.info/connected')return window.__connected!==false;if(Object.hasOwn(window.__db,p))return window.__db[p];let a=p.split('/'),k=a.pop(),root=a.join('/');return window.__db[root]?.[k]??null}
  const snapshot=p=>({val:()=>val(p)});
- Object.assign(window,{get:async p=>{window.__reads.push(p);return snapshot(p)},onValue:(p,fn)=>{window.__reads.push(p);window.__listeners.set(p,fn);queueMicrotask(()=>fn(snapshot(p)));return ()=>window.__listeners.delete(p)},onAuthStateChanged:(auth,fn)=>{queueMicrotask(()=>fn({uid:'test-user',displayName:'Test menajer'}))},serverTimestamp:()=>Date.now(),runTransaction:async(p,fn)=>{if(window.__racePath===p){window.__racePath=null;window.__db[p]={...window.__db[p],rev:window.__db[p].rev+1,id:'newer-device'};}let next=fn(val(p));if(next===undefined)return {committed:false};window.__db[p]=next;window.__writes.push(p);window.__listeners.get(p)?.(snapshot(p));return {committed:true}}});
+ Object.assign(window,{set:async(p,v)=>{window.__db[p]=v;window.__writes.push(p)},get:async p=>{window.__reads.push(p);return snapshot(p)},onValue:(p,fn)=>{window.__reads.push(p);window.__listeners.set(p,fn);queueMicrotask(()=>fn(snapshot(p)));return ()=>window.__listeners.delete(p)},onAuthStateChanged:(auth,fn)=>{queueMicrotask(()=>fn({uid:'test-user',displayName:'Test menajer'}))},serverTimestamp:()=>Date.now(),runTransaction:async(p,fn)=>{if(window.__racePath===p){window.__racePath=null;window.__db[p]={...window.__db[p],rev:window.__db[p].rev+1,id:'newer-device'};}let next=fn(val(p));if(next===undefined)return {committed:false};window.__db[p]=next;window.__writes.push(p);window.__listeners.get(p)?.(snapshot(p));return {committed:true}}});
  }
  await page.evaluate(mock);
  const moduleCode=full.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;\s*$/gm,'');
@@ -25,7 +25,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert.equal(await page.evaluate(()=>gameCloud.has()),false);
  assert.equal(await page.evaluate(()=>__writes.length),0);
  assert(await page.evaluate(()=>!__reads.includes('users/test-user/career')));
- await page.getByRole('button',{name:'Çevrimiçi / ortak kariyer',exact:true}).click();assert(await page.getByText('Çevrimiçi kariyer henüz etkin değil.',{exact:false}).isVisible());
+ await page.getByRole('button',{name:'Çevrimiçi / ortak kariyer',exact:true}).click();assert(await page.getByText('Çevrimiçi kariyer · Lig betası',{exact:true}).isVisible());await page.waitForFunction(()=>!document.querySelector('#hubContent button[onclick="fdOnlineRefresh()"]')?.disabled);
  await page.getByRole('button',{name:'Tek kişilik',exact:true}).click();
  await page.getByRole('button',{name:'Kayıt ayrıntılarını getir',exact:true}).click();await page.getByText('İlk kayıt',{exact:false}).first().waitFor({state:'visible'});assert.equal(await page.evaluate(()=>gameCloud.has()),false);assert.equal(await page.evaluate(()=>__writes.length),0);
  const downloading=page.waitForEvent('download');await page.getByRole('button',{name:'Bulut yedeğini indir',exact:true}).click();const backup=await downloading;assert(backup.suggestedFilename().startsWith('football-dynasty-yuva-1-'));const backupPath=await backup.path();let data=JSON.parse(fs.readFileSync(backupPath,'utf8'));assert.equal(data.manager.name,'İlk kayıt');assert.equal(await page.evaluate(()=>__writes.length),0);
