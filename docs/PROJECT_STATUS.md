@@ -97,6 +97,8 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 
 ## v1.5.0 Complete Foundation — birleşik iskelet
 - v1.4.8 exact aday 9bffd39c8ae44bb029106a33e5747eb877b85ce3 iki iş akışında başarılı; main f50b27b9d6823feef885c0e8b21f194b84fbca77, Hosting 48181298246 doğrulama aşamasında. v1.4.3.1 canlı yayını 48177584203 başarılı. Yeni aday ayrı dalda.
-- Master Development Plan 41 sistem; 488 gruplanmış kapsam maddesi; her sistem kalıcı ID, hedefler, kabul kriteri ve gerçek ekran bağlantısı. Katalog tamamlanmış özellik iddiası değildir.
+- Master Development Plan 41 sistem; 498 gruplanmış kapsam maddesi; her sistem kalıcı ID, hedefler, kabul kriteri ve gerçek ekran bağlantısı. Katalog tamamlanmış özellik iddiası değildir.
 - Menajer gündemi: gerçek kadro ve mali uyarılar, mevki derinliği, mevcut kadro/antrenman/değişiklik/kaleci tercihlerinin doğrudan yönetimi, dünya araması, 104 haftalık özet arşivi. Yeni isteğe bağlı kayıt uzantısı v1, solo; ortak protokol ve eski kayıt formatı değişmedi. Katalog salt okunur.
 - Foundation bağımsız testleri ve 6 ekran boyutu browser kapsamı, tüm üç CI iş akışına bağlandı. 50 sezon ve gerçek cihazlar henüz doğrulanmadı. v1.5.0 aday, canlı değil.
+
+- İlk Foundation CI 48182109375 kapsam bütünlüğü kontrolünde oyun modlarının tek satırda gruplanmasını yakaladı. 11 ayrı maddeye ayrıldı; aynı kapsamın daha ince takibi. Yeni aday yeniden test edilmeli.

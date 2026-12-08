@@ -638,7 +638,17 @@ Durum: partial; ekran: yok.
 
 Durum: partial; ekran: settings.
 
-- [ ] Klasik/işsiz/gerçekçi/hızlı/serbest/altyapı/kriz kurtarma/milli/ortak/özel dünya/tarihsel kariyer
+- [ ] Klasik kulüp kariyeri
+- [ ] İşsiz başlangıç kariyeri
+- [ ] Gerçekçi ve sıkı kurallar
+- [ ] Hızlı ve otomasyonlu kariyer
+- [ ] Serbest özelleştirilebilir kariyer
+- [ ] Altyapı yetiştirme meydan okuması
+- [ ] Mali ve sportif krizden kulübü kurtarma
+- [ ] Milli takım kariyeri
+- [ ] Ortak çevrimiçi kariyer
+- [ ] Özel dünya ve kurallar
+- [ ] Doğrulanmış/lisanslı verilerle tarihsel kariyer
 
 **Kabul kriteri:** Her mod farklı kurallarını açıklar; kayıt açılışı ve uzun simülasyon doğrulanır.
 
