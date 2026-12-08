@@ -1099,9 +1099,32 @@ function fdMegaSeasonPanel(){return '<section class="card"><h3>Sezonluk menajer 
 let fdMegaBatch=null;
 function fdMegaStopReason(a,b,policy){if(b.retired)return 'Kariyer sona erdi.';if(a.club!==b.club)return 'Kulüp görevi değişti.';if(a.year!==b.year)return 'Yeni sezon başladı.';if(policy==='important'&&b.injured>a.injured)return 'Yeni sakatlık gündemi.';if(policy==='important'&&!a.ban&&b.ban)return 'Transfer yasağı başladı.';if(policy==='important'&&b.cash<b.revenue*.08&&a.cash>=a.revenue*.08)return 'Nakit rezervi düştü.';return ''}
 function fdMegaBatchSnapshot(){const c=me();return {club:c?.id||0,year:S.year,retired:!!S.manager.retired,injured:c?roster(c.id).filter(p=>p.injury>0).length:0,ban:c?.ban||0,cash:c?.cash||0,revenue:c?.revenue||0}}
-function fdMegaBatchCheck(){if(!fdMegaBatch)return false;const a=fdMegaBatchSnapshot(),reason=fdMegaStopReason(fdMegaBatch.before,a,fdMegaBatch.policy);fdMegaBatch.before=a;fdMegaBatch.done++;if(reason){message=fdMegaBatch.done+' hafta ilerletildi. '+reason;return true}return false}
-function fdMegaAdvance(){if(!S||S.fdShared||S.manager.retired||fdLive||fdMegaBatch)return;const n=Number($('fdMegaWeeks')?.value),policy=$('fdMegaStop')?.value;if(![2,4,8].includes(n)||!['important','season'].includes(policy))return;fdMegaBatch={before:fdMegaBatchSnapshot(),policy,done:0};try{advance(n)}finally{fdMegaBatch=null}}
-function fdMegaBatchPanel(){return '<section class="card"><h3>Kontrollü hızlı ilerleme</h3><p>Yeni sezon, görev değişimi ve emeklilikte durur; isteğe bağlı sakatlık, yasak, nakit uyarısı. Hesaplama sırasında arayüz bekleyebilir.</p><div class="toolbar"><label>Hafta <select id="fdMegaWeeks"><option>2</option><option>4</option><option>8</option></select></label><label>Durma koşulu <select id="fdMegaStop"><option value="important">Önemli olay</option><option value="season">Sezon veya görev değişimi</option></select></label><button onclick="fdMegaAdvance()" '+(S.manager.retired?'disabled':'')+'>İlerlet</button></div></section>'}
+function fdMegaBatchCheck(){if(!fdMegaBatch)return false;const a=fdMegaBatchSnapshot(),reason=fdMegaStopReason(fdMegaBatch.before,a,fdMegaBatch.policy);fdMegaBatch.before=a;fdMegaBatch.done++;if(reason){fdMegaBatch.stopReason=reason;message=fdMegaBatch.done+' hafta ilerletildi. '+reason;return true}return false}
+function fdMegaCancel(){if(fdMegaBatch){fdMegaBatch.cancelled=true;$('fdBatchStatus').textContent='Durma isteği alındı; hafta sınırında duracak.'}}
+function fdMegaOverlay(show){
+ $('fdBatchOverlay').classList.toggle('hidden',!show);
+ for(const id of ['app','headerActions','cloudbar','careerHub','cloudgate'])$(id).inert=show;
+}
+const fdBatchAdvanceBefore=advance;
+advance=function(n){if(fdMegaBatch&&!fdMegaBatch.stepping)return;return fdBatchAdvanceBefore(n)};
+async function fdMegaAdvance(){
+ if(!S||S.fdShared||S.manager.retired||fdLive||fdMegaBatch)return;
+ const n=Number($('fdMegaWeeks')?.value),policy=$('fdMegaStop')?.value;if(![2,4,8].includes(n)||!['important','season'].includes(policy))return;
+ const job={before:fdMegaBatchSnapshot(),policy,done:0,state:S,stepping:false,cancelled:false,stopReason:''};fdMegaBatch=job;
+ fdMegaOverlay(true);$('fdBatchProgress').max=n;$('fdBatchProgress').value=0;
+ try{
+  while(job.done<n&&!job.cancelled&&!job.stopReason&&S===job.state){
+   $('fdBatchStatus').textContent=job.done+'/'+n+' hafta tamamlandı · sonraki hafta hesaplanıyor';
+   await new Promise(resolve=>setTimeout(resolve,60));
+   if(job.cancelled||S!==job.state)break;
+   job.stepping=true;try{advance(1)}finally{job.stepping=false}
+   $('fdBatchProgress').value=job.done;
+  }
+  if(S===job.state){message=job.done+' / '+n+' hafta tamamlandı. '+(job.stopReason||(job.cancelled?'İlerleme durduruldu.':''));render()}
+ }catch(e){if(S===job.state){message='İlerleme durdu. Son kayıt durumunu kontrol et: '+String(e.message||e);render()}}
+ finally{fdMegaBatch=null;fdMegaOverlay(false)}
+}
+function fdMegaBatchPanel(){return '<section class="card"><h3>Kontrollü hızlı ilerleme</h3><p>Yeni sezon, görev değişimi ve emeklilikte durur; isteğe bağlı sakatlık, yasak, nakit uyarısı. Haftalar arasında ilerleme göstergesi ve iptal. Tek haftanın hesaplaması ana iş parçacığında kalır.</p><div class="toolbar"><label>Hafta <select id="fdMegaWeeks"><option>2</option><option>4</option><option>8</option></select></label><label>Durma koşulu <select id="fdMegaStop"><option value="important">Önemli olay</option><option value="season">Sezon veya görev değişimi</option></select></label><button onclick="fdMegaAdvance()" '+(S.manager.retired?'disabled':'')+'>İlerlet</button></div></section>'}
 
 /* v1.7 Sporting Director: actual weekly actions and bounded, optional solo data. */
 function fdSportData(s,create=false){
@@ -1227,3 +1250,20 @@ function fdSportWeek(){
  fdSportRefreshInbox(x,team,when,fdSaleOptions,isWindow());
  if(x.scout?.mode==='on'){const p=fdSportScoutNext(S.players,c,x.scout,S.fdDeals?.reports||[],when);if(p){const r=fdScoutQueue(p,c,x.scout.cap);if(r.ok)log(p.name+' için otomatik gözlem görevi verildi.')}}
 }
+
+function fdMatchShotPanel(report){
+ const shots=report?.detail?.shots;if(!Array.isArray(shots))return '';
+ const sides=[report.a,report.b],col=['#7ccf83','#73a7df'];
+ const plot=(id,i)=>{const rows=shots.filter(q=>q.team===id&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&Number.isFinite(q.xg));
+ return '<section class="card"><h4>'+esc(club(id)?.name||'Kulüp')+'</h4><svg viewBox="0 0 240 210" role="img" aria-label="Model şut konumları" class="fd-shotmap"><rect x="6" y="6" width="228" height="198" rx="4" fill="#174d36" stroke="#9bbba7"/><path d="M6 6h228v198H6z M150 45h84v120h-84z M204 77h30v56h-30z M234 91h5v28h-5z" fill="none" stroke="#cadbcf"/><circle cx="180" cy="105" r="2" fill="#cadbcf"/>'+rows.map(q=>{const x=Math.max(8,Math.min(232,(q.x-50)*4.5+6)),y=Math.max(8,Math.min(202,q.y*1.98+6)),r=3+Math.sqrt(Math.max(0,q.xg))*8;return '<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(1)+'" fill="'+(q.goal?'#e8c65e':q.on?col[i]:'none')+'" stroke="'+(q.goal?'#e8c65e':col[i])+'" stroke-width="1.6" opacity=".85"><title>'+esc(q.minute+"′ "+q.player+" · xG "+q.xg.toFixed(2))+'</title></circle>'}).join('')+'</svg><p>'+rows.length+' şut · xG '+rows.reduce((n,q)=>n+q.xg,0).toFixed(2)+' · '+rows.filter(q=>q.goal).length+' gol</p></section>'};
+ return '<h3>Şut analizi</h3><p>Şut konumları olayın xG değeri ve türünden türetilmiş simülasyon tahminidir; gerçek hareket takibi değildir. Sarı: gol, dolu: isabet, boş: isabetsiz.</p><div class="fd-foundation-grid">'+sides.map(plot).join('')+'</div>'+table(['Dakika','Oyuncu','Tür','xG','Sonuç','Hazırlayan'],shots.map(q=>({cells:[q.minute,esc(q.player),esc(({open:'Akan oyun',penalty:'Penaltı',corner:'Korner',freekick:'Frikik'})[q.kind]||q.kind),q.xg.toFixed(2),q.goal?'Gol':q.on?'İsabet':'Dışarı',esc(q.creator||'—')]})));
+}
+function fdMatchShootoutPanel(r){
+ const q=r?.shootout;if(!q)return '';
+ return '<section class="card"><h3>Seri penaltılar · '+q.scores.join(' – ')+'</h3><p>Kazanan: '+esc(club(q.winner)?.name||'Kulüp')+(q.capped?' · Simülasyon güvenlik sınırıyla belirlendi.':q.administrative?' · Yeterli uygun oyuncu yok.':'')+'</p>'+table(['Tur','Kulüp','Oyuncu','Sonuç'],q.kicks.map(k=>({cells:[k.round,esc(club(k.side)?.name||'—'),esc(k.name),k.goal?'Gol':'Kaçtı']})))+'</section>';
+}
+const fdAdvancedReportBefore=fdMatchReport;
+fdMatchReport=function(i){fdAdvancedReportBefore(i);const r=S.fdMatchReports?.[i];if(r)$('modalContent').insertAdjacentHTML('beforeend',fdMatchShotPanel(r)+fdMatchShootoutPanel(r))};
+const fdAdvancedProfileBefore=playerProfile;
+playerProfile=function(id){fdAdvancedProfileBefore(id);const p=playerById(id);if(!p||!S||S.fdShared)return;
+ $('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Gelişmiş maç performansı</h3><p>xG '+(p.fdXg||0).toFixed(2)+' · xA '+(p.fdXa||0).toFixed(2)+' · Maç puanı '+(p.fdRatingGames?(p.fdRatingSum/p.fdRatingGames).toFixed(2):'—')+'</p><small>Bu sürümde oynanan maçların birikimi; xA şutu hazırlayan oyuncuya yazılan şutun gol olasılığıdır. Eski maçlara dönük tahmin yapılmaz.</small></div>')};

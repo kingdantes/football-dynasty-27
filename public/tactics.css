@@ -100,3 +100,5 @@ main{padding:24px clamp(16px,3vw,36px) 40px;min-width:0;max-width:1550px}.fd-pag
 .fd-foundation-tabs{flex-wrap:wrap}
 @media(max-width:900px){.fd-foundation-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:420px){.fd-foundation-alert{align-items:flex-start}.fd-foundation-tabs button{flex:1 1 42%;min-width:0}}
+
+#fdBatchOverlay{z-index:10000}#fdBatchOverlay .card{max-width:480px;width:min(92vw,480px)}#fdBatchProgress{width:100%;height:18px;accent-color:#91d76d}.fd-shotmap{display:block;width:100%;max-width:360px;height:auto;margin:auto}.fd-shotmap circle{transition:none}
