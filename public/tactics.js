@@ -41,6 +41,7 @@ score=fdGrade;
 function fdAssignment(weights){
  const n=weights.length;if(!n)return [];
  const m=weights[0].length;if(m<n)throw Error('assignment requires columns >= rows');
+ if(weights.some(row=>!Array.isArray(row)||row.length!==m||row.some(v=>!Number.isFinite(v))))throw Error('assignment requires a finite rectangular matrix');
  const u=new Float64Array(n+1),v=new Float64Array(m+1),p=new Int32Array(m+1),way=new Int32Array(m+1);
  for(let i=1;i<=n;i++){
   p[0]=i;let j0=0;const min=new Float64Array(m+1).fill(Infinity),used=new Uint8Array(m+1);

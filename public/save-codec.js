@@ -12,8 +12,8 @@ function fdEncodeSave(raw){
  return JSON.stringify({fdCodec:1,keys,attrKeys,rows,rest});
 }
 function fdDecodeSave(raw){
- const s=JSON.parse(raw);if(s.fdCodec!==1)return raw;
- if(!Array.isArray(s.keys)||!Array.isArray(s.rows)||!Array.isArray(s.attrKeys)||!s.rest)throw Error('Sıkıştırılmış kariyer biçimi geçersiz');
+ const s=JSON.parse(raw);if(!s||typeof s!=='object'||Array.isArray(s))throw Error('Kariyer kayıt nesnesi geçersiz');if(!Object.hasOwn(s,'fdCodec'))return raw;if(s.fdCodec!==1)throw Error('Desteklenmeyen kariyer kayıt kodlaması');
+ if(!Array.isArray(s.keys)||!Array.isArray(s.rows)||!Array.isArray(s.attrKeys)||!s.rest||typeof s.rest!=='object'||Array.isArray(s.rest)||Object.hasOwn(s.rest,'players'))throw Error('Sıkıştırılmış kariyer biçimi geçersiz');
  if(s.keys.some(k=>typeof k!=='string')||s.attrKeys.some(k=>typeof k!=='string')||new Set(s.keys).size!==s.keys.length||new Set(s.attrKeys).size!==s.attrKeys.length)throw Error('Sıkıştırılmış kayıt alanları geçersiz');
  const players=s.rows.map(r=>{if(!Array.isArray(r)||r.length!==s.keys.length)throw Error('Oyuncu kayıt satırı geçersiz');let p={};for(let i=0;i<r.length;i++){const v=r[i],k=s.keys[i];if(v===null)continue;if(k==='attrs'&&v&&Array.isArray(v.a)&&v.a.length===s.attrKeys.length){p[k]=Object.fromEntries(s.attrKeys.flatMap((a,j)=>v.a[j]===null?[]:[[a,v.a[j]]]));}else if(Array.isArray(v)&&v.length===1)Object.defineProperty(p,k,{value:v[0],writable:true,enumerable:true,configurable:true});else throw Error('Oyuncu alanı geçersiz')}return p});
  return JSON.stringify({...s.rest,players});

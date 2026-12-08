@@ -1,0 +1,37 @@
+# Football Dynasty 27 — proje hafızası
+Güncelleme: 9 Aralık 2026 (Türkiye). Canlı temel: v1.3.8 Stadium Edition.
+- main temel commit: b806a02c84798e0ce3f808d647b7c17bed17c769; Firebase Hosting run 48162963585 başarılı (yayın doğrulama adımı dahil iş akışı).
+- Bu dal: candidate-v139-match-intelligence. Aday geliştirmeler: maç içi otomatik değişiklikte kalite, kondisyon, form, kart ve maç katkısı; sakatlık acili; cezalı oyuncuya seçim dışı moral cezası verilmemesi; sonlu kadro optimizasyon matrisi; kayıt kodlayıcı biçim kontrolü; bağımsız regresyon ve aday CI.
+- Aday testler tamamlanmadan main'e birleştirmeyin; sürüm etiketi ancak yayın doğrulandığında değişmeli.
+## Kullanıcının öncelikleri
+Türkçe, mobil/tablet öncelikli modern arayüz; en iyi 11, rotasyon, genç kadro, isteğe bağlı yedek kaleci; değerli oyuncuları yok saymayan akıllı seçim; ayrıntılı fakat düşük mikro yönetim; uzun kariyer; gerçek kaynaklı veri ile simülasyonu açıkça ayırma; ücretsiz altyapıyı koruma.
+## Mimari ve durum
+public/index.html temel UI, solo durum ve Firebase entegrasyonu; tactics.js / football-depth.js kadro ve roller; match-engine.js canlı maç; contracts.js / online-transfers.js transfer; world-engine.js / world-depth.js dünya; competitions.js ve national.js turnuvalar; club-life.js / staff-social.js yönetim; save-codec.js kayıt; career-hub.js / online-cloud.js / online-ui.js / shared-league.js ortak kariyer. Veri scripts/build_world.py ile sabitlenmiş kaynaktan CI'da üretilir.
+## Kalıcı yayın kapıları
+1. Aday dalda dünya/çok sezon, kayıt codec, maç, tarayıcı ve ortak kariyer regresyonları; Firebase emülatör kuralları.
+2. Mevcut kariyer alanlarını koru; yeni alanlara geriye uyumlu varsayılanlar; otomatik veri silme yok.
+3. Main'e yalnızca yeşil testle birleştir; canlı Hosting doğrulamasını kontrol et. Veri tabanı güvenlik kurallarını ayrı test et; sırları depoya ekleme, ücretli plana geçme.
+## Öncelikli denetim / geliştirme kuyruğu (henüz tamamlanmadı)
+P0: gerçek cihaz performansı, çevrimdışı ve çok cihaz kayıt çakışması, kurtarma ve geri dönüş; ortak kariyer güvenlik/otorite sınırları.
+P1: kadro seçiminin değerli futbolcu, yoğun takvim ve genç gelişimi senaryoları; maç dengesi ve oyuncu değişikliği performansı; turnuvaya özel disiplin; AI transfer ve finans dengesi; çok sezonlu ekonomi ve altyapı.
+P2: erişilebilirlik, dokunmatik kullanım, filtreler, arama, kulüp/oyuncu karşılaştırması; hızlı ilerleme ve otomatik görev devri; kaynak kapsamı ve tarihler; fikstür/kupa doğruluğu.
+Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın bağlantısı kaydet. Belirsiz veya tamamlanmamış işleri yapılmış gibi yazma.
+
+## 9 Aralık — ikinci aday commit: Recruitment Intelligence
+- İlk adayın Online league candidate testi başarılı; World and tactics testi değişiklik öncesinde henüz sonuçlanmamıştı.
+- Solo worldVersion 5 ve ortak kariyer AI transferleri ortak ihtiyaç/kalite/maliyet algoritmasına geçti. Kaleci ve stoper gibi çoklu mevki ihtiyaçları, potansiyel/yaş, bütçe, saklı ön sözleşme ve kiralık oyuncu koruması, satıcı kadro derinliği, insan menajer kulübü koruması ve aynı hafta yeniden satış engeli eklendi. Legacy solo eski algoritmayı korur.
+- Her kulüp için haftada azami bir AI transferi; üst sınır 28 (ön sözleşme rezervleri dahil), pahalı değerlendirmeler azami 48 aday. Oyun ekonomisinin uzun vadeli dengesi ayrıca test edilmeli.
+- Yeni aday commit için tüm CI testleri yeniden geçmeden yayın yapılmamalı.
+
+## 9 Aralık — üçüncü aday commit: Player Development
+- Recruitment adayının bağımsız testleri ve Firebase emülatör güvenliği geçti; ortak kariyer eski belirli kaleci transferi testi başarısız (run 48167149829). Yeni ihtiyaç algoritmasında kontrollü hedefi izole eden fixture; satıcı uygunluğu pahalı ilk 48 aday sınırından önce değerlendirilir.
+- Piyasa değerine sınırlı maç süresi etkisi; ilk 12 lig maçında geçmiş sezon/varsayılan kullanım oranıyla kademeli geçiş, sezon başında ani değer sıçramasını önleme. Eski kayıtlarda eksik dakika bilgisi maç/ilk 11 sayısından tahmin edilir. Serbest oyuncuların değer etkisi ayrı. Oyuncu profilinde tahmini kullanım oranı açıklaması.
+- Sezon gelişimi dakika payı, profesyonellik, tesis ve potansiyel tavanına bağlı. Potansiyeli yeteneğinden düşük oyuncunun genç yaşta otomatik düşmesi ve düşük yetenekli yaşlı oyuncunun düşüşte güçlenmesi önlendi.
+- Solo/ortak sezon motoru aynı temel fonksiyonları kullanır. Çok sezonlu ekonomik denge ve yeni testler henüz doğrulanmalı.
+
+## 9 Aralık — dördüncü aday commit: Financial Intelligence
+- Player Development adayının ortak kariyer motoru/tarayıcı ve emülatör işleri başarılı; solo dünya testi bu aşamaya başlarken sürüyordu (48167719958).
+- Solo ve ortak kariyerde yıllık temel gelirin %47 yayın, %27 sponsorluk, %20 maç günü, %6 ticari bileşenlere ayrılması; itibar, taraftar desteği, sportif formun sınırlı etkisi. Gerçek bilet adedi/kontrat pazarlığı yok; haftalık tahakkuk, simülasyon.
+- 12 aylık mali görünüm, teknik ekip, kiralık maaş yükü, kalan bonservis taksitleri, faiz ve güvenlik rezervi; solo ve ortak arayüz. Nakit/bütçe kapanışı, mali ceza sonrası borçlanma ve 13 hafta yaptırım süresi düzeltmesi.
+- Pozitif tahmini bakiye ve nakit fazlası varsa rezerv/transfer bütçesi korunarak sınırlı otomatik anapara geri ödemesi; manuel borç ödeme de rezervi korur. Kasa ve borç eşit azalır.
+- Yeni bağımsız ekonomi testleri; tüm aday testleri yeniden çalıştırılmalı. Uzun vadeli finans dengesi henüz ölçülmemiştir.
