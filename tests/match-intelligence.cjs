@@ -202,3 +202,12 @@ assert.equal(run("fdSaleQuote(salePlayer(),saleBuyer(),Array.from({length:28},()
 assert.equal(run("fdSaleQuote(salePlayer(),saleBuyer(),[{id:2,pos:'ST',ability:95},{id:3,pos:'ST',ability:94}],80)"),null);
 assert(run("(()=>{const p=salePlayer(),b=saleBuyer(),raw=JSON.stringify([p,b]);const a=fdSaleQuote(p,b,[],80),z=fdSaleQuote(p,b,[],80);return JSON.stringify(a)===JSON.stringify(z)&&JSON.stringify([p,b])===raw})()"));
 console.log('Distinct sale bids, buyer need, solvency, willingness and deterministic quote tests passed');
+
+run(slice(html,'function fdSaleCounterLimit(','function fdSaleOptions('));
+assert(run("(()=>{const p=salePlayer(),b=saleBuyer(),q=fdSaleQuote(p,b,[],80);return fdSaleCounterLimit(p,b,q)>q.fee&&fdSaleCounterLimit(p,b,q)<=p.value*1.30})()"));
+assert(run("(()=>{const p=salePlayer(),b=saleBuyer({budget:7e6}),q=fdSaleQuote(p,b,[],80);return fdSaleCounterLimit(p,b,q)===q.fee})()"));
+assert(run("(()=>{const p=salePlayer(),b=saleBuyer(),q=fdSaleQuote(p,b,[],80);return fdSaleCounterCheck(p,b,q,q.fee)&&fdSaleCounterCheck(p,b,q,fdSaleCounterLimit(p,b,q))&&!fdSaleCounterCheck(p,b,q,fdSaleCounterLimit(p,b,q)+1000)})()"));
+assert(run("(()=>{const p=salePlayer(),b=saleBuyer(),q=fdSaleQuote(p,b,[],80);return !fdSaleCounterCheck(p,b,q,NaN)&&!fdSaleCounterCheck(p,b,q,q.fee-1000)&&!fdSaleCounterCheck(p,b,q,q.fee+1)})()"));
+assert(run("(()=>{const p=salePlayer(),b=saleBuyer(),q=fdSaleQuote(p,b,[],80);return !fdSaleCounterCheck(p,{...b,id:3},q,q.fee+1000)})()"));
+assert(run("(()=>{const p=salePlayer(),b=saleBuyer(),q=fdSaleQuote(p,b,[],80),raw=JSON.stringify([p,b,q]);fdSaleCounterLimit(p,b,q);fdSaleCounterCheck(p,b,q,q.fee);return JSON.stringify([p,b,q])===raw})()"));
+console.log('Sale counteroffer caps, validation, no mutation and buyer identity passed');
