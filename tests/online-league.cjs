@@ -101,3 +101,13 @@ assert(run('S.players.every(p=>p.apps===0&&p.goals===0)&&S.players.some(p=>p.fdS
 assert(run('S.fdSharedCups.competitions.every(c=>c.winner&&c.matches.length===c.entrants.length-1&&new Set(c.entrants).size===c.entrants.length&&c.matches.every(m=>m.a!==m.b&&(m.winner===m.a||m.winner===m.b)))'));
 assert(run('S.clubs.reduce((sum,c)=>sum+(c.ledger["Kupa ödülü"]||0),0)===S.fdSharedCups.competitions.reduce((sum,c)=>sum+c.prize,0)'));
 run('S=null;invalidateRoster();configureWorld(false)');console.log('Knockout invariant: n−1 matches, no league contamination, separate player counters and prize ledger passed');
+
+ctx.xiWorld=JSON.parse(JSON.stringify(subset));let chosen=run('xiWorld.players.filter(p=>p.club===sharedPair[0]&&p.pos==="GK").sort((a,b)=>a.ability-b.ability)[0].id');
+ctx.xiCommand={...commands.host,revision:1,lineup:undefined,xi:{0:chosen},halftime:'defense',tactic:'attack',benchGK:false};
+ctx.xiWorld.week=week;
+ctx.xiGuest={...commands.guest,revision:1,lineup:undefined,halftime:'attack',tactic:'defense'};
+ctx.xiRoom=fdRoomInitialSave(fdRoomAccept(fdRoomCreate('host','guest','Tactics',1),'guest'),'host',ctx.xiWorld,{host:pair[0],guest:pair[1]});
+let previousWorld=JSON.stringify(ctx.xiWorld);let preview=run('fdOnlinePreview(xiWorld,sharedPair[0],xiCommand)');assert.equal(preview.line[0],chosen);assert.equal(new Set(preview.line.filter(Boolean)).size,preview.line.filter(Boolean).length);assert(preview.bench.every(id=>ctx.xiWorld.players.find(p=>p.id===id).pos!=='GK'));assert.equal(JSON.stringify(ctx.xiWorld),previousWorld);assert.equal(run('S===null'),true);
+let detailed=run('fdSharedLeagueResolve(xiRoom,"host",1,{host:xiCommand,guest:xiGuest},42)');let report=detailed.reports.find(r=>r.competition==='Lig'&&r.sides.some(s=>s.id===pair[0]));assert(report);let hs=report.sides.find(s=>s.id===pair[0]);assert.equal(hs.startLine[0],chosen);assert.equal(hs.startTactic,'attack');assert.equal(hs.tactic,'defense');assert(report.events.some(x=>x.team===pair[0]&&x.kind==='tactic'&&x.minute===45));assert(hs.players.some(p=>p.id===chosen&&p.started&&p.minutes>0));assert(hs.completed<=hs.passes);assert(hs.subs<=5);
+ctx.xiCommand.xi={0:initial.players.find(p=>p.club===pair[1]&&p.pos==='GK').id};assert.throws(()=>run('fdOnlinePreview(xiWorld,sharedPair[0],xiCommand)'),/kadroda/);let fallback=run('fdSharedLeagueResolve(xiRoom,"host",1,{host:xiCommand,guest:xiGuest},42)');assert(fallback.reports.find(r=>r.competition==='Lig'&&r.sides.some(s=>s.id===pair[0])).sides.find(s=>s.id===pair[0]).startLine[0]!==ctx.xiCommand.xi[0]);assert.equal(run('S===null'),true);
+console.log('Shared tactical XI: non-default keeper, bench exclusion, immutable preview, 45-minute change, detailed report and foreign player fallback passed');
