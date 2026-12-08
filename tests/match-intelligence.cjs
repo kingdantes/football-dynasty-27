@@ -148,3 +148,19 @@ assert(run("(()=>{let c=economyFixture(),s=fdCommercialDefaults(c);return !fdCom
 assert(run("(()=>{let c=economyFixture();c.fdCommercial=fdCommercialDefaults(c);const s=c.fdCommercial,initial=s.capacity;s.project={...fdCommercialProjectQuote(c,s),weeks:2};fdCommercialTick(c,1);fdCommercialTick(c,1);if(s.capacity!==initial)return false;fdCommercialTick(c,2);return s.capacity>initial&&!s.project})()"));
 assert(run("(()=>{let c=economyFixture();let s=fdCommercialDefaults(c);const raw=JSON.stringify(s);fdCommercialQuote(c,s);fdSponsorOffers(c);return JSON.stringify(s)===raw})()"));
 console.log('Commercial simulation, capacity, pricing, contracts and weekly idempotency passed');
+
+run("const countryLanguages={Türkiye:'Türkçe',İngiltere:'İngilizce'}");
+run(slice(html,'function fdManagerJobScore(','function fdManagerCareerPanel('));
+run("function managerFixture(extra={}){return {club:1,reputation:55,license:'UEFA A',languages:{Türkçe:100},salary:1000,...extra}};function jobFixture(id,extra={}){return {id,country:'Türkiye',rep:50,revenue:120e6,...extra}}");
+assert(run("fdManagerJobs(managerFixture(),Array.from({length:30},(_,i)=>jobFixture(i+1)),1).length===12"));
+assert(run("fdManagerJobs(managerFixture(),[jobFixture(1),jobFixture(2,{rep:99}),jobFixture(3)],1).map(x=>x.id).join() === '3'"));
+assert(run("fdManagerJobs(managerFixture({retired:true}),[jobFixture(2)],1).length===0"));
+assert(run("fdManagerJobScore(managerFixture(),jobFixture(2))>fdManagerJobScore(managerFixture(),jobFixture(2,{country:'İngiltere'}))"));
+assert(run("fdManagerTerms(managerFixture(),jobFixture(2),3,.2).salary===84000"));
+assert.equal(run("fdManagerTerms(managerFixture(),jobFixture(2,{rep:70}),3,.2)"),null);
+assert.equal(run("fdManagerTerms(managerFixture(),jobFixture(2),0,.1)"),null);
+assert(run("(()=>{let m=managerFixture();fdManagerSetContract(m,{club:1,years:2,salary:4000},100);m.salary=1;fdManagerContractTick(m,152);return m.salary===4000&&fdManagerContractStatus(m,152)===52})()"));
+assert(run("(()=>{let m=managerFixture();fdManagerSetContract(m,{club:1,years:1,salary:4000},100);return fdManagerContractTick(m,152)&&!m.fdEmployment})()"));
+assert(run("(()=>{let m=managerFixture();fdManagerSetContract(m,{club:1,years:1,salary:4000},100);m.club=2;return fdManagerContractTick(m,101)&&!m.fdEmployment})()"));
+assert(run("(()=>{let m=managerFixture(),c=[jobFixture(2)],raw=JSON.stringify([m,c]);fdManagerJobs(m,c,1);return JSON.stringify([m,c])===raw})()"));
+console.log('Manager job shortlist, negotiation, fixed wage and contract expiry passed');

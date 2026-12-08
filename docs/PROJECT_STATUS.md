@@ -56,3 +56,9 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - Önceki adaylardan ayrılan geliştirme dalı; canlıya alınmadı. İsteğe bağlı solo ticari yönetim: kaynakla doğrulanmamış kapasite tahmini mevcut yıllık maç günü gelirine kalibre edilir. Bilet fiyatı ve kombine ayrılan koltuk oranı değişir; talep taraftar desteği, form ve fiyata bağlı. Kombine indirimi %20; koltuklar çift satılmaz. Haftalık tahakkuk modeli, gerçek ev maçı tahsilatı değil. Gelir kalemleri mevcut modelin yerine geçer.
 - 1/2/3 yıllık sabit simüle sponsor teklifleri; haftalık kalan süre ve bitişte varsayılan sponsora dönüş. Aktif sözleşme varken yeni imza yok. Stadyum kapasitesi 26 haftalık peşin yatırım ile artırılır; nakit rezervi, transfer bütçesi, yasak ve proje kontrolleri. Azami 100.000 koltuk. Kullanıcı etkinleştirmedikçe eski kayıtların gelir modeli korunur.
 - 10 bağımsız regresyon; solo ve ortak kariyer CI gerekli. Ortak kariyerde yeni yönetim kontrolleri yok. Ticari yönetim gerçek stadyum ölçüsü, resmi sponsor ya da gerçekleşmiş bilet satışı iddiası değildir.
+
+## v1.4.4 aday — Menajer kariyeri
+- v1.3.9 Firebase 48169493040 başarılı; v1.4.0–v1.4.2 tüm aday testleri başarılı, birleştirilmiş v1.4.2 PR25 main commit 26e3304c6f0e5a389d2467f1cf18220d5154d759, yayın doğrulaması ayrıca kontrol edilmeli. v1.4.3 solo dünya testi inceleme anında sürüyordu.
+- Haftalık en fazla 12 simüle iş teklifi; itibar, dil, lisans ve deterministik haftalık sıralama. 1–3 yıl süre, temel/%10/%20 maaş teklifi; anlaşma şartları reddedilebilir. Sabit sözleşme maaşı sezon geçişinde korunur, süre bitince varsayılan maaşa döner; işten çıkarılma ve istifa sözleşmeyi temizler. Eski kayıtlarda sözleşme alanı zorunlu değil.
+- Kişisel varlık satın alımında tip/fiyat doğrulaması. Arayüzde üç dosyada v1.4.4 etiketi güncellendi. 11 yeni bağımsız test; aday sürüm, yayınlanmadı.
+- Gerçek iş ilanı, kulüp boş pozisyonu, tazminat veya zorunlu sözleşme bitiminde işsizlik simülasyonu yok.
