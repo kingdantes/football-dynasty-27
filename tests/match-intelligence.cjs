@@ -102,3 +102,17 @@ assert.equal(run("fdDelegatedTraining(trainingTeam(20,95,{injury:1}),90,'develop
 assert.equal(run("fdDelegatedTraining([...trainingTeam(15,95),...trainingTeam(5,65)],90,'development').focus"),'recovery');
 assert(run("(()=>{let t=trainingTeam(20,95),raw=JSON.stringify(t);fdDelegatedTraining(t,80,'development');return JSON.stringify(t)===raw})()"));
 console.log('Delegated training workload, youth development and read-only decisions passed');
+
+const contracts=fs.readFileSync('public/contracts.js','utf8');
+run(slice(contracts,'const fdRoleTargets=','function fdRolePanel('));
+run("function rolePlayer(extra={}){return {club:1,morale:80,fdTerm:{role:'star'},ambition:85,loyalty:60,professionalism:12,...extra}}");
+assert.equal(run("fdRoleStatus(rolePlayer({fdTerm:undefined}))"),null);
+assert(run("(()=>{let p=rolePlayer();fdRoleMatch(p,0,true);return p.morale===80&&fdRoleStatus(p).count===1})()"));
+assert(run("(()=>{let p=rolePlayer();for(let i=0;i<4;i++)fdRoleMatch(p,0,true);return p.morale===78&&fdRoleStatus(p).unhappy})()"));
+assert(run("(()=>{let p=rolePlayer();for(let i=0;i<8;i++)fdRoleMatch(p,0,false);return p.morale===80&&!p.fdRoleTrack})()"));
+assert(run("(()=>{let p=rolePlayer();for(let i=0;i<6;i++)fdRoleMatch(p,90,true);return !fdRoleStatus(p).unhappy&&p.morale===80})()"));
+assert(run("(()=>{let p=rolePlayer();for(let i=0;i<6;i++)fdRoleMatch(p,0,true);for(let i=0;i<6;i++)fdRoleMatch(p,90,true);return !fdRoleStatus(p).unhappy&&fdRoleStatus(p).count===6})()"));
+assert(run("(()=>{let p=rolePlayer();for(let i=0;i<4;i++)fdRoleMatch(p,0,true);p.club=2;return fdRoleStatus(p).count===0&&!fdRoleStatus(p).unhappy})()"));
+assert(run("(()=>{let p=rolePlayer();for(let i=0;i<4;i++)fdRoleMatch(p,0,true);p.fdTerm.role='backup';return fdRoleStatus(p).count===0&&!fdRoleStatus(p).unhappy})()"));
+assert(run("(()=>{let p=rolePlayer({fdTerm:{role:'backup'}});for(let i=0;i<6;i++)fdRoleMatch(p,0,true);return !fdRoleStatus(p).unhappy})()"));
+console.log('Contract role expectations, eligibility, bounded history, transfer reset and recovery passed');
