@@ -70,7 +70,9 @@ jobs:
             if curl --fail --silent --show-error --location --compressed --max-time 30 "https://football-dynasty-27.web.app/?release=$GITHUB_SHA" -o /tmp/fd-live-index.html &&
                curl --fail --silent --show-error --location --compressed --max-time 30 "https://football-dynasty-27.web.app/career-hub.js?release=$GITHUB_SHA" -o /tmp/fd-live-hub.js &&
                cmp -s public/index.html /tmp/fd-live-index.html &&
-               cmp -s public/career-hub.js /tmp/fd-live-hub.js; then
+               cmp -s public/career-hub.js /tmp/fd-live-hub.js &&
+               curl --fail --silent --show-error --location --compressed --max-time 30 "https://football-dynasty-27.web.app/tactics.css?release=$GITHUB_SHA" -o /tmp/fd-live-style.css &&
+               cmp -s public/tactics.css /tmp/fd-live-style.css; then
               echo "Public HTML and hub script match this release"
               exit 0
             fi

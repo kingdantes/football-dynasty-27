@@ -72,3 +72,7 @@ assert(run('fdV19BonusAmount({appearanceBonus:50},{minutes:0})===0&&fdV19BonusAm
 assert(run('(()=>{const p={club:1,wage:1000,value:1e6,potential:80,ability:70,contract:3},q=fdV19LoanQuote(p);return q.fee>1e6&&q.wage===1200&&q.years===3})()'));
 assert(run('(()=>{const p={club:1,wage:1000},c={id:1,cash:1e6,budget:1e6,revenue:1e6},l={buyer:1,parent:2,option:{fee:1e5,wage:2000,years:3}};return fdV19LoanCheck(p,c,l,0,50000)===""&&fdV19LoanCheck(p,{...c,budget:1},l,0,50000)!==""&&fdV19LoanCheck(p,c,l,0,699999)!==""})()'));
 console.log('Development league: fixtures, eligibility, deterministic score, forfeits, senior depth and loan/bonus rules passed');
+
+assert(run('fdEliteSeries([{year:2026,week:1,cash:20},{year:2026,week:2,cash:NaN}],"cash").length===1'));
+assert(run('fdEliteSeries(Array.from({length:30},(_,i)=>({year:2026,week:i+1,cash:i})),"cash").length===24'));
+console.log('Elite history chart series: finite values and bounded data passed');

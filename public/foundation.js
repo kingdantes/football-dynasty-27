@@ -992,7 +992,7 @@ function fdFoundationOverview(c){
 }
 function fdFoundationHistory(){
  const rows=fdFoundationState(S)?.reports||[];
- return '<section class="card"><h3>Haftalık kariyer arşivi</h3><p>İlerletilen her tamamlanmış haftanın sonunda en fazla '+fdFoundationHistoryLimit+' özet saklanır. Eski haftalara geriye dönük veri uydurulmaz. Kulüp değişiminde önceki kulüp kayıtları korunur.</p>'+table(['Sezon / hafta','Kulüp','Puan','Kond.','Moral','Sakat','Nakit','Borç','Servet'],rows.slice().reverse().map(x=>({cells:[x.year+' / '+x.week,esc(club(x.club)?.name||'İşsiz'),x.points,'%'+x.fitness,'%'+x.morale,x.injured,money(x.cash),money(x.debt),money(x.wealth)]})))+'</section>';
+ return '<section class="card"><h3>Haftalık kariyer arşivi</h3><p>İlerletilen her tamamlanmış haftanın sonunda en fazla '+fdFoundationHistoryLimit+' özet saklanır. Eski haftalara geriye dönük veri uydurulmaz. Kulüp değişiminde önceki kulüp kayıtları korunur.</p>'+fdEliteHistoryCharts(rows,me())+table(['Sezon / hafta','Kulüp','Puan','Kond.','Moral','Sakat','Nakit','Borç','Servet'],rows.slice().reverse().map(x=>({cells:[x.year+' / '+x.week,esc(club(x.club)?.name||'İşsiz'),x.points,'%'+x.fitness,'%'+x.morale,x.injured,money(x.cash),money(x.debt),money(x.wealth)]})))+'</section>';
 }
 function fdFoundationSearchPage(){
  const q=fdFoundationSearch(S.players,S.clubs,fdFoundationQuery);
