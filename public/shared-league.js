@@ -44,10 +44,10 @@ function fdSharedLeagueResolve(room,uid,revision,commands,seed,proposals={}){
 }
 
 function fdOnlineCatalog(){return realClubs.map((c,i)=>({id:i+1,name:c.name,country:c.country,tier:c.tier,league:c.league}))}
-function fdOnlineWorld(a,b){
+function fdOnlineWorld(a,b,legacySingle=false){
  if(S!==null)throw Error('Önce tek kişilik kariyerden çık.');
- const x=realClubs[a-1],y=realClubs[b-1];if(!x||!y||a===b)throw Error('İki farklı kulüp seçilmeli.');
- const countries=new Set([x.country,y.country]),leagues=activeWorld.filter(l=>countries.has(l.country)),included=new Set(leagues.map(l=>l.code));if(!leagues.length)throw Error('Lig bulunamadı.');if(leagues.reduce((n,l)=>n+l.clubs.length,0)>100)throw Error('Bu ülke birleşimi beta dünya sınırını aşıyor.');
+ const x=realClubs[a-1],y=realClubs[b-1];if(!x||!y||a===b||legacySingle&&(x.country!==y.country||x.tier!==y.tier))throw Error('İki farklı kulüp seçilmeli.');
+ const countries=new Set([x.country,y.country]),leagues=activeWorld.filter(l=>countries.has(l.country)&&(!legacySingle||l.tier===x.tier)),included=new Set(leagues.map(l=>l.code));if(!leagues.length)throw Error('Lig bulunamadı.');if(leagues.reduce((n,l)=>n+l.clubs.length,0)>100)throw Error('Bu ülke birleşimi beta dünya sınırını aşıyor.');
  const before=window.fdCreatingReal;try{
  configureWorld(true);window.fdCreatingReal=true;
  S={fdShared:true,worldVersion:5,version:1,year:2026,week:1,nextId:1,clubs:[],players:[],news:[],history:[],last:[],transferHistory:[],leagueConfig:leagues.map(l=>[l.country,l.tier,l.name]),fdSharedCountries:[...countries],dataRelease:sourceWorld.asOf,mode:'best',formation:'4-3-3',tactic:'balanced',subAuto:true,manager:{club:0}};
