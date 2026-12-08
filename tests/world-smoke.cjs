@@ -9,13 +9,13 @@ const html=fs.readFileSync('public/index.html','utf8');
 const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(inline,{filename:'index.inline.js'}).runInContext(ctx);
 const moduleCode=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;\s*$/gm,'');new vm.Script(moduleCode,{filename:'cloud-module-syntax.js'});
-for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p}).runInContext(ctx);
+for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p}).runInContext(ctx);
 for(const [k,v] of Object.entries({managerName:'Test',managerBirth:'1996-02-10',managerNation:'Türkiye',managerBirthplace:'İstanbul',managerGender:'Erkek',managerLicense:'UEFA Pro',careerType:'club',clubChoice:'1'}))get(k).value=v;
 const run=code=>vm.runInContext(code,ctx,{timeout:180000});
 run('configureWorld(true);newGame()');
 const stats=JSON.parse(run('JSON.stringify({clubs:S.clubs.length,players:S.players.length,leagues:leagueDefs.length,ids:new Set(S.players.map(p=>p.sourceKey)).size,valid:valid(S),allReal:S.players.every(p=>p.dataSource==="real-source"),lineup:S.lineup.filter(Boolean).length,facility:S.clubs.every(c=>c.facilities?.academy>=1),snapshotBytes:JSON.stringify(S).length})'));
 console.log('Initial world',stats);
-function checkSaveSize(){const raw=run('JSON.stringify(S)');const gzip=zlib.gzipSync(raw);const encoded=gzip.toString('base64');console.log('Save size: JSON',Buffer.byteLength(raw),'gzip',gzip.length,'base64',encoded.length);assert(encoded.length<9*1024*1024,'Cloud payload exceeds safety threshold');assert.equal(zlib.gunzipSync(Buffer.from(encoded,'base64')).toString(),raw);}
+function checkSaveSize(){const raw=run('JSON.stringify(S)');const coded=run('fdEncodeSave(JSON.stringify(S))');ctx.coded=coded;const restored=run('fdDecodeSave(coded)');assert.deepEqual(JSON.parse(restored),JSON.parse(raw));const gzip=zlib.gzipSync(coded);const encoded=gzip.toString('base64');console.log('Save size: JSON',Buffer.byteLength(raw),'gzip',gzip.length,'base64',encoded.length);assert(encoded.length<9*1024*1024,'Cloud payload exceeds safety threshold');assert.equal(zlib.gunzipSync(Buffer.from(encoded,'base64')).toString(),coded);}
 checkSaveSize();
 assert(stats.clubs>=50);assert(stats.players>=2000);assert(stats.leagues>=5);assert.equal(stats.players,stats.ids);assert(stats.valid);assert(stats.allReal);assert.equal(stats.lineup,11);assert(stats.facility);
 // A greedy first slot would steal the optimal player for the second slot.
@@ -38,7 +38,7 @@ const snap=run('JSON.stringify(S)');
 ctx.saved=snap;
 run('gameCloud.load(JSON.parse(saved))');
 assert.equal(run('S.worldVersion'),5);assert.equal(run('S.week'),5);assert.equal(run('leagueDefs.length'),stats.leagues);
-run('advance(47)');assert.equal(run('S.week'),52);assert(run('S.clubs.every(c=>c.stats.p===2*(S.clubs.filter(x=>x.country===c.country&&x.tier===c.tier).length-1))'));console.log('All clubs played full provisional double-round-robin seasons');run('advance(1)');
+run('advance(47)');assert.equal(run('S.week'),52);assert(run('S.clubs.every(c=>c.stats.p===2*(S.clubs.filter(x=>x.country===c.country&&x.tier===c.tier).length-1))'));console.log('All clubs played full provisional double-round-robin seasons');assert(run('fdCups().competitions.length>50'));assert(run('fdCups().competitions.every(c=>c.winner>0&&c.teams.length===1)'));assert(run('S.fdMatchReports.length>0'));assert(run('S.fdMatchReports.some(r=>r.rows.length>0)'));console.log('Domestic and continental cups completed without changing league totals');run('advance(1)');
 assert.equal(run('S.year'),2027);assert(run('S.players.some(p=>p.generated)'));assert(run('valid(S)'));
 console.log('Season rollover, youth intake and max save reload passed');
 checkSaveSize();
@@ -49,3 +49,9 @@ const old=run('JSON.stringify(S)');ctx.old=old;
 run('configureWorld(true);gameCloud.load(JSON.parse(old))');
 assert.equal(run('S.worldVersion'),4);assert.equal(run('S.clubs.length'),216);assert.equal(run('leagueDefs.length'),11);
 console.log('Legacy v04 save loaded without changing club count');
+
+run('S.week=28;let buyer=me(),seller=S.clubs.find(c=>c.country!==buyer.country&&roster(c.id).length>15);let target=roster(seller.id).find(p=>p.age>=18&&p.age<30);seller.rep=45;target.loyalty=25;target.ambition=45;target.nat=buyer.country;target.contract=1;target.wage=1000;target.ability=40;target.morale=80;buyer.rep=99;buyer.quality=99;buyer.revenue=1e9;buyer.cash=1e8;buyer.budget=1e8;buyer.ban=0;let terms={type:"pre",fee:0,deferred:0,wage:2000,years:3,role:"star",agent:1000,bonus:0,release:0};');
+assert(run('fdCanPre(target,buyer)'));assert.equal(run('fdEvaluate(target,buyer,terms)'),'');run('fdApplyDeal(target,buyer,terms)');assert.equal(run('fdReserve(buyer)'),24000);assert.equal(run('willingness(target,buyer,2000)'),0);
+run('S.week=52;endSeason()');assert(run('playerById(target.id)?.club===buyer.id'));assert.equal(run('fdContracts().pre.length'),0);console.log('International precontract, wage reservation and season-end arrival passed');
+run('S.week=1;let loanTarget=roster(seller.id).find(p=>p.age<30&&!p.injury);loanTarget.loyalty=25;loanTarget.ambition=45;loanTarget.nat=buyer.country;loanTarget.contract=3;loanTarget.wage=2000;loanTarget.ability=40;loanTarget.value=100000;let loanTerms={type:"loan",fee:10000,deferred:0,wage:1200,years:1,role:"star",agent:0,bonus:0,release:0};buyer.revenue=1e9;buyer.cash=1e8;buyer.budget=1e8;buyer.ban=0;');
+assert.equal(run('fdEvaluate(loanTarget,buyer,loanTerms)'),'');run('fdApplyDeal(loanTarget,buyer,loanTerms)');assert(run('loanTarget.club===buyer.id&&loanTarget.wage===1200'));run('S.week=52;endSeason()');assert(run('playerById(loanTarget.id)?.club===seller.id&&playerById(loanTarget.id)?.wage===2000'));console.log('Loan arrival and season-end return passed');

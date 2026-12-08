@@ -86,7 +86,7 @@ start=function(){
  oldStart();
  const notice=$('app').querySelector('.notice');
  if(notice)notice.textContent='Maksimum ayrıntı · '+activeWorld.length+' oynanabilir kaynak ligi · '+realClubs.length+' kulüp · '+realClubs.reduce((n,c)=>n+c.players.length,0)+' gerçek oyuncu kaydı. Veri tarihi '+sourceWorld.asOf+'. Lig formatları, yetenek ve mali değerler simülasyon. Eksik ligler veri kataloğunda gösterilir.';
- $('headerText').textContent='Kariyer simülasyonu · v0.7';
+ $('headerText').textContent='Kariyer simülasyonu · v0.8';
  const select=$('countryChoice');if(select&&[...select.options].some(o=>o.value==='Türkiye')){select.value='Türkiye';refreshLeagues()}
 };
 newGame=function(){
