@@ -8,7 +8,7 @@ fdReady=function(p){return fdReadyV08(p)&&!(p.fdBan>0)};
 function fdMatchSide(c,home){
  let mine=c.id===S.manager.club,formation=mine?S.formation:'4-3-3',slots=formationMap[formation]||POS;
  let line=choose(c,mine?S.mode:'best',formation,mine),bench=chooseBench(c,line,mine?S.mode:'best').map(playerById).filter(Boolean);
- let players={};for(let p of line.map(playerById).filter(Boolean).concat(bench))players[p.id]={id:p.id,name:p.name,pos:p.pos,ability:p.ability,fitness:p.fitness,form:p.form,morale:p.morale,finishing:p.attrs?.Bitiricilik||10,passing:p.attrs?.Pas||10,minutes:0,goals:0,assists:0,yellow:0,red:0,injury:0,started:line.includes(p.id),used:line.includes(p.id)};
+ let players={};for(let p of line.map(playerById).filter(Boolean).concat(bench))players[p.id]={id:p.id,name:p.name,pos:p.pos,ability:p.ability,fitness:p.fitness,form:p.form,morale:p.morale,finishing:p.attrs?.Bitiricilik||10,passing:p.attrs?.Pas||10,setpiece:p.attrs?.['Duran top']||10,heading:p.attrs?.['Kafa vuruşu']||10,tackling:p.attrs?.['Top kapma']||10,minutes:0,goals:0,assists:0,yellow:0,red:0,injury:0,started:line.includes(p.id),used:line.includes(p.id)};
  let instructions=mine?{...fdInstructions()}:{press:'normal',tempo:'normal',width:'normal'};
  return {id:c.id,name:c.name,home,mine,formation,slots:slots.slice(),line:line.slice(),bench:bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?S.tactic:fdCoach(c).tactic||'balanced',instructions,staff:mine?(fdStaff(c).find(x=>x.role==='assistant')?.rating||50):fdCoach(c).rating};
 }
@@ -29,14 +29,14 @@ function fdMinute(m){
  if(m.finished)return;m.minute++;let [a,b]=m.sides,ap=fdPower(a),bp=fdPower(b);
  for(let s of m.sides)for(let p of fdActive(s)){p.minutes++;p.fitness=clamp(p.fitness-(s.instructions.press==='high'?.27:s.instructions.press==='low'?.13:.20)-(s.instructions.tempo==='high'?.055:0)-.12*(fdRoleEffect(s,p,'work')-1),20,100)}
  const share=clamp(.5+(ap-bp)*.006+(a.home?.025:0)+(a.instructions.press==='high'?.02:0)-(b.instructions.press==='high'?.02:0),.24,.76);
- let attack=Math.random()<share?a:b,defend=attack===a?b:a;attack.possession++;fdRoleMinute(m,attack,defend);if(m.interactive){const progress=attack.home?1:-1;m.visual={team:attack.id,x:clamp(50+progress*(9+Math.random()*24),5,95),y:12+Math.random()*76,kind:'possession'}}
+ let attack=Math.random()<share?a:b,defend=attack===a?b:a;attack.possession++;let offside=fdRoleMinute(m,attack,defend);if(m.interactive){const progress=attack.home?1:-1;m.visual={team:attack.id,x:clamp(50+progress*(9+Math.random()*24),5,95),y:12+Math.random()*76,kind:'possession'}}
  let aa=attack===a?ap:bp,dd=attack===a?bp:ap;
  let chance=clamp(.23+(aa-dd)*.0025+(attack.tactic==='attack'?.045:attack.tactic==='defense'?-.04:0)+(attack.instructions.tempo==='high'?.035:attack.instructions.tempo==='low'?-.025:0)+(attack.instructions.width==='high'?.012:0)+(fdRoleChance(attack)-1)*.03-(fdRoleDefense(defend)-1)*.03+(attack.team?.build==='direct'?.015:0),.07,.46);
- if(Math.random()<chance){
-  let attackers=fdActive(attack).filter(p=>p.pos!=='GK'),shooter=fdWeighted(attackers,p=>(['ST','LW','RW','AM'].includes(p.pos)?3:1)*(p.finishing+5)*fdRoleEffect(attack,p,'shot'));if(shooter){attack.shots++;if(m.interactive)m.visual={team:attack.id,x:attack.home?83:17,y:28+Math.random()*44,kind:'shot'};
+ if(!offside&&Math.random()<chance){
+  let attackers=fdActive(attack).filter(p=>p.pos!=='GK'),shooter=fdWeighted(attackers,p=>(['ST','LW','RW','AM'].includes(p.pos)?3:1)*(p.finishing+5)*fdRoleEffect(attack,p,'shot'));if(shooter){attack.shots++;shooter.shots=(shooter.shots||0)+1;if(m.interactive)m.visual={team:attack.id,x:attack.home?83:17,y:28+Math.random()*44,kind:'shot'};
    let keeper=fdActive(defend).find(p=>p.pos==='GK'),quality=clamp(.075+(shooter.finishing-10)*.006+(aa-dd)*.0016+(keeper?-(keeper.ability-55)*.0007:.12)+Math.random()*.075,.025,.45);
    attack.xg+=quality;let goal=Math.random()<quality;
-   let on=goal||Math.random()<.31;if(on)attack.onTarget++;if(on&&!goal&&keeper)defend.saves++;
+   let on=goal||Math.random()<.31;if(on){attack.onTarget++;shooter.onTarget=(shooter.onTarget||0)+1}if(on&&!goal&&keeper){defend.saves++;keeper.saves=(keeper.saves||0)+1}
    if(goal){if(m.interactive)m.visual={team:attack.id,x:attack.home?98:2,y:50,kind:'goal'};attack.goals++;shooter.goals++;let assist=fdWeighted(attackers.filter(p=>p.id!==shooter.id),p=>(p.passing+2)*fdRoleEffect(attack,p,'create'));let credited=assist&&Math.random()<.78;if(credited)assist.assists++;fdEvent(m,attack,'goal',shooter,credited?('Asist: '+assist.name):'');}
    else if(Math.random()<.15){attack.corners++;if(m.interactive)fdEvent(m,attack,'corner',fdSetPiecePlayer(attack,'corner'),'Korner');if(Math.random()<.35)fdSetPieceAttempt(m,attack,defend,'corner');}
   }
@@ -56,7 +56,7 @@ function fdApplyMatch(m,a,b){
   for(let p of roster(c.id)){
    if(p.fdBan>0)p.fdBan--;
    let x=s.players[p.id];if(!x||!x.minutes){if(p.ability>=c.quality&&!p.injury)p.morale=clamp(p.morale-1,20,100);continue}
-   p.apps++;if(x.started)p.starts++;p.goals+=x.goals;p.fdAssists=(p.fdAssists||0)+x.assists;p.fdMinutes=(p.fdMinutes||0)+x.minutes;
+   for(let [a,b] of [['fdPasses','passes'],['fdCompleted','completed'],['fdShots','shots'],['fdOnTarget','onTarget'],['fdTackles','tackles'],['fdSaves','saves']])if(x[b])p[a]=(p[a]||0)+x[b];p.apps++;if(x.started)p.starts++;p.goals+=x.goals;p.fdAssists=(p.fdAssists||0)+x.assists;p.fdMinutes=(p.fdMinutes||0)+x.minutes;
    p.fitness=Math.min(p.fitness,Math.round(x.fitness));p.morale=clamp(p.morale+(g>h?2:g<h?-3:0),20,100);
    p.form=clamp(p.form*.45+(6.3+(g-h)*.18+x.goals*.65+x.assists*.35-x.red*.9+rnd(-6,7)/10)*.55,4,10);
    p.fdYellow=(p.fdYellow||0)+x.yellow;p.fdRed=(p.fdRed||0)+x.red;
