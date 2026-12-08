@@ -38,6 +38,7 @@ jobs:
           python scripts/build_world.py source
       - name: Validate online engine and browser
         run: |
+          node --check public/career-hub.js
           node --check public/shared-league.js
           node --check public/online-ui.js
           node --check public/online-cloud.js
@@ -45,3 +46,4 @@ jobs:
           node tests/online-league.cjs
           npm install --no-save --no-package-lock playwright-core@1.55.0
           node tests/career-hub-browser.cjs
+          node tests/online-browser.cjs
