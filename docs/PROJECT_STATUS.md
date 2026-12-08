@@ -45,3 +45,9 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - Exact v1.3.9 candidate 6ea7dc4ebcace97a50bec38c7535429987748f71 passed World #34 and Online #25. PR #22 merged to main at 32aa2c7255201e19647198702bdb976f49fea62f; Firebase deployment 48169493040 was running at inspection. The UI version label was not changed in the verified candidate; it still says v1.3.8 until a tested label change.
 - v1.4.1 branch follows v1.4.0, not yet deployed. Explicit contract role playing-time targets use last six eligible club matches, require at least four for complaints, exclude unavailable injured/suspended players, and consider simulated loyalty, professionalism and ambition. Remove old season-start/appearance ratio penalty. Clear tracking on transfer; role/club changes reset interpretation. New profile and staff mood panels. No automatic transfer or personality rewriting. Shared mode does not yet negotiate explicit roles.
 - Nine focused regression assertions; candidate tests required before publication.
+
+## v1.4.2 aday — Mentorluk ve takım liderliği
+- v1.3.9 main yayını 48169493040 inceleme anında sürüyor; v1.4.0 ve v1.4.1 ayrı dallarda. Bu dal v1.4.1 üzerine eklenmiştir, canlıya alınmadı.
+- Solo teknik ekip/antrenman merkezinde manuel mentor eşleştirme, 6 grup/2 öğrenci mentor sınırı, 27+ yaş ve 15+ profesyonellik, genç oyuncu 23 yaş ve altı; mentorun profesyonelliği daha yüksek olmalı. Ortak dil ve fiziksel hazır olma şartı; 24 puanlık gelişim, haftada 1–2 puan. Haftalık tekrar işleme önlenir, kulüp/yaş/değer geçerliliği kontrol edilir. Yetenek/potansiyel doğrudan değiştirilmez. Kişilik etiketi profesyonellik değişince güncellenir.
+- Takım liderliği puanı yalnızca simülasyon önerisidir, kaptanlık veya maç gücü değişikliği değildir. Ortak kariyer protokolü değişmedi.
+- 14 bağımsız test eklendi; sonuçlar doğrulanmadan yayın yapılmamalı. Gerçek oyuncuların kişilikleri hakkında kaynak iddiası yok.

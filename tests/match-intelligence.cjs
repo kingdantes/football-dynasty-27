@@ -116,3 +116,22 @@ assert(run("(()=>{let p=rolePlayer();for(let i=0;i<4;i++)fdRoleMatch(p,0,true);p
 assert(run("(()=>{let p=rolePlayer();for(let i=0;i<4;i++)fdRoleMatch(p,0,true);p.fdTerm.role='backup';return fdRoleStatus(p).count===0&&!fdRoleStatus(p).unhappy})()"));
 assert(run("(()=>{let p=rolePlayer({fdTerm:{role:'backup'}});for(let i=0;i<6;i++)fdRoleMatch(p,0,true);return !fdRoleStatus(p).unhappy})()"));
 console.log('Contract role expectations, eligibility, bounded history, transfer reset and recovery passed');
+
+run(slice(life,'function fdLeadershipScore(','function fdMentorAssign('));
+run(slice(life,'function fdMentorWeek(','function fdMentorPanel('));
+run("function mentorPerson(id,age,professionalism,extra={}){return {id,age,professionalism,club:1,fitness:95,injury:0,languages:{Türkçe:100},ambition:60,loyalty:60,...extra}}");
+assert(run("fdMentorEligible(mentorPerson(1,31,18),mentorPerson(2,20,8))"));
+assert(!run("fdMentorEligible(mentorPerson(1,26,18),mentorPerson(2,20,8))"));
+assert(!run("fdMentorEligible(mentorPerson(1,31,14),mentorPerson(2,20,8))"));
+assert(!run("fdMentorEligible(mentorPerson(1,31,18),mentorPerson(2,24,8))"));
+assert(!run("fdMentorEligible(mentorPerson(1,31,18),mentorPerson(2,20,8,{club:2}))"));
+assert.equal(run("fdMentorStep(mentorPerson(1,31,18),mentorPerson(2,20,8,{languages:{English:100}}),7).status"),'language');
+assert.equal(run("fdMentorStep(mentorPerson(1,31,18),mentorPerson(2,20,8,{injury:1}),7).progress"),7);
+assert.equal(run("fdMentorStep(mentorPerson(1,31,18),mentorPerson(2,20,8),22).gain"),1);
+assert(run("(()=>{let c={id:1},m=mentorPerson(1,31,18),p=mentorPerson(2,20,8);return fdMentorAdd(c,m,p)&&!fdMentorAdd(c,m,p)&&fdMentorAdd(c,m,mentorPerson(3,20,8))&&!fdMentorAdd(c,m,mentorPerson(4,20,8))})()"));
+assert(run("(()=>{let c={id:1},m=mentorPerson(1,31,18),p=mentorPerson(2,20,8);fdMentorAdd(c,m,p);const find=id=>id===1?m:p;for(let i=0;i<12;i++){fdMentorWeek(c,i,find);fdMentorWeek(c,i,find)}return p.professionalism===9&&c.fdMentoring.pairs[0].progress===0})()"));
+assert(run("(()=>{let c={id:1},m=mentorPerson(1,31,18),p=mentorPerson(2,20,8);fdMentorAdd(c,m,p);p.club=2;fdMentorWeek(c,1,id=>id===1?m:p);return c.fdMentoring.pairs.length===0&&p.professionalism===8})()"));
+assert.equal(run("fdSimPersonality(mentorPerson(2,20,16))"),'Profesyonel');
+assert.equal(run("fdSimPersonality(mentorPerson(2,20,8))"),'Lakayit');
+assert(run("fdLeadershipScore(mentorPerson(1,31,18))>fdLeadershipScore(mentorPerson(2,20,8))"));
+console.log('Mentoring eligibility, language, workload, bounded groups, weekly idempotency and personality progression passed');
