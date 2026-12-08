@@ -48,10 +48,10 @@
             ".validate": "newData.val() === true"
           },
           "formation": {
-            ".validate": "newData.isString() && newData.val().length <= 12"
+            ".validate": "newData.val() === '4-3-3' || newData.val() === '4-4-2' || newData.val() === '4-2-3-1' || newData.val() === '3-5-2' || newData.val() === '4-1-4-1' || newData.val() === '4-3-3 DM' || newData.val() === '4-2-2-2' || newData.val() === '3-4-3' || newData.val() === '5-3-2' || newData.val() === '4-4-2 Elmas'"
           },
           "mode": {
-            ".validate": "newData.isString() && newData.val().length <= 16"
+            ".validate": "newData.val() === 'best' || newData.val() === 'rotation' || newData.val() === 'young' || newData.val() === 'potential' || newData.val() === 'value' || newData.val() === 'form' || newData.val() === 'balanced' || newData.val() === 'fitness'"
           },
           "tactic": {
             ".validate": "newData.val() === 'balanced' || newData.val() === 'attack' || newData.val() === 'defense'"
