@@ -1,7 +1,7 @@
 name: World and tactics candidate
 on:
   push:
-    branches: [match-management-v09]
+    branches: [world-depth-v10]
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +33,7 @@ jobs:
           node --check public/match-engine.js
           node --check public/club-life.js
           node --check public/national.js
+          node --check public/world-depth.js
           node tests/world-smoke.cjs
       - name: Chromium UI smoke test
         run: |
