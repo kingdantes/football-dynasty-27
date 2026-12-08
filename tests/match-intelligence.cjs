@@ -164,3 +164,18 @@ assert(run("(()=>{let m=managerFixture();fdManagerSetContract(m,{club:1,years:1,
 assert(run("(()=>{let m=managerFixture();fdManagerSetContract(m,{club:1,years:1,salary:4000},100);m.club=2;return fdManagerContractTick(m,101)&&!m.fdEmployment})()"));
 assert(run("(()=>{let m=managerFixture(),c=[jobFixture(2)],raw=JSON.stringify([m,c]);fdManagerJobs(m,c,1);return JSON.stringify([m,c])===raw})()"));
 console.log('Manager job shortlist, negotiation, fixed wage and contract expiry passed');
+
+run(slice(contracts,'function fdScoutStatus(','function fdScoutTick(){'));
+run(slice(contracts,'function fdScoutDiscover(','let fdScoutCriteria='));
+run("function scoutFixture(id,extra={}){return {id,club:2,age:19,pos:'ST',ability:65,potential:85,value:1e6,wage:2000,injury:0,...extra}}");
+assert.equal(run("fdScoutStatus({ready:10},9)"),'pending');
+assert.equal(run("fdScoutStatus({ready:10},10)"),'legacy');
+assert.equal(run("fdScoutStatus({ready:10,snapshot:{when:10}},17)"),'ready');
+assert.equal(run("fdScoutStatus({ready:10,snapshot:{when:10}},18)"),'stale');
+assert(run("(()=>{let p=scoutFixture(1),q=fdScoutSnapshot(p,90,10),r=fdScoutSnapshot(p,30,10);return q.ability[1]-q.ability[0]<r.ability[1]-r.ability[0]})()"));
+assert(run("(()=>{let p=scoutFixture(1,{ability:99,potential:100}),q=fdScoutSnapshot(p,30,10);return q.ability[1]===100&&q.potential[1]===100})()"));
+assert(run("(()=>{let p=scoutFixture(1),r={ready:10,club:1,player:1,level:80};fdScoutTickReports([r],9,()=>p,()=>({}),()=>90);if(r.snapshot)return false;fdScoutTickReports([r],10,()=>p,()=>({}),()=>90);let old=JSON.stringify(r.snapshot);p.value=2e6;p.ability=80;fdScoutTickReports([r],11,()=>p,()=>({}),()=>90);return old===JSON.stringify(r.snapshot)&&r.snapshot.level===80})()"));
+assert(run("fdScoutDiscover([scoutFixture(1),scoutFixture(2,{club:1}),scoutFixture(3,{age:30}),scoutFixture(4,{pos:'GK'}),scoutFixture(5,{value:2e6})],{id:1},{position:'ST',maxAge:23,maxFee:1e6}).map(p=>p.id).join()==='1'"));
+assert.equal(run("fdScoutDiscover(Array.from({length:30},(_,i)=>scoutFixture(i+1)),{id:1},{maxAge:23}).length"),12);
+assert(run("(()=>{let ps=[scoutFixture(1),scoutFixture(2,{potential:95})],raw=JSON.stringify(ps);return fdScoutDiscover(ps,{id:1},{maxAge:23})[0].id===2&&JSON.stringify(ps)===raw})()"));
+console.log('Scouting snapshots, report age, confidence, discovery filters and bounded results passed');

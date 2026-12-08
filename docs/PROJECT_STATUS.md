@@ -62,3 +62,9 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - Haftalık en fazla 12 simüle iş teklifi; itibar, dil, lisans ve deterministik haftalık sıralama. 1–3 yıl süre, temel/%10/%20 maaş teklifi; anlaşma şartları reddedilebilir. Sabit sözleşme maaşı sezon geçişinde korunur, süre bitince varsayılan maaşa döner; işten çıkarılma ve istifa sözleşmeyi temizler. Eski kayıtlarda sözleşme alanı zorunlu değil.
 - Kişisel varlık satın alımında tip/fiyat doğrulaması. Arayüzde üç dosyada v1.4.4 etiketi güncellendi. 11 yeni bağımsız test; aday sürüm, yayınlanmadı.
 - Gerçek iş ilanı, kulüp boş pozisyonu, tazminat veya zorunlu sözleşme bitiminde işsizlik simülasyonu yok.
+
+## v1.4.5 aday — Gözlemci ağı
+- v1.4.2 main yayını 48171813280 son kontrolde devam ediyordu. v1.4.3 aday testleri başarılı; v1.4.4 ilk iş akışları iptal edildi, bu başarısızlık veya başarı kanıtı değildir.
+- Gözlem raporları hazırlık tarihi, gözlemci seviyesinin görev başındaki değeri, tamamlanma anındaki yetenek/potansiyel aralığı, değer, maaş, kulüp ve sakatlık bilgisini saklar. Rapor canlı değerlerle sessizce güncellenmez. Sekiz hafta sonra yenilenebilir; eski kayıtlar için ilk uygun haftada tarihli yeni değerlendirme oluşturulur.
+- Kulüp başına beş bekleyen görev, küresel arşiv azami 120, mali rezerv kontrolü ve geçmiş rapor karşılaştırması. Genç aday keşfi mevki, yaş ve piyasa değeri filtresiyle en fazla 12 aday. Gerçek gizli yetenek verisi değil; veritabanı açık kalır.
+- 10 regresyon, solo haftalık entegrasyon; ortak protokol değişmedi. Yeni dalda sürüm etiketi düzeltmesi ve CI doğrulaması gerekli; yayınlanmadı.
