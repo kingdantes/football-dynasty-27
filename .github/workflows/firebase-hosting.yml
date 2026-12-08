@@ -5,6 +5,8 @@ on:
     paths:
       - 'public/**'
       - 'firebase.json'
+      - 'scripts/**'
+      - 'tests/**'
       - '.github/workflows/firebase-hosting.yml'
   workflow_dispatch:
 permissions:
@@ -15,13 +17,24 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Check hosting files
         run: |
           test -s public/index.html
           node -e "const c=require('./firebase.json');if(c.hosting.public!=='public')process.exit(1)"
+      - name: Build pinned real football dataset
+        run: |
+          mkdir -p source
+          curl --fail --location --retry 2 --max-time 180 'https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.40.0/openfootballbase-data.tar.gz' -o source/release.tar.gz
+          tar -xzf source/release.tar.gz -C source
+          python -m pip install --quiet duckdb==1.4.4
+          python scripts/build_world.py source
+      - name: Verify engine and cloud payload before deployment
+        run: |
+          node --check public/world-engine.js
+          node tests/world-smoke.cjs
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
