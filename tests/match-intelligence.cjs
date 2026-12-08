@@ -89,3 +89,16 @@ assert(run("(()=>{const c=economyFixture({cash:-100,budget:1000});fdEconomyEnsur
 assert.equal(run("fdEconomyClose(economyFixture({debt:0}),1e7)"),0,'No payment on zero debt');
 assert.deepEqual(JSON.parse(run("JSON.stringify(fdEconomyObligations({id:1},{loans:[{parent:1,buyer:2,player:8,wage:4000}],installments:[{buyer:1,remaining:100000}]},()=>({club:2,wage:1000})))")),{loan:36000,installments:100000});
 console.log('Dynamic club economy and cash/debt accounting regressions passed');
+
+const life=fs.readFileSync('public/club-life.js','utf8');
+run(slice(life,'function fdDelegatedTraining(','function fdSetDelegation('));
+run("function trainingTeam(n,fitness,extra={}){return Array.from({length:n},()=>({fitness,age:22,potential:80,ability:65,injury:0,...extra}))}");
+assert.equal(run("fdDelegatedTraining(trainingTeam(20,65),90,'development').focus"),'recovery');
+assert.equal(run("fdDelegatedTraining(trainingTeam(20,95),90,'development').focus"),'passing');
+assert.equal(run("fdDelegatedTraining(trainingTeam(20,95),50,'development').focus"),'balanced');
+assert.equal(run("fdDelegatedTraining(trainingTeam(20,84),90,'balanced').intensity"),'low');
+assert.equal(run("fdDelegatedTraining(trainingTeam(20,95),90,'balanced').intensity"),'normal');
+assert.equal(run("fdDelegatedTraining(trainingTeam(20,95,{injury:1}),90,'development').focus"),'recovery');
+assert.equal(run("fdDelegatedTraining([...trainingTeam(15,95),...trainingTeam(5,65)],90,'development').focus"),'recovery');
+assert(run("(()=>{let t=trainingTeam(20,95),raw=JSON.stringify(t);fdDelegatedTraining(t,80,'development');return JSON.stringify(t)===raw})()"));
+console.log('Delegated training workload, youth development and read-only decisions passed');

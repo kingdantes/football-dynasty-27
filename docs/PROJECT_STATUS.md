@@ -35,3 +35,8 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - 12 aylık mali görünüm, teknik ekip, kiralık maaş yükü, kalan bonservis taksitleri, faiz ve güvenlik rezervi; solo ve ortak arayüz. Nakit/bütçe kapanışı, mali ceza sonrası borçlanma ve 13 hafta yaptırım süresi düzeltmesi.
 - Pozitif tahmini bakiye ve nakit fazlası varsa rezerv/transfer bütçesi korunarak sınırlı otomatik anapara geri ödemesi; manuel borç ödeme de rezervi korur. Kasa ve borç eşit azalır.
 - Yeni bağımsız ekonomi testleri; tüm aday testleri yeniden çalıştırılmalı. Uzun vadeli finans dengesi henüz ölçülmemiştir.
+
+## Ayrı geliştirme dalı — v1.4.0 Staff Automation
+- v1.3.9 kesin aday commit 6ea7dc4ebcace97a50bec38c7535429987748f71: ortak kariyer ve emülatör testleri geçti (48168244605); solo dünya testi sürerken bu dal ayrıldı. O testin iptal edilmemesi için v1.3.9 dalına yeni commit atılmadı.
+- Tek oyunculu teknik ekip/antrenman merkezinde isteğe bağlı görev devri: manuel, dengeli, genç gelişimi. Kayıtlı manuel program ve bireysel odaklar korunur; yorgunluk ve sakatlık halinde rejenerasyon önceliklidir. Son karar raporu, hazır kondisyon, sakat oyuncu ve son sözleşme yılı kontrol listesi. Otomatik transfer/sözleşme/ilk 11 değişikliği yok.
+- Ortak kariyer komut protokolü değiştirilmedi; bu özellik solo ile sınırlı. Varsayılan kapalı ve eski kayıt biçimi korunuyor. Yeni bağımsız testler ve aday CI; yayınlanmadı.
