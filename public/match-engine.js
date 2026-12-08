@@ -155,7 +155,7 @@ function fdLiveStart(){
  const a=club(f[0]),b=club(f[1]),pool=roster(a.id).concat(roster(b.id)),original=pool.map(p=>[p,p.fitness,p.injury]),recovery={};
  try{for(let p of pool){p.fitness=clamp(p.fitness+rnd(8,15),0,100);p.injury=Math.max(0,p.injury-1);recovery[p.id]=[p.fitness,p.injury]}fdLive=fdCreateMatch(a,b,true);fdLive.recovery=recovery}
  finally{for(let [p,fitness,injury] of original){p.fitness=fitness;p.injury=injury}}
- fdLiveRender();
+ if(typeof fdStudioUnlock==='function')fdStudioUnlock();fdLiveRender();
 }
 function fdLiveRender(){
  let m=fdLive;if(!m)return;let [a,b]=m.sides,s=m.sides.find(x=>x.mine);
