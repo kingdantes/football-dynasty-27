@@ -3,13 +3,13 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const nodes=new Map();
 function get(id){if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},querySelector(){return null},insertAdjacentHTML(){}});return nodes.get(id);}
 const document={getElementById:get,querySelectorAll(){return [{value:'Türkçe'}]}};
-const ctx=vm.createContext({console,document,alert:m=>{throw Error(m)},URL,Blob,Intl,CompressionStream,DecompressionStream});
+const ctx=vm.createContext({console,document,alert:m=>{throw Error(m)},URL,Blob,Intl,CompressionStream,DecompressionStream,setInterval,clearInterval});
 ctx.window=ctx;
 const html=fs.readFileSync('public/index.html','utf8');
 const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(inline,{filename:'index.inline.js'}).runInContext(ctx);
 const moduleCode=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;\s*$/gm,'');new vm.Script(moduleCode,{filename:'cloud-module-syntax.js'});
-for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p}).runInContext(ctx);
+for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p}).runInContext(ctx);
 for(const [k,v] of Object.entries({managerName:'Test',managerBirth:'1996-02-10',managerNation:'Türkiye',managerBirthplace:'İstanbul',managerGender:'Erkek',managerLicense:'UEFA Pro',careerType:'club',clubChoice:'1'}))get(k).value=v;
 const run=code=>vm.runInContext(code,ctx,{timeout:180000});
 run('configureWorld(true);newGame()');
@@ -43,6 +43,10 @@ assert.equal(run('S.year'),2027);assert(run('S.players.some(p=>p.generated)'));a
 console.log('Season rollover, youth intake and max save reload passed');
 checkSaveSize();
 run('S.clubs[0].cash=S.clubs[0].revenue;S.clubs[0].ban=0;S.clubs[0].facilityProject=null');assert(run('queueFacility(S.clubs[0],"training")'));run('S.clubs[0].facilityProject.weeks=1;clubFinances()');assert(run('!S.clubs[0].facilityProject'));console.log('Facility project passed');
+assert.equal(run('fdCareerPath("example",1)'),'users/example/career');assert.equal(run('fdCareerPath("example",2)'),'users/example/careerSlots/slot2');assert.throws(()=>run('fdCareerPath("bad/uid",1)'));assert.throws(()=>run('fdCareerPath("example",4)'));
+assert(run('fdWorldAwards().length>0'));assert(run('S.fdRetired.length>0'));assert(run('fdRecordsPage().includes("Yıllık ödüller")'));
+run('let initialPopulation=S.players.length;for(let i=0;i<52;i++){if(me())fdFans(me()).board=80;advance(1)}');assert.equal(run('S.year'),2028);assert(run('valid(S)'));checkSaveSize();console.log('Second full season and preserved statistics passed');
+run('for(let i=0;i<8;i++){S.week=52;endSeason()}');assert.equal(run('S.year'),2036);assert(run('valid(S)'));assert(run('S.players.length<initialPopulation*1.8'));assert(run('S.clubs.every(c=>roster(c.id).filter(p=>p.pos==="GK").length>=2)'));assert(run('S.players.every(p=>Number.isFinite(p.value))'));checkSaveSize();console.log('Ten season transitions, roster sustainability, valid saves and isolated slot paths passed');
 run('configureWorld(false);oldNewGame()');
 assert.equal(run('S.worldVersion'),4);
 const old=run('JSON.stringify(S)');ctx.old=old;
