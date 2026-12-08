@@ -50,9 +50,9 @@ run('let tf=transferFixture;let ta=tf.clubs.find(c=>c.id===sharedPair[0]),tb=tf.
 let tf=ctx.transferFixture;let tp=JSON.parse(run('JSON.stringify(tp)')),hp=JSON.parse(run('JSON.stringify(hp)'));
 const offer=(club,p,fee)=>({revision:1,club,player:p.id,seller:p.club,fee,wage:10000,years:3});
 ctx.testRoom=fdRoomInitialSave(fdRoomAccept(fdRoomCreate('host','guest','Transfers',1),'guest'),'host',tf,{host:pair[0],guest:pair[1]});ctx.commands.host.revision=1;ctx.commands.guest.revision=1;ctx.commands.host.lineup=undefined;ctx.commands.guest.approve=false;
-ctx.bids={host:offer(pair[0],tp,200000),guest:offer(pair[1],tp,300000)};
+ctx.bids={host:offer(pair[0],tp,20000000),guest:offer(pair[1],tp,30000000)};
 let tr=run('fdSharedLeagueResolve(testRoom,"host",1,commands,42,bids)').world;
-assert.equal(tr.players.find(p=>p.id===tp.id).club,pair[1]);assert.equal(tr.fdSharedTransferResults.filter(x=>x.ok).length,1);assert.equal(tr.clubs.find(c=>c.id===tp.club).ledger['Oyuncu satışları'],300000);assert.equal(tr.clubs.find(c=>c.id===pair[1]).ledger['Bonservis ödemeleri'],-300000);
+assert.equal(tr.players.find(p=>p.id===tp.id).club,pair[1]);assert.equal(tr.fdSharedTransferResults.filter(x=>x.ok).length,1);assert.equal(tr.clubs.find(c=>c.id===tp.club).ledger['Oyuncu satışları'],30000000);assert.equal(tr.clubs.find(c=>c.id===pair[1]).ledger['Bonservis ödemeleri'],-30000000);
 ctx.bids={host:offer(pair[0],hp,200000)};
 tr=run('fdSharedLeagueResolve(testRoom,"host",1,commands,42,bids)').world;assert(!tr.fdSharedTransferResults[0].ok);assert.equal(tr.players.find(p=>p.id===hp.id).club,pair[1]);
 ctx.commands.guest.approve=true;tr=run('fdSharedLeagueResolve(testRoom,"host",1,commands,42,bids)').world;assert(tr.fdSharedTransferResults[0].ok);assert.equal(tr.players.find(p=>p.id===hp.id).club,pair[0]);assert.equal(tr.players.find(p=>p.id===hp.id).contract,3);
