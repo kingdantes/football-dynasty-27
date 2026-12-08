@@ -1,7 +1,7 @@
 name: Career hub focused regression
 on:
   push:
-    branches: [career-hub-polish-v121]
+    branches: [career-hub-polish-v121, career-delete-v122]
   workflow_dispatch:
 permissions:
   contents: read
