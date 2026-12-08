@@ -1,0 +1,26 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {initializeTestEnvironment,assertSucceeds,assertFails}=require('@firebase/rules-unit-testing');
+const {ref,set,get}=require('firebase/database');
+(async()=>{
+ const rules={rules:{'.read':false,'.write':false,users:{$uid:{'.read':'auth != null && auth.uid === $uid','.write':'auth != null && auth.uid === $uid'}},...JSON.parse(fs.readFileSync('online/room-rules.json','utf8'))}};
+ const env=await initializeTestEnvironment({projectId:'demo-fd27',database:{rules:JSON.stringify(rules)}});
+ try{
+ const h=env.authenticatedContext('host').database(),g=env.authenticatedContext('guest').database(),x=env.authenticatedContext('outsider').database(),anon=env.unauthenticatedContext().database(),r='fdSharedRooms/room1',p=(db,path)=>ref(db,path),w=(db,path,v)=>set(p(db,path),v),q=(db,path)=>get(p(db,path));
+ await assertSucceeds(w(h,'users/host/career',{marker:'private'}));await assertFails(q(g,'users/host/career'));await assertFails(w(g,'users/host/career',null));
+ await assertFails(q(anon,'fdSharedRooms'));await assertFails(q(h,'fdSharedRooms'));
+ const meta={owner:'host',guest:'guest',name:'Test',createdAt:1};
+ await assertFails(w(x,r,{meta,accepted:false}));
+ await assertFails(w(h,r,{meta,accepted:false,save:{state:'forged'}}));
+ await assertSucceeds(w(h,r,{meta,accepted:false}));
+ await assertSucceeds(q(g,r+'/meta'));await assertFails(q(g,r));await assertFails(q(x,r+'/meta'));await assertFails(q(anon,r+'/meta'));
+ await assertFails(w(h,r+'/accepted',true));await assertFails(w(x,r+'/accepted',true));
+ await assertFails(w(g,'fdRoomIndex/guest/room1',true));await assertSucceeds(w(g,r+'/accepted',true));
+ await assertSucceeds(q(g,r));await assertFails(q(x,r));await assertSucceeds(w(h,'fdRoomIndex/host/room1',true));await assertSucceeds(w(g,'fdRoomIndex/guest/room1',true));await assertFails(q(x,'fdRoomIndex/host'));await assertFails(w(h,'fdRoomIndex/guest/room1',null));await assertFails(w(x,'fdRoomIndex/outsider/room1',true));
+ await assertFails(w(g,r+'/choices/host',1));await assertSucceeds(w(h,r+'/choices/host',1));await assertSucceeds(w(g,r+'/choices/guest',2));
+ let record={revision:1,year:2026,week:1,state:'test',clubs:{host:1,guest:2},updatedAt:1};
+ await assertFails(w(g,r+'/save',record));await assertFails(w(h,r+'/save',{...record,clubs:{host:1,guest:1}}));await assertSucceeds(w(h,r+'/save',record));await assertFails(w(g,r+'/choices/guest',3));await assertFails(w(h,r+'/meta/guest','outsider'));
+ const cmd=(club)=>({revision:1,club,ready:true,formation:'4-4-2',mode:'best',tactic:'attack',benchGK:false,instructions:{press:'normal',tempo:'normal',width:'normal'}});
+ await assertFails(w(h,r+'/commands/guest',cmd(2)));await assertFails(w(g,r+'/commands/guest',cmd(1)));await assertFails(w(g,r+'/commands/guest',{...cmd(2),formation:'bogus'}));await assertSucceeds(w(h,r+'/commands/host',cmd(1)));await assertFails(w(h,r+'/save',{...record,revision:2,week:2}));await assertSucceeds(w(g,r+'/commands/guest',cmd(2)));await assertFails(w(g,r+'/commands/guest',{...cmd(2),tactic:'defense'}));await assertFails(w(g,r+'/commands/guest',null));await assertFails(w(h,r+'/save',{...record,revision:2,week:3}));await assertFails(w(g,r+'/save',{...record,revision:2,week:2}));await assertSucceeds(w(h,r+'/save',{...record,revision:2,week:2}));await assertFails(w(h,r+'/save',{...record,revision:3,week:3}));await assertFails(w(h,r,null));assert.equal((await q(g,r+'/save/revision')).val(),2);
+ console.log('Firebase emulator: private solo data, invite-only rooms, own club and command isolation, immutable ready commands, host-only revision advance and stale rejection passed');
+ }finally{await env.cleanup()}
+})().catch(e=>{console.error(e);process.exitCode=1});
