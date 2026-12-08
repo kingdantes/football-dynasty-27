@@ -90,6 +90,16 @@ const {ref,set,get}=require('firebase/database');
  await assertFails(w(h,r+'/save',{...record,revision:59,year:2027,week:6,worldRevision:59,cupRevision:59}));
  await assertSucceeds(w(h,r+'/save',{...record,revision:59,year:2027,week:6,worldRevision:59,cupRevision:59,tacticsRevision:59}));
  console.log('Manual XI, halftime command validation and legacy tactics settlement guard passed');
+ const management={focus:'passing',intensity:'normal',individual:100,individualFocus:'attack',facility:'training',staff:'coach'};
+ await assertFails(w(h,r+'/commands/host',{...cmd(1),revision:59,management:{...management,facility:'bogus'}}));
+ await assertFails(w(h,r+'/commands/host',{...cmd(1),revision:59,management:{...management,staff:'owner'}}));
+ await assertFails(w(h,r+'/commands/host',{...cmd(1),revision:59,management:{...management,fee:1}}));
+ await assertFails(w(g,r+'/commands/host',{...cmd(1),revision:59,management}));
+ await assertSucceeds(w(h,r+'/commands/host',{...cmd(1),revision:59,management}));
+ await assertSucceeds(w(g,r+'/commands/guest',{...cmd(2),revision:59}));
+ await assertFails(w(h,r+'/save',{...record,revision:60,year:2027,week:7,worldRevision:60,cupRevision:60,tacticsRevision:60}));
+ await assertSucceeds(w(h,r+'/save',{...record,revision:60,year:2027,week:7,worldRevision:60,cupRevision:60,tacticsRevision:60,managementRevision:60}));
+ console.log('Club management command validation, ownership and legacy settlement guard passed');
  console.log('Firebase emulator: private solo data, invite-only rooms, own club and command isolation, immutable ready commands, host-only revision advance and stale rejection passed');
  }finally{await env.cleanup()}
 })().catch(e=>{console.error(e);process.exitCode=1});
