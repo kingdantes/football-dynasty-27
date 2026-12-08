@@ -47,13 +47,7 @@ function fdSharedResolveTransfers(ids,revision,commands,proposals){
 }
 function fdSharedAITurn(ids){
  if(!fdSharedOfferWindow('buy',S.week))return;
- const human=new Set(Object.values(ids));
- for(const buyer of S.clubs){
-  if(human.has(buyer.id)||buyer.ban||roster(buyer.id).length>=28||Math.random()>.16)continue;
-  const pos=pick(POS),own=roster(buyer.id).filter(p=>p.pos===pos),min=Math.max(buyer.quality-12,...own.map(p=>p.ability-4));
-  const options=S.players.filter(p=>p.club!==buyer.id&&!human.has(p.club)&&p.pos===pos&&p.age<=30&&p.ability>=min&&!fdSharedLocked(p)&&(!p.club||roster(p.club).length>20&&(p.pos!=='GK'||roster(p.club).filter(x=>x.pos==='GK').length>2))).sort((a,b)=>b.ability-a.ability).slice(0,12);
-  for(const p of options){const fee=asking(p),wage=Math.max(800,Math.round(p.wage*1.2/100)*100);if(!fdSharedAffordable(buyer,fee,wage)||willingness(p,buyer,wage)<52)continue;move(p,buyer,fee,wage,3);break}
- }
+ fdRecruitTurn(new Set(Object.values(ids)),.16,fdSharedAffordable,20);
 }
 function fdOnlineMarket(o){
  const w=o.world,uid=o.uid,rev=o.save.revision,my=o.save.clubs[uid],other=o.meta.owner===uid?o.meta.guest:o.meta.owner,own=o.proposals?.[uid],incoming=o.proposals?.[other],ready=o.commands?.[uid]?.revision===rev,open=o.save.week<=8||o.save.week>=24&&o.save.week<=28||o.save.week>=49&&o.save.week<=52;

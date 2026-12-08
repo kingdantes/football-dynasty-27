@@ -16,3 +16,9 @@ P0: gerçek cihaz performansı, çevrimdışı ve çok cihaz kayıt çakışmas�
 P1: kadro seçiminin değerli futbolcu, yoğun takvim ve genç gelişimi senaryoları; maç dengesi ve oyuncu değişikliği performansı; turnuvaya özel disiplin; AI transfer ve finans dengesi; çok sezonlu ekonomi ve altyapı.
 P2: erişilebilirlik, dokunmatik kullanım, filtreler, arama, kulüp/oyuncu karşılaştırması; hızlı ilerleme ve otomatik görev devri; kaynak kapsamı ve tarihler; fikstür/kupa doğruluğu.
 Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın bağlantısı kaydet. Belirsiz veya tamamlanmamış işleri yapılmış gibi yazma.
+
+## 9 Aralık — ikinci aday commit: Recruitment Intelligence
+- İlk adayın Online league candidate testi başarılı; World and tactics testi değişiklik öncesinde henüz sonuçlanmamıştı.
+- Solo worldVersion 5 ve ortak kariyer AI transferleri ortak ihtiyaç/kalite/maliyet algoritmasına geçti. Kaleci ve stoper gibi çoklu mevki ihtiyaçları, potansiyel/yaş, bütçe, saklı ön sözleşme ve kiralık oyuncu koruması, satıcı kadro derinliği, insan menajer kulübü koruması ve aynı hafta yeniden satış engeli eklendi. Legacy solo eski algoritmayı korur.
+- Her kulüp için haftada azami bir AI transferi; üst sınır 28 (ön sözleşme rezervleri dahil), pahalı değerlendirmeler azami 48 aday. Oyun ekonomisinin uzun vadeli dengesi ayrıca test edilmeli.
+- Yeni aday commit için tüm CI testleri yeniden geçmeden yayın yapılmamalı.

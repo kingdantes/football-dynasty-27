@@ -33,3 +33,31 @@ assert.throws(()=>run("fdDecodeSave(JSON.stringify({fdCodec:2}))"),/Desteklenmey
 assert.throws(()=>run("fdDecodeSave(JSON.stringify({fdCodec:1,keys:[],attrKeys:[],rows:[],rest:[]}))"),/geçersiz/);
 assert.deepEqual(JSON.parse(run("fdDecodeSave(fdEncodeSave(JSON.stringify({players:[{id:1,attrs:{Pas:9},extra:null},{id:2,attrs:{Pas:null}}],future:{a:1}})))")),{players:[{id:1,attrs:{Pas:9},extra:null},{id:2,attrs:{Pas:null}}],future:{a:1}});
 console.log('Match intelligence, assignment safety and lossless save regressions passed');
+
+// AI scouting uses position demand, not a random positional pick.
+const world=fs.readFileSync('public/world-engine.js','utf8');
+run("const POS=['GK','LB','CB','CB','RB','DM','CM','AM','LW','RW','ST'];");
+run(slice(world,'const fdRecruitPositions=','const oldAI=aiTransfers;'));
+run(`let S={players:[],clubs:[]};
+ const roster=id=>S.players.filter(p=>p.club===id);
+ const fdContracts=()=>({pre:S.pre||[],loans:S.loans||[]});
+ const asking=p=>p.fee||0;
+ const willingness=()=>100;
+ const move=(p,b)=>{p.club=b.id};
+ const buyer={id:1,quality:65,budget:1e7,cash:1e7,revenue:1e8};
+ const person=(id,club,pos,ability,extra={})=>({id,club,pos,ability,potential:ability,age:23,wage:1000,...extra});
+ function recruitFixture(){
+  S.clubs=[buyer,{id:2,ban:1},{id:3,ban:1}];S.pre=[];S.loans=[];
+  S.players=[person(1,1,'ST',80),person(2,1,'ST',77),person(3,1,'GK',40),
+  person(4,0,'ST',81),person(5,0,'GK',82),person(6,3,'GK',99)];
+ }
+ function recruit(){let prior=Math.random;try{Math.random=()=>0;fdRecruitTurn(new Set([3]),1,()=>true,17)}finally{Math.random=prior}}
+`);
+assert(run("fdRecruitNeed(buyer,[person(1,1,'CB',70)],'CB').missing===2"));
+assert(run("fdRecruitNeed(buyer,[person(1,1,'ST',80),person(2,1,'ST',77)],'ST').missing===0"));
+run('recruitFixture();recruit()');assert.equal(run('S.players.find(p=>p.id===5).club'),1,'Recruit a missing keeper rather than an already strong striker');
+assert.equal(run('S.players.find(p=>p.id===6).club'),3,'Human club protected');
+run('recruitFixture();S.pre=[{player:5,buyer:2,terms:{wage:1000}}];recruit()');assert.equal(run('S.players.find(p=>p.id===5).club'),0,'Protect precontract');
+run('recruitFixture();S.loans=[{player:5}];recruit()');assert.equal(run('S.players.find(p=>p.id===5).club'),0,'Protect loan');
+run("S.players=Array.from({length:21},(_,i)=>person(i+1,2,i<2?'GK':'ST',60))");assert.equal(run('fdRecruitSellerSafe(S.players[0],17)'),false,'Do not strip seller keepers');
+console.log('Needs-based recruitment and protected contracts passed');

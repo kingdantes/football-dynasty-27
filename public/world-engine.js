@@ -143,19 +143,65 @@ playerProfile=function(id){
  if(notice)notice.innerHTML='Gerçek kaynak oyuncusu · <a target="_blank" rel="noopener noreferrer" href="'+safeLink(p.sourceURL)+'">Kaynak kaydı</a>. Yetenek, potansiyel, kişilik, maaş, değer, kesin mevki, kilo ve ayak simülasyon tahminidir. '+(!p.birthDate?'Doğum tarihi bilinmiyor; yaş tahmini. ':'')+(!p.heightVerified?'Boy tahmini. ':'')+'Diller simülasyon tahminidir; doğrulanmış dil bilgisi değildir.';
  el.insertAdjacentHTML('beforeend','<p>Kaynak mevki: '+esc(p.sourcePosition||'Bilinmiyor')+' · Uyruk: '+esc(p.sourceNationality||'Bilinmiyor')+' · Doğum yeri: '+esc(p.birthplace||'Bilinmiyor')+' · Forma: '+esc(p.shirt||'Bilinmiyor')+'</p>');
 };
-// Scale transfer searches: bounded random candidate pool per position; both human and AI keep the same financial rules.
+// AI recruitment: both solo and shared worlds use the same needs-based ranking.
+const fdRecruitPositions=[...new Set(POS)];
+function fdRecruitNeed(buyer,team,pos){
+ const starters=POS.filter(x=>x===pos).length;
+ const own=team.filter(p=>p.pos===pos).sort((a,b)=>b.ability-a.ability||a.id-b.id);
+ const target=starters+1;
+ const baseline=own[starters-1]?.ability??Math.max(20,buyer.quality-22);
+ const missing=Math.max(0,target-own.length);
+ return {pos,starters,baseline,missing,minimum:Math.max(20,buyer.quality-12,baseline-(missing?6:2))};
+}
+function fdRecruitScore(buyer,p,need,fee,wage){
+ const gain=p.ability-need.baseline;
+ const upside=Math.max(0,(p.potential??p.ability)-p.ability)*Math.max(0,29-p.age)/25;
+ const cost=fee/Math.max(1,buyer.budget)+wage*12/Math.max(1,buyer.revenue);
+ return gain*1.4+need.missing*9+upside*1.2+(p.age<=24?3:0)-Math.max(0,p.age-28)*1.5-cost*12;
+}
+function fdRecruitSellerSafe(p,minimumSize){
+ if(!p.club)return true;
+ const team=roster(p.club);
+ if(team.length<=minimumSize)return false;
+ const keep=p.pos==='GK'?2:Math.max(1,POS.filter(x=>x===p.pos).length);
+ return team.filter(x=>x.pos===p.pos).length>keep;
+}
+function fdRecruitTurn(human,chance,canAfford,minimumSize){
+ const deals=fdContracts(),locked=new Set([...deals.pre,...deals.loans].map(x=>x.player));
+ const byPos=new Map();
+ for(const p of S.players){if(!fdRecruitPositions.includes(p.pos)||locked.has(p.id)||p.age>30||!Number.isFinite(p.ability))continue;if(!byPos.has(p.pos))byPos.set(p.pos,[]);byPos.get(p.pos).push(p)}
+ // Stable traversal and tie-breaks preserve the shared world's seeded simulation.
+ for(const buyer of S.clubs){
+  if(human.has(buyer.id)||buyer.ban||Math.random()>chance)continue;
+  const team=roster(buyer.id),reserved=deals.pre.filter(x=>x.buyer===buyer.id).length;
+  if(team.length+reserved>=28)continue;
+  const needs=fdRecruitPositions.map(pos=>fdRecruitNeed(buyer,team,pos));
+  let options=[];
+  for(const need of needs){
+   for(const p of byPos.get(need.pos)||[]){
+    if(p.club===buyer.id||human.has(p.club)||p.ability<need.minimum||(!need.missing&&p.ability<need.baseline+2))continue;
+    const fee=asking(p),wage=Math.max(800,Math.round(p.wage*1.2/100)*100);
+    if(!Number.isFinite(fee)||fee<0||!Number.isFinite(wage)||fee>buyer.budget||fee>buyer.cash)continue;
+    const score=fdRecruitScore(buyer,p,need,fee,wage);
+    if(score>0)options.push({p,fee,wage,score});
+   }
+  }
+  options.sort((a,b)=>b.score-a.score||a.fee-b.fee||a.p.id-b.p.id);
+  // Rank cheaply first, then test at most 48 expensive roster/contract evaluations.
+  for(const {p,fee,wage} of options.slice(0,48)){
+   if(!fdRecruitSellerSafe(p,minimumSize)||!canAfford(buyer,fee,wage)||willingness(p,buyer,wage)<52)continue;
+   move(p,buyer,fee,wage,3);locked.add(p.id);
+   // A player may not be bought and immediately resold by another AI club this week.
+   const pool=byPos.get(p.pos);const index=pool.indexOf(p);if(index>=0)pool.splice(index,1);
+   break;
+  }
+ }
+}
 const oldAI=aiTransfers;
 aiTransfers=function(){
  if(S.worldVersion!==5){oldAI();return}
  if(!isWindow())return;
- const byPos=new Map();for(let p of S.players){if(!byPos.has(p.pos))byPos.set(p.pos,[]);byPos.get(p.pos).push(p)}
- for(let b of S.clubs){if(b.id===S.manager.club||b.ban||Math.random()>.22||roster(b.id).length>=28)continue;
-   const pos=pick(POS), own=roster(b.id).filter(x=>x.pos===pos), min=Math.max(b.quality-12,...own.map(x=>x.ability)),pool=byPos.get(pos)||[];
-   for(let i=0;i<Math.min(96,pool.length);i++){let p=pick(pool);if(p.club===b.id||p.club===S.manager.club||p.age>30||p.ability<min-3||p.ability<b.quality-10||p.club&&roster(p.club).length<=17)continue;
-     let wage=Math.round(p.wage*1.16/100)*100,fee=asking(p);
-     if(willingness(p,b,wage)>=52&&affordable(b,fee,wage)){move(p,b,fee,wage,3);break}
-   }
- }
+ fdRecruitTurn(new Set([S.manager.club].filter(Boolean)),.22,affordable,17);
 };
 
 const facilityKeys=['training','academy','recruitment','medical','scouting'];
