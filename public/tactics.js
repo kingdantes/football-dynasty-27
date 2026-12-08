@@ -61,7 +61,7 @@ choose=function(c,mode='best',formation='4-3-3',honor=false){
  const selected=Array(slots.length).fill(null), used=new Set();
  if(manual)for(let i=0;i<slots.length;i++){const p=playerById(manual[i]);if(fdReady(p)&&p.club===c.id&&!used.has(p.id)&&fit(slots[i],p)>0){selected[i]=p.id;used.add(p.id)}}
  const vacant=slots.map((_,i)=>i).filter(i=>selected[i]===null), remaining=pool.filter(p=>!used.has(p.id));
- const w=vacant.map(i=>remaining.map(p=>fdGrade(p,slots[i],mode)+(honor&&p.locked&&fit(slots[i],p)>=.74?500:0)).concat(Array(vacant.length).fill(-500)));
+ const w=vacant.map(i=>remaining.map(p=>(typeof fdRoleGrade==='function'?fdRoleGrade(c,p,slots[i],i,formation,mode):fdGrade(p,slots[i],mode))+(honor&&p.locked&&fit(slots[i],p)>=.74?500:0)).concat(Array(vacant.length).fill(-500)));
  const assignment=fdAssignment(w);
  vacant.forEach((i,k)=>{const j=assignment[k];if(j>=0&&j<remaining.length&&w[k][j]>-500)selected[i]=remaining[j].id});
  return selected;
