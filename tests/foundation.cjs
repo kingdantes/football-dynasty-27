@@ -39,3 +39,19 @@ assert(run('(()=>{const s={};for(let i=0;i<55;i++)fdMegaSeasonStore(s,{year:2026
 assert(run('fdMegaStopReason({club:1,year:2026,injured:0},{club:1,year:2026,injured:1},"important")==="Yeni sakatlık gündemi."'));
 assert(run('fdMegaStopReason({club:1,year:2026},{club:2,year:2026},"season")!==""&&fdMegaStopReason({club:1,year:2026},{club:1,year:2027},"season")!==""'));
 console.log('Career systems: templates, exclusion, per-90, fictional agents, licences, sell-on math, seasonal retention and controlled advance passed');
+
+run('const fdPositions=["GK","CM","DM","AM","ST","CB"];const fdNear={CM:{DM:.86,AM:.85},ST:{AM:.73},GK:{}}');
+assert(run('fdSportPositionAllowed({pos:"CM"},"DM")&&!fdSportPositionAllowed({pos:"CM"},"GK")&&!fdSportPositionAllowed({pos:"ST"},"CB")'));
+assert(run('fdSportPositionFit({pos:"CM",fdSecondary:{DM:.99}},"DM",.86)===.92'));
+assert(run('(()=>{let p={pos:"CM",age:20,club:1,fitness:100,fdPositionCourse:{club:1,pos:"DM"}};const before=p.fitness;for(let i=0;i<10&&p.fdPositionCourse;i++)fdSportPositionProgress(p,80);return !p.fdPositionCourse&&p.fdSecondary.DM===.92&&p.fitness<before})()'));
+assert(run('(()=>{let p={pos:"CM",age:20,club:1,fitness:60,fdPositionCourse:{club:1,pos:"DM"}};fdSportPositionProgress(p,90);return !p.fdSecondary&&p.fitness===60})()'));
+assert(run('fdSportData({fdShared:true},true)===null&&fdSportData({fdSport:{version:2}},true)===null'));
+assert(run('(()=>{let s={};fdSportRecord(s,1,fixture,2026,1);fdSportRecord(s,1,fixture,2026,1);return s.fdSport.history.length===2&&s.fdSport.history.every(x=>x.points.length===1)})()'));
+assert(run('(()=>{let s={};for(let y=2026;y<2030;y++)for(let w=1;w<=52;w++)fdSportRecord(s,1,fixture,y,w);return s.fdSport.history.every(x=>x.points.length===28)})()'));
+assert(run('fdSportAcademyRows([{id:1,potential:80,fdAcademyOrigin:{club:1}},{id:2,potential:90,fdAcademyOrigin:{club:2}}],1).length===1'));
+assert(run('(()=>{let x={listed:[1,2,3,4],offers:[],cursor:0},team=[1,2,3,4].map(id=>({id})),q=()=>[{buyer:5,fee:100,wage:10}];fdSportRefreshInbox(x,team,1,q,true);if(x.offers.length!==3||x.cursor!==3)return false;fdSportRefreshInbox(x,team,2,q,true);return x.offers.length===4})()'));
+assert(run('(()=>{let x={listed:[1],offers:[{player:1,buyer:2,until:2}],cursor:0};fdSportRefreshInbox(x,[{id:1}],3,()=>[],false);return x.offers.length===0})()'));
+assert(run('(()=>{let x={listed:[1,2],offers:[{player:2,buyer:3,until:8}],cursor:0};fdSportRefreshInbox(x,[{id:1}],1,()=>[],true);return x.listed.length===1&&x.offers.length===0})()'));
+assert(run('fdSportScoutConfig({mode:"on",age:23,fee:1e7,cap:5000,pos:"ST"}).cap===5000&&!fdSportScoutConfig({mode:"on",age:15,fee:0,cap:1,pos:""})&&!fdSportScoutConfig({mode:"on",age:23,fee:0,cap:-1,pos:""})'));
+assert(run('fdSportRenewalCandidates(fixture).length===1&&fdSportRenewalCandidates(fixture)[0].id===1'));
+console.log('Sporting director: secondary positions, development sampling, academy origin, expiring inbox, scouting limits and renewal priorities passed');

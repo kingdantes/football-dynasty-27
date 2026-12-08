@@ -834,3 +834,6 @@ Evidence states for each requirement: planned → coded → integrated → teste
 
 ## v1.6.0 aday uygulama
 Kadro şablonu ve dışlama, futbolcu karşılaştırma ve per-90, kurgusal temsilci önerisi, lisans eğitimi, sonraki peşin satış payı, sezon özeti, kontrollü ilerleme. Kod ve test kapsamı; canlı doğrulama beklenir.
+
+## v1.7.0 aday
+Yakın mevki öğrenimi ve motor bağlantısı; genç ve altyapı mezun takibi, zaman serisi; satış listesi ve süresi olan teklifler, bütçeli otomatik gözlem; mevcut fikstür ve mali yükümlülüklere göre sportif analiz ve sözleşme önceliği. Kısmi altyapı, test ve canlı kabul tamamlanmadı.

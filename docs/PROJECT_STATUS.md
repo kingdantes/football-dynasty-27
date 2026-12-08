@@ -105,3 +105,7 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 
 ## v1.6.0 — Career Systems, tek aday
 - 1.4.8 birleşik main yayını 48181298246 başarılı. Aynı PR32: dört kadro şablonu, kulüp bazlı kadro dışı, üç oyuncu karşılaştırması, per-90, kurgusal temsilci teklif formu, kişisel ücretli lisans eğitimi, %5 peşin indirim karşılığında sonraki peşin satıştan %10 pay, 50 sezon özeti, 2/4/8 haftalık kontrollü ilerletme. Opsiyonel fdMega v1, solo. 14 bağımsız assertion ve motor/browser test genişletmesi. Taksitli satış payı yalnızca peşin; gerçek temsilci ilişkisi, worker, 50 sezon tam stres testi ve tüm 498 madde tamamlanmadı.
+
+## v1.7.0 Sporting Director — toplu aday
+- v1.6.0 exact online aday başarılı; dünya testi devam ederken yeni ayrı aday oluşturuldu, önceki test iptal edilmedi. Yeni paket 1.5/1.6 mekaniklerini içerir.
+- Yakın mevki eğitimi, kondisyon maliyeti, öğrenilmiş mevkinin seçim/rol/maç gücüne etkisi; gerçek dört haftalık oyuncu gelişim arşivi (120 oyuncu-kulüp kaydı, 28 ölçüm); sezonluk altyapı mezunu kökeni ve genç takip ekranı; satış listesi (12), haftalık 3 oyuncu / 2 alıcı, iki haftalık gerçek teklif ve son doğrulama; otomatik gözlem görevi (haftada bir, 5 aktif, mali sınır), manuel ile aynı ödeme fonksiyonu; rakip lig maçı analizi ve sözleşme öncelikleri; mali görünümde kiralık ve taksit yükleri. Solo, opsiyonel fdSport v1, gerçek rezerv ligi veya tam 50 sezon testi değil. 13 birim kontrolü, motor ve tarayıcı regresyonları. Henüz canlı değil.

@@ -14,7 +14,7 @@ const fdNear={GK:{},LB:{LM:.86,CB:.68,LW:.58,RB:.55,DM:.52},CB:{DM:.80,LB:.63,RB
 fit=function(pos,p){
  if(!p)return 0;if(pos===p.pos)return 1;
  if(pos==='GK'||p.pos==='GK')return 0;
- return fdNear[p.pos]?.[pos]??.25;
+ const base=fdNear[p.pos]?.[pos]??.25;return typeof fdSportPositionFit==='function'?fdSportPositionFit(p,pos,base):base;
 };
 function fdFitColor(v){return v>=.99?'natural':v>=.74?'good':v>=.50?'medium':'poor'}
 function fdFitName(v){return v>=.99?'Doğal':v>=.74?'İyi':v>=.50?'Orta':'Düşük'}
