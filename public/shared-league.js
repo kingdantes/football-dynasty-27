@@ -18,7 +18,7 @@ function fdSharedLeagueResolve(room,uid,revision,commands,seed,proposals={}){
  if(!original?.fdShared||Object.hasOwn(original,'manager')||original.week>53||original.worldVersion!==5||new Set(users.map(u=>ids[u])).size!==2)throw Error('Ortak lig dünyası geçersiz veya sezon geçişi gerekiyor');
  if(S!==null)throw Error('Çözümleyici özel kariyer oturumunda çalıştırılamaz');
  if(!Number.isSafeInteger(seed)||seed<0||seed>0xffffffff)throw Error('Geçersiz simülasyon tohumu');
- const plans=new Map(users.map(u=>[ids[u],fdSharedPlan(original,ids[u],revision,commands?.[u])]));
+ const plans=new Map(users.map(u=>[ids[u],fdSharedSafePlan(original,ids[u],revision,commands?.[u])]));
  for(const id of plans.keys())if(!original.clubs.some(c=>c.id===id))throw Error('Kulüp bulunamadı');
  const copy=JSON.parse(JSON.stringify(original)),oldRandom=Math.random,oldSide=fdMatchSide;
  let rng=seed>>>0;Math.random=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return rng/4294967296};
@@ -161,4 +161,13 @@ function fdOnlinePreview(world,clubId,command){
  const plan=fdSharedPlan(world,clubId,command.revision,command);
  try{S={...world,clubs:JSON.parse(JSON.stringify(world.clubs)),manager:{club:clubId},formation:plan.formation,mode:plan.mode,tactic:plan.tactic,manualXI:{club:clubId,formation:plan.formation,slots:plan.lineup},benchGK:plan.benchGK};invalidateRoster();const c=club(clubId);if(!c)throw Error('Kulüp bulunamadı');let line=choose(c,plan.mode,plan.formation,true);return {line,bench:chooseBench(c,line,plan.mode)}}
  finally{S=null;invalidateRoster()}
+}
+
+// The compressed world is not visible to database rules. A bad numeric XI ID
+// must not deadlock an immutable ready command; discard only invalid picks.
+function fdSharedSafePlan(world,id,revision,command){
+ if(!command?.xi)return fdSharedPlan(world,id,revision,command);
+ let safe={...command,xi:{}},slots=formationMap[command.formation]||[],seen=new Set(),players=new Map(world.players.map(p=>[p.id,p]));
+ for(let i=0;i<slots.length;i++){let pid=command.xi[i],p=players.get(pid);if(Number.isSafeInteger(pid)&&p&&p.club===id&&!seen.has(pid)&&fit(slots[i],p)>0&&p.injury<=1&&!(p.fdBan>0)){seen.add(pid);safe.xi[i]=pid}}
+ return fdSharedPlan(world,id,revision,safe);
 }
