@@ -43,6 +43,8 @@ jobs:
           node --check public/online-transfers.js
           node --check public/online-ui.js
           node --check public/online-cloud.js
+          node --check public/foundation.js
+          node tests/foundation.cjs
           node tests/match-intelligence.cjs
           node tests/shared-room.cjs
           node tests/online-league.cjs

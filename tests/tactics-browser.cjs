@@ -6,7 +6,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  const html=fs.readFileSync('public/index.html','utf8').replace(/<script src="[^"]+"><\/script>/g,'').replace(/<script type="module">[\s\S]*?<\/script>/,'').replace(/<link rel="stylesheet" href="tactics.css">/,'');
  await page.setContent(html);
  await page.addStyleTag({path:'public/tactics.css'});
- for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js'])await page.addScriptTag({path:p});
+ for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js','public/foundation.js'])await page.addScriptTag({path:p});
  await page.evaluate(()=>{document.getElementById('cloudgate').classList.add('hidden');document.getElementById('app').classList.remove('hidden');gameCloud.load(null)});
  await page.locator('#managerName').fill('Tarayıcı test');
  await page.getByRole('button',{name:'Kariyere başla',exact:true}).click();
@@ -43,12 +43,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.getByText('Taraftar memnuniyeti',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Transfer masası',exact:true}).click();assert(await page.getByText('Gözlem raporları',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Kupalar',exact:true}).click();assert(await page.getByText('Kupalar ve uluslararası turnuvalar',{exact:true}).isVisible());
+ await page.evaluate(()=>go('squad'));await page.locator('#fdMegaTemplateName').fill('Test kadrom');await page.getByRole('button',{name:'Şablonu kaydet',exact:true}).first().click();await page.waitForFunction(()=>fdMegaClub(S,me().id)?.templates.length===1);assert(await page.getByText('Test kadrom',{exact:false}).isVisible());
  await page.getByRole('button',{name:'Transfer merkezi',exact:true}).click();
  await page.locator('#fdMarketForm [name="pageSize"]').selectOption('25');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),25);
  await page.getByRole('button',{name:'Sonraki',exact:true}).click();assert.equal(await page.evaluate(()=>marketPage),1);
  await page.locator('#fdMarketForm [name="query"]').fill('___no_such_football_player___');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();assert.equal(await page.evaluate(()=>marketPage),0);assert(await page.getByText('Arama kriterlerine uygun oyuncu bulunamadı.',{exact:false}).isVisible());
  await page.getByRole('button',{name:'Filtreleri temizle',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),50);
- await page.getByRole('button',{name:'Teklif yap',exact:true}).first().click();assert(await page.locator('#fdDealType').isVisible());assert(await page.locator('#fdDeferred').isVisible());await page.evaluate(()=>closeModal());
+ await page.getByRole('button',{name:'Teklif yap',exact:true}).first().click();assert(await page.locator('#fdDealType').isVisible());assert(await page.locator('#fdDeferred').isVisible());await page.getByRole('button',{name:'Öneriyi forma uygula',exact:true}).click();assert(Number(await page.locator('#fdAgent').inputValue())>0);await page.evaluate(()=>closeModal());
  await page.getByRole('button',{name:'Antrenman',exact:true}).click();assert(await page.getByText('Bireysel planlar',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Yönetim & basın',exact:true}).click();await page.getByRole('button',{name:'Basın toplantısı düzenle',exact:true}).click();await page.locator('#modalContent .feed button').first().click();assert(await page.getByText('Basın toplantısı tamamlandı.',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Milli takımlar',exact:true}).click();assert(await page.locator('#fdNation').isVisible());

@@ -58,9 +58,9 @@ function fdManual(c,honor,formation){
  return honor&&c.id===S.manager.club&&S.manualXI?.club===c.id&&S.manualXI.formation===formation?S.manualXI.slots:null;
 }
 choose=function(c,mode='best',formation='4-3-3',honor=false){
- const slots=formationMap[formation]||POS, pool=roster(c.id).filter(fdReady), manual=fdManual(c,honor,formation);
+ const slots=formationMap[formation]||POS, pool=roster(c.id).filter(p=>fdReady(p)&&(typeof fdMegaEligible!=='function'||fdMegaEligible(c,p,honor))), manual=fdManual(c,honor,formation);
  const selected=Array(slots.length).fill(null), used=new Set();
- if(manual)for(let i=0;i<slots.length;i++){const p=playerById(manual[i]);if(fdReady(p)&&p.club===c.id&&!used.has(p.id)&&fit(slots[i],p)>0){selected[i]=p.id;used.add(p.id)}}
+ if(manual)for(let i=0;i<slots.length;i++){const p=playerById(manual[i]);if(fdReady(p)&&(typeof fdMegaEligible!=='function'||fdMegaEligible(c,p,honor))&&p.club===c.id&&!used.has(p.id)&&fit(slots[i],p)>0){selected[i]=p.id;used.add(p.id)}}
  const vacant=slots.map((_,i)=>i).filter(i=>selected[i]===null), remaining=pool.filter(p=>!used.has(p.id));
  const w=vacant.map(i=>remaining.map(p=>(typeof fdRoleGrade==='function'?fdRoleGrade(c,p,slots[i],i,formation,mode):fdGrade(p,slots[i],mode))+(honor&&p.locked&&fit(slots[i],p)>=.74?500:0)).concat(Array(vacant.length).fill(-500)));
  const assignment=fdAssignment(w);
@@ -68,7 +68,7 @@ choose=function(c,mode='best',formation='4-3-3',honor=false){
  return selected;
 };
 chooseBench=function(c,line,mode='best'){
- const candidates=roster(c.id).filter(p=>fdReady(p)&&!line.includes(p.id)&&(c.id!==S.manager.club||S.benchGK!==false||p.pos!=='GK'));
+ const candidates=roster(c.id).filter(p=>fdReady(p)&&(typeof fdMegaEligible!=='function'||fdMegaEligible(c,p,true))&&!line.includes(p.id)&&(c.id!==S.manager.club||S.benchGK!==false||p.pos!=='GK'));
  const sorted=candidates.sort((a,b)=>fdGrade(b,b.pos,mode)-fdGrade(a,a.pos,mode)||b.ability-a.ability||a.id-b.id);
  // The next best outfield players are not discarded to satisfy a rigid positional quota.
  let bench=sorted.slice(0,7);
@@ -83,7 +83,7 @@ function fdAuto(){fdClearManual();autoLineup();commit('En uygun kadro yeniden he
 function fdSelect(id){const p=playerById(id);if(!p||p.club!==S.manager.club)return;fdSelected=fdSelected===id?null:id;render()}
 function fdPlace(slot){
  const c=me(),p=playerById(fdSelected),positions=formationMap[S.formation];
- if(!c||!fdReady(p)||p.club!==c.id||!Number.isInteger(slot)||slot<0||slot>=positions.length){message='Önce sağlıklı bir futbolcu seç.';render();return}
+ if(!c||!fdReady(p)||(typeof fdMegaEligible==='function'&&!fdMegaEligible(c,p,true))||p.club!==c.id||!Number.isInteger(slot)||slot<0||slot>=positions.length){message='Önce sağlıklı bir futbolcu seç.';render();return}
  if(!fit(positions[slot],p)){message='Kaleci ve saha oyuncusu mevkileri birbirine atanamaz.';render();return}
  let current=choose(c,S.mode,S.formation,true),other=current.indexOf(p.id),displaced=current[slot];if(other===slot){fdSelected=null;render();return}
  if(other>=0){let old=playerById(displaced);current[other]=old&&fit(positions[other],old)>0?old.id:null}
@@ -129,3 +129,6 @@ const fdOldStrength=strength;
 strength=function(c,line){let power=fdOldStrength(c,line);if(c.id===S.manager.club){let assistant=fdStaff(c).find(x=>x.role==='assistant');power+=(assistant?.rating||50)*.025-1.25} else {power+=(fdCoach(c).rating-50)*.035}return power};
 const fdOldGoals=teamGoals;
 teamGoals=function(c,other,h){let base=fdOldGoals(c,other,h);if(c.id!==S.manager.club)return base;let t=fdInstructions(),width=t.width==='high'?.08:t.width==='low'?-.04:0;return clamp(base+(t.press==='high'?.09:t.press==='low'?-.05:0)+(t.tempo==='high'?.12:t.tempo==='low'?-.08:0)+width,.12,4.6)};
+
+const fdMegaSquadBefore=squad;
+squad=function(){return fdMegaSquadBefore()+(typeof fdMegaSquadPanel==='function'?fdMegaSquadPanel(me()):'')};
