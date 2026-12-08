@@ -1,0 +1,28 @@
+name: Shared league engine prototype
+on:
+  push:
+    branches: [shared-simulation-v125]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: shared-simulation
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate pinned dataset
+        run: |
+          mkdir -p source
+          curl --fail --location --retry 2 --max-time 180 'https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.40.0/openfootballbase-data.tar.gz' -o source/release.tar.gz
+          tar -xzf source/release.tar.gz -C source
+          python -m pip install --quiet duckdb==1.4.4
+          python scripts/build_world.py source
+      - name: Validate isolated shared league resolver
+        run: |
+          node --check prototypes/shared-league-engine.js
+          node tests/shared-room.cjs
+          node tests/shared-league-engine.cjs
