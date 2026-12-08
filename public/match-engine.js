@@ -16,7 +16,7 @@ function fdCreateMatch(a,b,interactive=false){return {a:a.id,b:b.id,year:S.year,
 function fdActive(s){return s.line.map(id=>s.players[id]).filter(p=>p&&!p.red&&!p.injury)}
 function fdPower(s){
  let total=0;for(let i=0;i<s.line.length;i++){let p=s.players[s.line[i]];if(!p||p.red||p.injury)continue;total+=p.ability*(.56+.44*fit(s.slots[i],p))*(.72+.0028*p.fitness)*(.91+.001*p.morale)}
- return total/11+(s.staff-50)*.035;
+ return total/11+(s.staff-50)*.035+(fdActive(s).some(p=>p.id===s.captain)?((s.leadership||10)-10)*.10:0);
 }
 function fdEvent(m,s,kind,p,detail=''){if(m.events.length<170)m.events.push({minute:m.minute,team:s.id,kind,player:p?.name||'',detail})}
 function fdWeighted(arr,weight){if(!arr.length)return null;let total=arr.reduce((n,p)=>n+Math.max(.01,weight(p)),0),x=Math.random()*total;for(let p of arr){x-=Math.max(.01,weight(p));if(x<=0)return p}return arr[arr.length-1]}
@@ -38,7 +38,7 @@ function fdMinute(m){
    attack.xg+=quality;let goal=Math.random()<quality;
    let on=goal||Math.random()<.31;if(on)attack.onTarget++;if(on&&!goal&&keeper)defend.saves++;
    if(goal){if(m.interactive)m.visual={team:attack.id,x:attack.home?98:2,y:50,kind:'goal'};attack.goals++;shooter.goals++;let assist=fdWeighted(attackers.filter(p=>p.id!==shooter.id),p=>(p.passing+2)*fdRoleEffect(attack,p,'create'));let credited=assist&&Math.random()<.78;if(credited)assist.assists++;fdEvent(m,attack,'goal',shooter,credited?('Asist: '+assist.name):'');}
-   else if(Math.random()<.15){attack.corners++;if(m.interactive)fdEvent(m,attack,'corner',fdSetPiecePlayer(attack,'corner'),'Korner');}
+   else if(Math.random()<.15){attack.corners++;if(m.interactive)fdEvent(m,attack,'corner',fdSetPiecePlayer(attack,'corner'),'Korner');if(Math.random()<.35)fdSetPieceAttempt(m,attack,defend,'corner');}
   }
  }
  if(Math.random()<.22){let p=fdWeighted(fdActive(defend).filter(x=>x.pos!=='GK'),x=>x.yellow?0.8:1);if(p){defend.fouls++;if(Math.random()<.014)fdSetPieceAttempt(m,attack,defend,'penalty');else if(Math.random()<.09)fdSetPieceAttempt(m,attack,defend,'freekick');let cardChance=.12+m.ref.strict*.0013+(defend.instructions.press==='high'?.04:0)+(defend.team?.tackle==='hard'?.07:defend.team?.tackle==='easy'?-.04:0);
