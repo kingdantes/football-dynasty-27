@@ -31,15 +31,34 @@ play=function(a,b){
  const c=me(),isMine=c&&(c.id===a.id||c.id===b.id),pre=isMine?new Map(roster(a.id).concat(roster(b.id)).map(p=>[p.id,[p.apps,p.goals,p.fdAssists||0,p.fdMinutes||0]])):null;
  fdV07Play(a,b);
  if(isMine){const result=S.last[0];if(!result||result.a!==a.id||result.b!==b.id)return;
-  let rows=[];for(let p of roster(a.id).concat(roster(b.id))){let old=pre.get(p.id);if(old&&p.apps>old[0])rows.push({id:p.id,name:p.name,club:p.club,pos:p.pos,goals:p.goals-old[1],assists:(p.fdAssists||0)-old[2],minutes:(p.fdMinutes||0)-old[3],rating:Number(p.form.toFixed(1)),fitness:p.fitness,injury:p.injury})}
-  S.fdMatchReports=S.fdMatchReports||[];S.fdMatchReports.unshift({...result,year:S.year,competition:fdCompetitionContext,rows,detail:fdExactResult?{ref:fdExactResult.ref,sides:fdExactResult.sides.map(({players,line,bench,slots,...stats})=>stats),events:fdExactResult.events}:null});S.fdMatchReports=S.fdMatchReports.slice(0,24);
+  let rows=[];for(let p of roster(a.id).concat(roster(b.id))){let old=pre.get(p.id);if(old&&p.apps>old[0])rows.push({id:p.id,name:p.name,club:p.club,pos:p.pos,goals:p.goals-old[1],assists:(p.fdAssists||0)-old[2],minutes:(p.fdMinutes||0)-old[3],rating:fdExactResult?.sides.find(z=>z.id===p.club)?.players[p.id]?.matchRating??Number(p.form.toFixed(1)),fitness:p.fitness,injury:p.injury})}
+  S.fdMatchReports=S.fdMatchReports||[];S.fdMatchReports.unshift({...result,year:S.year,competition:fdCompetitionContext,rows,detail:fdExactResult?{ref:fdExactResult.ref,sides:fdExactResult.sides.map(({players,line,bench,slots,...stats})=>stats),events:fdExactResult.events,shots:fdExactResult.shotLog||null,shotsTruncated:!!fdExactResult.shotsTruncated}:null});S.fdMatchReports=S.fdMatchReports.slice(0,24);
  }
 };
+// Individual kicks, early clinch, sudden death, equal eligible kicker counts.
+// The 30-pair safety cap exists solely for pathological RNG; a capped draw is flagged.
+function fdShootout(sides,rng=Math.random){
+ if(!Array.isArray(sides)||sides.length!==2)return null;
+ const pool=sides.map(s=>Object.values(s.players||{}).filter(p=>s.line.includes(p.id)&&!p.red&&!p.injury).sort((a,b)=>(b.id===s.setpieces?.penalty?100:0)+(b.finishing||10)-(a.id===s.setpieces?.penalty?100:0)-(a.finishing||10)||a.id-b.id));
+ const n=Math.min(pool[0].length,pool[1].length),scores=[0,0],kicks=[];
+ if(!n){return {scores,kicks,winner:pool[0].length>=pool[1].length?sides[0].id:sides[1].id,administrative:true}}
+ const keepers=sides.map(s=>Object.values(s.players||{}).find(p=>s.line.includes(p.id)&&p.pos==='GK'&&!p.red&&!p.injury));
+ let winner=0;
+ const kick=(side,round)=>{const p=pool[side][round%n],keeper=keepers[1-side],chance=Math.max(.50,Math.min(.90,.74+((p.finishing||10)-10)*.013-((keeper?.ability||50)-60)*.0018));const goal=rng()<chance;scores[side]+=Number(goal);kicks.push({side:sides[side].id,name:p.name,goal,round:round+1});};
+ for(let round=0;round<30&&!winner;round++){
+  for(let side=0;side<2;side++){kick(side,round);if(round<5){const taken=[round+1,round+(side===1?1:0)];if(scores[0]>scores[1]+5-taken[1])winner=sides[0].id;else if(scores[1]>scores[0]+5-taken[0])winner=sides[1].id;if(winner)break}}
+  if(round>=4&&!winner&&scores[0]!==scores[1])winner=sides[scores[0]>scores[1]?0:1].id;
+ }
+ const capped=!winner;if(capped)winner=sides[rng()<.5?0:1].id;
+ return {scores,kicks,winner,capped};
+}
 function fdCupMatch(comp,a,b){
  let as={...a.stats},bs={...b.stats},prev=fdCompetitionContext;fdCompetitionContext=comp.name;
  try{play(a,b)}finally{fdCompetitionContext=prev;a.stats=as;b.stats=bs}
- let x=S.last[0],winner=x.g1>x.g2?a.id:x.g1<x.g2?b.id:(Math.random()<(0.5+clamp((a.power-b.power)/180,-.2,.2))?a.id:b.id);
- let penalty=x.g1===x.g2;return {a:a.id,b:b.id,g1:x.g1,g2:x.g2,winner,penalty,round:comp.round,week:S.week};
+ let x=S.last[0],penalty=x.g1===x.g2,shootout=penalty&&fdExactResult?.a===a.id&&fdExactResult?.b===b.id?fdShootout(fdExactResult.sides):null;
+ let winner=penalty?(shootout?.winner??(Math.random()<.5?a.id:b.id)):x.g1>x.g2?a.id:b.id;
+ const report=S.fdMatchReports?.[0];if(shootout&&report?.a===a.id&&report?.b===b.id&&report.week===S.week)report.shootout=shootout;
+ return {a:a.id,b:b.id,g1:x.g1,g2:x.g2,winner,penalty,round:comp.round,week:S.week,...(shootout?{penaltyScore:shootout.scores}:{} )};
 }
 function fdCupRound(comp){
  if(comp.deferred||comp.winner||comp.teams.length<2)return;

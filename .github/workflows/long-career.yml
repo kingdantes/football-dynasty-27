@@ -1,0 +1,27 @@
+name: Extended career durability
+on:
+  push:
+    branches: [candidate-v180-matchday]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: long-career-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  rollover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      FD_LONG_ROLLOVER: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Obtain pinned source snapshot
+        run: |
+          mkdir -p source
+          curl --fail --location --retry 2 --max-time 180 'https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.40.0/openfootballbase-data.tar.gz' -o source/release.tar.gz
+          tar -xzf source/release.tar.gz -C source
+          python -m pip install --quiet duckdb==1.4.4
+          python scripts/build_world.py source
+      - name: Two full seasons and 48 accelerated transitions
+        run: node tests/world-smoke.cjs

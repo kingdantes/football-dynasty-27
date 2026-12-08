@@ -12,7 +12,7 @@ function fdMatchSide(c,home){
  let instructions=mine?{...fdInstructions()}:{press:'normal',tempo:'normal',width:'normal'};
  return {id:c.id,name:c.name,home,mine,formation,slots:slots.slice(),line:line.slice(),bench:bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?S.tactic:fdCoach(c).tactic||'balanced',instructions,staff:mine?(fdStaff(c).find(x=>x.role==='assistant')?.rating||50):fdCoach(c).rating};
 }
-function fdCreateMatch(a,b,interactive=false){return {a:a.id,b:b.id,year:S.year,week:S.week,minute:0,interactive,ref:fdReferee(a,b),sides:[fdMatchSide(a,true),fdMatchSide(b,false)],events:[],finished:false}}
+function fdCreateMatch(a,b,interactive=false){return {a:a.id,b:b.id,year:S.year,week:S.week,minute:0,interactive,ref:fdReferee(a,b),sides:[fdMatchSide(a,true),fdMatchSide(b,false)],events:[],shotLog:!S.fdShared&&[a.id,b.id].includes(S.manager.club)?[]:null,finished:false}}
 function fdActive(s){return s.line.map(id=>s.players[id]).filter(p=>p&&!p.red&&!p.injury)}
 function fdPower(s){
  let total=0;for(let i=0;i<s.line.length;i++){let p=s.players[s.line[i]];if(!p||p.red||p.injury)continue;total+=p.ability*(.56+.44*fit(s.slots[i],p))*(.72+.0028*p.fitness)*(.91+.001*p.morale)}
@@ -52,8 +52,51 @@ function fdAutoSub(m,s){
  }
  return best?fdSub(m,s,best.i,best.id):false;
 }
+// v1.8 solo match intelligence. Modelled shot locations are estimates, not tracking data.
+function fdShotLocation(kind,quality,player,minute,index){
+ const jitter=((Math.abs((player||0)*31+minute*17+index*13)%101)/100-.5);
+ const x=kind==='penalty'?88:kind==='freekick'?72:kind==='corner'?87:quality>=.18?89:quality>=.10?83:72;
+ const spread=kind==='penalty'?0:kind==='corner'?24:kind==='freekick'?32:quality>=.18?22:44;
+ return {x,y:Math.round(50+jitter*spread)};
+}
+function fdRecordShot(m,s,p,creator,kind,quality,on,goal){
+ if(!p||!Number.isFinite(quality))return;
+ const q=Math.max(0,Math.min(1,quality));p.xg=(p.xg||0)+q;
+ if(creator&&creator.id!==p.id)creator.xa=(creator.xa||0)+q;
+ if(!m.sides.some(z=>z.mine))return;
+ const log=m.shotLog||(m.shotLog=[]);if(log.length>=160){m.shotsTruncated=true;return}
+ log.push({minute:m.minute,team:s.id,player:p.name,creator:creator&&creator.id!==p.id?creator.name:'',kind,xg:q,on:!!on,goal:!!goal,...fdShotLocation(kind,q,p.id,m.minute,log.length)});
+}
+function fdMatchRating(x,goalDifference){
+ const minutes=Math.max(0,Math.min(90,x.minutes||0));if(!minutes)return null;
+ const goals=x.goals||0,assists=x.assists||0,shots=x.shots||0,passes=x.passes||0;
+ const passing=passes>=5?((x.completed||0)/passes-.65)*.65:0;
+ const contribution=goals*.88+assists*.58+(x.saves||0)*.09+(x.tackles||0)*.08+passing;
+ const miss=Math.max(0,(x.xg||0)-goals)*.18+Math.max(0,shots-(x.onTarget||0))*.025;
+ const discipline=(x.red?1.35:0)+(x.yellow||0)*.14;
+ return Math.round(Math.max(3,Math.min(10,6.2+Math.max(-3,Math.min(3,goalDifference))*.13*minutes/90+contribution-miss-discipline))*10)/10;
+}
+function fdScoreResponse(s,other,minute){
+ if(![46,71,81].includes(minute)||s.mine)return null;
+ const gap=s.goals-other.goals,active=fdActive(s);
+ if(active.length<9)return {tactic:'defense',press:'low',tempo:'low'};
+ const condition=active.length?active.reduce((n,p)=>n+p.fitness,0)/active.length:0;
+ if(gap<0&&(minute>=71||gap<=-2))return {tactic:'attack',press:condition>=65?'high':'normal',tempo:'high'};
+ if(gap>0&&minute>=71)return {tactic:'defense',press:'normal',tempo:'low'};
+ return null;
+}
+function fdScoreAdjust(m,s,other){
+ const q=fdScoreResponse(s,other,m.minute);if(!q)return;
+ if(s.tactic===q.tactic&&s.instructions.press===q.press&&s.instructions.tempo===q.tempo)return;
+ s.tactic=q.tactic;s.instructions.press=q.press;s.instructions.tempo=q.tempo;
+ fdEvent(m,s,'tactic',null,'Skora göre '+(q.tactic==='attack'?'hücum':'savunma')+' planı');
+}
+function fdLeagueExposureStep(p,clubId,minutes){
+ const old=p.fdLeagueSample,valid=old&&old.club===clubId&&Number.isFinite(old.games)&&Number.isFinite(old.minutes);
+ p.fdLeagueSample={club:clubId,games:(valid?old.games:0)+1,minutes:(valid?old.minutes:0)+Math.max(0,Math.min(90,minutes||0))};
+}
 function fdMinute(m){
- if(m.finished)return;m.minute++;for(let s of m.sides)s.clock=m.minute;let [a,b]=m.sides,ap=fdPower(a),bp=fdPower(b);
+ if(m.finished)return;m.minute++;for(let s of m.sides)s.clock=m.minute;let [a,b]=m.sides;if(!S.fdShared){fdScoreAdjust(m,a,b);fdScoreAdjust(m,b,a)}let ap=fdPower(a),bp=fdPower(b);
  for(let s of m.sides)for(let p of fdActive(s)){p.minutes++;p.fitness=clamp(p.fitness-(s.instructions.press==='high'?.27:s.instructions.press==='low'?.13:.20)-(s.instructions.tempo==='high'?.055:0)-.12*(fdRoleEffect(s,p,'work')-1),20,100)}
  const share=clamp(.5+(ap-bp)*.006+(a.home?.025:0)+(a.instructions.press==='high'?.02:0)-(b.instructions.press==='high'?.02:0),.24,.76);
  let attack=Math.random()<share?a:b,defend=attack===a?b:a;attack.possession++;let offside=fdRoleMinute(m,attack,defend);if(m.interactive){const progress=attack.home?1:-1;m.visual={team:attack.id,x:clamp(50+progress*(9+Math.random()*24),5,95),y:12+Math.random()*76,kind:'possession'}}
@@ -62,9 +105,9 @@ function fdMinute(m){
  if(!offside&&Math.random()<chance){
   let attackers=fdActive(attack).filter(p=>p.pos!=='GK'),shooter=fdWeighted(attackers,p=>(['ST','LW','RW','AM'].includes(p.pos)?3:1)*(p.finishing+5)*fdRoleEffect(attack,p,'shot'));if(shooter){attack.shots++;shooter.shots=(shooter.shots||0)+1;if(m.interactive)m.visual={team:attack.id,x:attack.home?83:17,y:28+Math.random()*44,kind:'shot'};
    let keeper=fdActive(defend).find(p=>p.pos==='GK'),quality=clamp(.075+(shooter.finishing-10)*.006+(aa-dd)*.0016+(keeper?-(keeper.ability-55)*.0007:.12)+Math.random()*.075,.025,.45);
-   attack.xg+=quality;let goal=Math.random()<quality;
-   let on=goal||Math.random()<.31;if(on){attack.onTarget++;shooter.onTarget=(shooter.onTarget||0)+1}if(on&&!goal&&keeper){defend.saves++;keeper.saves=(keeper.saves||0)+1}
-   if(goal){if(m.interactive)m.visual={team:attack.id,x:attack.home?98:2,y:50,kind:'goal'};attack.goals++;shooter.goals++;let assist=fdWeighted(attackers.filter(p=>p.id!==shooter.id),p=>(p.passing+2)*fdRoleEffect(attack,p,'create'));let credited=assist&&Math.random()<.78;if(credited)assist.assists++;fdEvent(m,attack,'goal',shooter,credited?('Asist: '+assist.name):'');}
+   attack.xg+=quality;const creator=!S.fdShared?attack.players[attack.fdLastPasser]:null;const chanceCreator=creator&&creator.id!==shooter.id&&creator.pos!=='GK'&&!creator.red&&!creator.injury?creator:null;let goal=Math.random()<quality;
+   let on=goal||Math.random()<.31;if(on){attack.onTarget++;shooter.onTarget=(shooter.onTarget||0)+1}if(on&&!goal&&keeper){defend.saves++;keeper.saves=(keeper.saves||0)+1}if(!S.fdShared)fdRecordShot(m,attack,shooter,chanceCreator,'open',quality,on,goal);
+   if(goal){if(m.interactive)m.visual={team:attack.id,x:attack.home?98:2,y:50,kind:'goal'};attack.goals++;shooter.goals++;let assist=S.fdShared?fdWeighted(attackers.filter(p=>p.id!==shooter.id),p=>(p.passing+2)*fdRoleEffect(attack,p,'create')):chanceCreator;let credited=assist&&Math.random()<.78;if(credited)assist.assists++;fdEvent(m,attack,'goal',shooter,credited?('Asist: '+assist.name):'');}
    else if(Math.random()<.15){attack.corners++;if(m.interactive)fdEvent(m,attack,'corner',fdSetPiecePlayer(attack,'corner'),'Korner');if(Math.random()<.35)fdSetPieceAttempt(m,attack,defend,'corner');}
   }
  }
@@ -83,7 +126,7 @@ function fdApplyMatch(m,a,b){
   for(let p of roster(c.id)){
    const wasSuspended=p.fdBan>0;
    if(wasSuspended)p.fdBan--;
-   let x=s.players[p.id];
+   let x=s.players[p.id];if(!S.fdShared&&typeof fdCompetitionContext!=='undefined'&&fdCompetitionContext==='league')fdLeagueExposureStep(p,c.id,x?.minutes||0);
    const eligible=!wasSuspended&&!p.injury&&!x?.injury&&(p.fitness>=70||x?.minutes>=45);
    const concern=fdRoleMatch(p,x?.minutes||0,eligible);
    if(concern?.newConcern&&c.id===S.manager.club)log(p.name+' sözleşmesindeki oynama süresi beklentisinden memnun değil.');
@@ -91,7 +134,7 @@ function fdApplyMatch(m,a,b){
    if(!x||!x.minutes){if(!p.fdTerm?.role&&p.ability>=c.quality&&!p.injury&&!wasSuspended)p.morale=clamp(p.morale-1,20,100);continue}
    for(let [a,b] of [['fdPasses','passes'],['fdCompleted','completed'],['fdShots','shots'],['fdOnTarget','onTarget'],['fdTackles','tackles'],['fdSaves','saves']])if(x[b])p[a]=(p[a]||0)+x[b];p.apps++;if(x.started)p.starts++;p.goals+=x.goals;p.fdAssists=(p.fdAssists||0)+x.assists;p.fdMinutes=(p.fdMinutes||0)+x.minutes;
    p.fitness=Math.min(p.fitness,Math.round(x.fitness));p.morale=clamp(p.morale+(g>h?2:g<h?-3:0),20,100);
-   p.form=clamp(p.form*.45+(6.3+(g-h)*.18+x.goals*.65+x.assists*.35-x.red*.9+rnd(-6,7)/10)*.55,4,10);
+   if(!S.fdShared){x.matchRating=fdMatchRating(x,g-h);p.form=clamp(p.form*.45+x.matchRating*.55,4,10);p.fdXg=(p.fdXg||0)+(x.xg||0);p.fdXa=(p.fdXa||0)+(x.xa||0);p.fdRatingSum=(p.fdRatingSum||0)+x.matchRating;p.fdRatingGames=(p.fdRatingGames||0)+1}else p.form=clamp(p.form*.45+(6.3+(g-h)*.18+x.goals*.65+x.assists*.35-x.red*.9+rnd(-6,7)/10)*.55,4,10);
    p.fdYellow=(p.fdYellow||0)+x.yellow;p.fdRed=(p.fdRed||0)+x.red;
    if(x.red)p.fdBan=Math.max(p.fdBan||0,x.yellow>=2?1:2);
    else if(x.yellow&&p.fdYellow%4===0)p.fdBan=Math.max(p.fdBan||0,1);
@@ -117,7 +160,7 @@ function fdLiveStart(){
 function fdLiveRender(){
  let m=fdLive;if(!m)return;let [a,b]=m.sides,s=m.sides.find(x=>x.mine);
  let events=m.events.slice(-14).reverse();
- showModal('<h2>Canlı maç · '+m.minute+'\'</h2><div class="score">'+esc(a.name)+' '+a.goals+' – '+b.goals+' '+esc(b.name)+'</div>'+fdVisualPitch(m)+fdAutoControls(m)+'<p>Hakem: '+esc(m.ref.name)+' (simülasyon) · '+(m.finished?'Maç bitti':m.minute===45?'Devre arası':'Maç sürüyor')+'</p><div class="cards">'+metric('Şut',a.shots+' – '+b.shots)+metric('İsabet',a.onTarget+' – '+b.onTarget)+metric('xG',a.xg.toFixed(2)+' – '+b.xg.toFixed(2))+metric('Topa sahip olma',(m.minute?Math.round(a.possession/m.minute*100):50)+'% – '+(m.minute?Math.round(b.possession/m.minute*100):50)+'%')+'</div><div class="card"><h3>Olaylar</h3>'+(events.length?events.map(e=>'<div class="feed">'+e.minute+'\' · '+esc(({goal:'⚽ Gol',yellow:'Sarı kart',red:'Kırmızı kart',sub:'Değişiklik',injury:'Sakatlık',half:'Devre arası',corner:'Korner',offside:'Ofsayt',penalty:'Penaltı',freekick:'Serbest vuruş'})[e.kind])+' '+esc(e.player)+' '+esc(e.detail)+'</div>').join(''):'Henüz olay yok.')+'</div>'+(m.finished?'<button class="primary" onclick="fdLiveFinish()">Maçı kaydet ve haftayı tamamla</button>':'<div class="toolbar"><button onclick="fdLiveStep(1)">1 dakika</button><button onclick="fdLiveStep(5)">5 dakika</button><button onclick="fdLiveStep(15)">15 dakika</button><button onclick="fdLiveStep(45)">Devre / maç sonu</button></div><h3>Maç içi taktik</h3><div class="toolbar"><select onchange="fdLiveTactic(this.value)">'+[['balanced','Dengeli'],['attack','Hücum'],['defense','Savunma']].map(([k,v])=>'<option value="'+k+'" '+(s.tactic===k?'selected':'')+'>'+v+'</option>').join('')+'</select><label>Pres <select onchange="fdLiveInstruction(\'press\',this.value)">'+['low','normal','high'].map(v=>'<option value="'+v+'" '+(s.instructions.press===v?'selected':'')+'>'+({low:'Düşük',normal:'Normal',high:'Yoğun'})[v]+'</option>').join('')+'</select></label>'+fdLiveExtraControls(s)+'</div><h3>Oyuncu değişikliği ('+s.subs+'/'+(s.subLimit||5)+' · Oyun duruşu '+(s.subWindows||0)+'/3)</h3><select id="fdSubOut">'+s.line.map((id,i)=>{let p=s.players[id];return '<option value="'+i+'">'+esc(p?.name||'Boş')+' · '+s.slots[i]+' · '+Math.round(p?.fitness||0)+'%'+(p?.red?' · Kırmızı':p?.injury?' · Sakat':'')+'</option>'}).join('')+'</select><select id="fdSubIn">'+s.bench.filter(id=>!s.players[id].used).map(id=>'<option value="'+id+'">'+esc(s.players[id].name)+' · '+s.players[id].pos+'</option>').join('')+'</select><button onclick="fdLiveSub()">Değiştir</button><p id="fdLiveError"></p><button onclick="fdLiveCancel()">Maçı iptal et (kayıt değişmez)</button>')+'<p class="muted">Oyun içi simülasyon; maç tamamlanana kadar kariyer kaydedilmez. Sayfayı kapatırsan maç başlangıcına dönersin.</p>');
+ showModal('<h2>Canlı maç · '+m.minute+'\'</h2><div class="score">'+esc(a.name)+' '+a.goals+' – '+b.goals+' '+esc(b.name)+'</div>'+fdVisualPitch(m)+fdAutoControls(m)+'<p>Hakem: '+esc(m.ref.name)+' (simülasyon) · '+(m.finished?'Maç bitti':m.minute===45?'Devre arası':'Maç sürüyor')+'</p><div class="cards">'+metric('Şut',a.shots+' – '+b.shots)+metric('İsabet',a.onTarget+' – '+b.onTarget)+metric('xG',a.xg.toFixed(2)+' – '+b.xg.toFixed(2))+metric('Topa sahip olma',(m.minute?Math.round(a.possession/m.minute*100):50)+'% – '+(m.minute?Math.round(b.possession/m.minute*100):50)+'%')+'</div><div class="card"><h3>Olaylar</h3>'+(events.length?events.map(e=>'<div class="feed">'+e.minute+'\' · '+esc(({goal:'⚽ Gol',yellow:'Sarı kart',red:'Kırmızı kart',sub:'Değişiklik',injury:'Sakatlık',half:'Devre arası',corner:'Korner',tactic:'Taktik değişikliği',offside:'Ofsayt',penalty:'Penaltı',freekick:'Serbest vuruş'})[e.kind])+' '+esc(e.player)+' '+esc(e.detail)+'</div>').join(''):'Henüz olay yok.')+'</div>'+(m.finished?'<button class="primary" onclick="fdLiveFinish()">Maçı kaydet ve haftayı tamamla</button>':'<div class="toolbar"><button onclick="fdLiveStep(1)">1 dakika</button><button onclick="fdLiveStep(5)">5 dakika</button><button onclick="fdLiveStep(15)">15 dakika</button><button onclick="fdLiveStep(45)">Devre / maç sonu</button></div><h3>Maç içi taktik</h3><div class="toolbar"><select onchange="fdLiveTactic(this.value)">'+[['balanced','Dengeli'],['attack','Hücum'],['defense','Savunma']].map(([k,v])=>'<option value="'+k+'" '+(s.tactic===k?'selected':'')+'>'+v+'</option>').join('')+'</select><label>Pres <select onchange="fdLiveInstruction(\'press\',this.value)">'+['low','normal','high'].map(v=>'<option value="'+v+'" '+(s.instructions.press===v?'selected':'')+'>'+({low:'Düşük',normal:'Normal',high:'Yoğun'})[v]+'</option>').join('')+'</select></label>'+fdLiveExtraControls(s)+'</div><h3>Oyuncu değişikliği ('+s.subs+'/'+(s.subLimit||5)+' · Oyun duruşu '+(s.subWindows||0)+'/3)</h3><select id="fdSubOut">'+s.line.map((id,i)=>{let p=s.players[id];return '<option value="'+i+'">'+esc(p?.name||'Boş')+' · '+s.slots[i]+' · '+Math.round(p?.fitness||0)+'%'+(p?.red?' · Kırmızı':p?.injury?' · Sakat':'')+'</option>'}).join('')+'</select><select id="fdSubIn">'+s.bench.filter(id=>!s.players[id].used).map(id=>'<option value="'+id+'">'+esc(s.players[id].name)+' · '+s.players[id].pos+'</option>').join('')+'</select><button onclick="fdLiveSub()">Değiştir</button><p id="fdLiveError"></p><button onclick="fdLiveCancel()">Maçı iptal et (kayıt değişmez)</button>')+'<p class="muted">Oyun içi simülasyon; maç tamamlanana kadar kariyer kaydedilmez. Sayfayı kapatırsan maç başlangıcına dönersin.</p>');
 }
 function fdLiveStep(n){if(!fdLive)return;let end=fdLive.minute<45&&fdLive.minute+n>=45?45:Math.min(90,fdLive.minute+n);fdRunMatch(fdLive,end);fdLiveRender()}
 function fdLiveTactic(v){if(fdLive&&['balanced','attack','defense'].includes(v)){fdLive.sides.find(x=>x.mine).tactic=v;fdLiveRender()}}

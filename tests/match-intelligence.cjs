@@ -223,3 +223,20 @@ assert(run("fdMarketPageInfo(101,9,50).index===2&&fdMarketPageInfo(101,9,50).fro
 assert(run("fdMarketPageInfo(100,-1,25).index===0&&fdMarketPageInfo(100,-1,25).count===4"));
 assert(run("fdMarketSortRows([{id:3,value:50,age:20},{id:1,value:50,age:20},{id:2,value:100,age:20}],'age').map(p=>p.id).join()==='2,1,3'"));
 console.log('Accent-insensitive player search, stable sort and bounded pagination passed');
+
+run(slice(src,'function fdShotLocation(','function fdMinute('));
+run('function fdActive(s){return s.line.map(id=>s.players[id]).filter(p=>p&&!p.red&&!p.injury)}');
+assert(run('fdShotLocation("penalty",.75,5,10,0).x===88&&fdShotLocation("penalty",.75,5,10,0).y===50'));
+assert(run('(()=>{const p={id:1,name:"P"},a={id:2,name:"A"},s={id:1,mine:true},m={minute:10,sides:[s]};fdRecordShot(m,s,p,a,"open",.2,true,false);return p.xg===.2&&a.xa===.2&&m.shotLog.length===1&&!m.shotLog[0].goal})()'));
+assert(run('fdMatchRating({minutes:0},0)===null&&fdMatchRating({minutes:90,goals:2},1)>fdMatchRating({minutes:90,red:1},-1)'));
+assert(run('fdMatchRating({minutes:90,goals:20},3)===10'));
+assert(run('(()=>{const s={mine:false,goals:0,line:[1,2,3,4,5,6,7,8,9,10,11],players:Object.fromEntries(Array.from({length:11},(_,i)=>[i+1,{fitness:80}]))};return fdScoreResponse(s,{goals:2},71).tactic==="attack"&&fdScoreResponse({...s,mine:true},{goals:2},71)===null})()'));
+assert(run('(()=>{const p={};fdLeagueExposureStep(p,1,90);fdLeagueExposureStep(p,1,0);fdLeagueExposureStep(p,2,20);return p.fdLeagueSample.games===1&&p.fdLeagueSample.minutes===20&&p.fdLeagueSample.club===2})()'));
+assert(run('fdMarketExposure({...star,club:1,fdMinutes:4000,fdLeagueSample:{club:1,games:12,minutes:90}},12)<.1'));
+const cupSrc=fs.readFileSync('public/competitions.js','utf8');
+run(slice(cupSrc,'function fdShootout(','function fdCupMatch('));
+run('function shootSide(id){const players=Object.fromEntries(Array.from({length:11},(_,i)=>[i+1,{id:i+1,name:"P"+i,pos:i===0?"GK":"ST",finishing:12,ability:70}]));return {id,line:Object.keys(players).map(Number),players,setpieces:{penalty:5}}}');
+assert(run('(()=>{let i=0,q=fdShootout([shootSide(1),shootSide(2)],()=>i++%2===0?0:1);return q.winner===1&&q.scores[0]===3&&q.scores[1]===0&&q.kicks.length===6&&q.kicks[0].name==="P4"})()'));
+assert(run('(()=>{let i=0,q=fdShootout([shootSide(1),shootSide(2)],()=>i++<10?0:i%2===0?1:0);return q.kicks.length>=12&&q.winner>0&&!q.capped})()'));
+assert(run('(()=>{const q=fdShootout([shootSide(1),shootSide(2)],()=>0);return q.capped&&q.kicks.length===60&&q.scores[0]===30&&q.scores[1]===30})()'));
+console.log('Matchday analytics, rating, league exposure, tactical reactions and shootout invariants passed');

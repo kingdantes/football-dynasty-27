@@ -43,7 +43,7 @@ function fdStatInit(s){for(let k of ['passes','completed','tackles','saves','off
 function fdRoleMinute(m,attack,defend){
  fdStatInit(attack);fdStatInit(defend);let active=fdActive(attack),opponents=fdActive(defend);if(!active.length)return;
  let style=attack.team?.build||'mixed',line=defend.team?.line||'normal',tack=defend.team?.tackle||'normal';
- let passer=fdWeighted(active,p=>(p.passing+3)*fdRoleEffect(attack,p,'create'));let attempts=style==='short'?rnd(6,12):style==='direct'?rnd(2,6):rnd(4,9);
+ let passer=fdWeighted(active,p=>(p.passing+3)*fdRoleEffect(attack,p,'create'));attack.fdLastPasser=passer.id;let attempts=style==='short'?rnd(6,12):style==='direct'?rnd(2,6):rnd(4,9);
  let accuracy=clamp(.65+(passer.passing-10)*.012+(style==='short'?.07:style==='direct'?-.08:0),.45,.95);attack.passes+=attempts;passer.passes=(passer.passes||0)+attempts;
  for(let i=0;i<attempts;i++)if(Math.random()<accuracy){attack.completed++;passer.completed=(passer.completed||0)+1}
  if(opponents.length&&Math.random()<.27+(tack==='hard'?.07:tack==='easy'?-.05:0)){defend.tackles++;let t=fdWeighted(opponents,p=>fdRoleEffect(defend,p,'defend')*(p.tackling||10));t.tackles=(t.tackles||0)+1}
@@ -55,6 +55,7 @@ function fdSetPieceAttempt(m,s,defend,kind){
  let taker=fdSetPiecePlayer(s,kind);if(!taker)return;let shooter=kind==='corner'?fdWeighted(fdActive(s).filter(p=>p.pos!=='GK'&&p.id!==taker.id),p=>p.heading||10)||taker:taker;
  fdStatInit(s);fdStatInit(defend);let skill=taker.setpiece||taker.passing,chance=kind==='penalty'?clamp(.70+(taker.finishing-10)*.014,.54,.86):kind==='corner'?clamp(.07+(skill-10)*.003+(shooter.heading-10||0)*.003,.025,.16):clamp(.065+(skill-10)*.004,.025,.14);
  if(kind==='penalty')s.penalties++;else if(kind==='freekick')s.freeKicks++;s.shots++;shooter.shots=(shooter.shots||0)+1;s.xg+=chance;let goal=Math.random()<chance,on=goal||Math.random()<.55;if(on){s.onTarget++;shooter.onTarget=(shooter.onTarget||0)+1}
+ if(!S.fdShared)fdRecordShot(m,s,shooter,kind==='corner'&&taker.id!==shooter.id?taker:null,kind,chance,on,goal);
  if(goal){s.goals++;shooter.goals++;if(kind==='corner'&&taker.id!==shooter.id)taker.assists++;if(m.interactive)m.visual={team:s.id,x:s.home?98:2,y:50,kind:'goal'};fdEvent(m,s,'goal',shooter,kind==='penalty'?'Penaltı golü':kind==='corner'?'Korner: '+taker.name:'Serbest vuruş golü')}
  else{let keeper=fdActive(defend).find(x=>x.pos==='GK');if(on&&keeper){defend.saves++;keeper.saves=(keeper.saves||0)+1}fdEvent(m,s,kind==='penalty'?'penalty':kind==='corner'?'corner':'freekick',shooter,on?'İsabetli, gol olmadı':'Dışarı')}
 }
@@ -77,4 +78,4 @@ function fdMarketAdvancedHTML(){let f=fdMarketAdvanced,nations=[...new Set(S.pla
 const fdV11Profile=playerProfile;
 playerProfile=function(id){fdV11Profile(id);let p=playerById(id);if(!p)return;$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Ayrıntılı sezon performansı (v1.1 maçları)</h3><p>Pas: '+(p.fdCompleted||0)+' / '+(p.fdPasses||0)+' · Şut: '+(p.fdShots||0)+' · İsabet: '+(p.fdOnTarget||0)+' · Top kapma: '+(p.fdTackles||0)+' · Kurtarış: '+(p.fdSaves||0)+'</p></div>')};
 const fdV11End=endSeason;
-endSeason=function(){fdV11End();for(let p of S.players)for(let k of ['fdCompleted','fdPasses','fdShots','fdOnTarget','fdTackles','fdSaves'])if(p[k])p[k]=0};
+endSeason=function(){fdV11End();for(let p of S.players)for(let k of ['fdCompleted','fdPasses','fdShots','fdOnTarget','fdTackles','fdSaves','fdXg','fdXa','fdRatingSum','fdRatingGames'])if(p[k])p[k]=0};

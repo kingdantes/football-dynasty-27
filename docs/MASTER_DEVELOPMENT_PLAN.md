@@ -837,3 +837,6 @@ Kadro şablonu ve dışlama, futbolcu karşılaştırma ve per-90, kurgusal tems
 
 ## v1.7.0 aday
 Yakın mevki öğrenimi ve motor bağlantısı; genç ve altyapı mezun takibi, zaman serisi; satış listesi ve süresi olan teklifler, bütçeli otomatik gözlem; mevcut fikstür ve mali yükümlülüklere göre sportif analiz ve sözleşme önceliği. Kısmi altyapı, test ve canlı kabul tamamlanmadı.
+
+## v1.8.0 aday
+Maç şut olayları/xG/xA/maç puanı; skor tepkisi; bireysel seri penaltı ve rapor; lig dakikası temelli değerleme; haftalar arası iptal; 50 geçişlik dayanıklılık test altyapısı (2 tam sezon + 48 hızlandırılmış). Kısmi kapsam, test ve canlı doğrulama beklenir.
