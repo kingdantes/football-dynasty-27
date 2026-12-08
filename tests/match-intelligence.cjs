@@ -77,3 +77,15 @@ assert.equal(run('fdAnnualAbility({...star,potential:80},16,4)'),85,'Potential b
 assert.equal(run('fdAnnualAbility({...star,age:35,ability:25},10,2)'),23,'Age decline cannot raise a weak player');
 assert.equal(run('fdAnnualAbility({...star,potential:86},20,4)'),86,'Potential ceiling');
 console.log('Market exposure and annual development regressions passed');
+
+run(slice(html,'function fdEconomyIncome(','function fdEconomyCloseWorld('));
+run("function record(c,k,v){c.cash+=v;c.ledger[k]=(c.ledger[k]||0)+v} function economyFixture(extra={}){return {cash:5e7,budget:1e7,revenue:1e8,debt:3e7,rep:65,stats:{p:0,w:0,d:0},ledger:{},...extra}}");
+assert.equal(run("fdEconomyForecast(economyFixture()).total"),1e8,'Neutral club baseline preserved');
+assert(run("fdEconomyForecast(economyFixture({fdFans:{support:90},stats:{p:20,w:18,d:1}})).total>fdEconomyForecast(economyFixture({fdFans:{support:30},stats:{p:20,w:2,d:1}})).total"),'Sport and support affect revenue');
+assert(run("(()=>{const c=economyFixture();const before=c.cash-c.debt;const n=fdEconomyClose(c,3e7,2e6);return n>0&&Math.abs(c.cash-c.debt-before)<.001&&c.cash>=c.budget&&c.ledger['Planlı anapara geri ödemesi']===-n})()"),'Principal reduces debt and cash equally');
+assert.equal(run("fdEconomyClose(economyFixture({cash:1.1e7}),3e7,2e6)"),0,'Protect cash reserve');
+assert.equal(run("fdEconomyClose(economyFixture(),9e7,2e6)"),0,'Loss-making club avoids optional repayment');
+assert(run("(()=>{const c=economyFixture({cash:-100,budget:1000});fdEconomyEnsureCash(c);return c.cash===0&&c.budget===0&&c.debt===30000100})()"),'Fine/expense liquidity correction');
+assert.equal(run("fdEconomyClose(economyFixture({debt:0}),1e7)"),0,'No payment on zero debt');
+assert.deepEqual(JSON.parse(run("JSON.stringify(fdEconomyObligations({id:1},{loans:[{parent:1,buyer:2,player:8,wage:4000}],installments:[{buyer:1,remaining:100000}]},()=>({club:2,wage:1000})))")),{loan:36000,installments:100000});
+console.log('Dynamic club economy and cash/debt accounting regressions passed');

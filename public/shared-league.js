@@ -68,10 +68,7 @@ function fdSharedFinances(){
  previousFinances();
  fdSharedClubExpenses();
  for(const x of fdContracts().loans){const p=playerById(x.player),parent=club(x.parent);if(p&&parent&&p.club===x.buyer)record(parent,'Kiralık oyuncu maaş payı',-Math.max(0,x.wage-p.wage)*12/52)}
- for(const c of S.clubs){
-  if(c.cash<0){let borrowed=-c.cash;c.debt+=borrowed;record(c,'Acil borçlanma',borrowed)}
-  c.budget=Math.max(0,Math.min(c.budget,c.cash*.85));
- }
+ fdEconomyCloseWorld();
  S.fdSharedEconomyWeeks=(S.fdSharedEconomyWeeks||0)+1;
 }
 function fdSharedSeasonEnd(ids){

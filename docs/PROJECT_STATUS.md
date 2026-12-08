@@ -28,3 +28,10 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - Piyasa değerine sınırlı maç süresi etkisi; ilk 12 lig maçında geçmiş sezon/varsayılan kullanım oranıyla kademeli geçiş, sezon başında ani değer sıçramasını önleme. Eski kayıtlarda eksik dakika bilgisi maç/ilk 11 sayısından tahmin edilir. Serbest oyuncuların değer etkisi ayrı. Oyuncu profilinde tahmini kullanım oranı açıklaması.
 - Sezon gelişimi dakika payı, profesyonellik, tesis ve potansiyel tavanına bağlı. Potansiyeli yeteneğinden düşük oyuncunun genç yaşta otomatik düşmesi ve düşük yetenekli yaşlı oyuncunun düşüşte güçlenmesi önlendi.
 - Solo/ortak sezon motoru aynı temel fonksiyonları kullanır. Çok sezonlu ekonomik denge ve yeni testler henüz doğrulanmalı.
+
+## 9 Aralık — dördüncü aday commit: Financial Intelligence
+- Player Development adayının ortak kariyer motoru/tarayıcı ve emülatör işleri başarılı; solo dünya testi bu aşamaya başlarken sürüyordu (48167719958).
+- Solo ve ortak kariyerde yıllık temel gelirin %47 yayın, %27 sponsorluk, %20 maç günü, %6 ticari bileşenlere ayrılması; itibar, taraftar desteği, sportif formun sınırlı etkisi. Gerçek bilet adedi/kontrat pazarlığı yok; haftalık tahakkuk, simülasyon.
+- 12 aylık mali görünüm, teknik ekip, kiralık maaş yükü, kalan bonservis taksitleri, faiz ve güvenlik rezervi; solo ve ortak arayüz. Nakit/bütçe kapanışı, mali ceza sonrası borçlanma ve 13 hafta yaptırım süresi düzeltmesi.
+- Pozitif tahmini bakiye ve nakit fazlası varsa rezerv/transfer bütçesi korunarak sınırlı otomatik anapara geri ödemesi; manuel borç ödeme de rezervi korur. Kasa ve borç eşit azalır.
+- Yeni bağımsız ekonomi testleri; tüm aday testleri yeniden çalıştırılmalı. Uzun vadeli finans dengesi henüz ölçülmemiştir.
