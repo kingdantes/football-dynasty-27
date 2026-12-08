@@ -1,0 +1,33 @@
+// Headless engine smoke test: no real Firebase account or browser is contacted.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const nodes=new Map();
+function get(id){if(!nodes.has(id))nodes.set(id,{value:'',innerHTML:'',textContent:'',classList:{add(){},remove(){},toggle(){}},querySelector(){return null},insertAdjacentHTML(){}});return nodes.get(id);}
+const document={getElementById:get,querySelectorAll(){return [{value:'Türkçe'}]}};
+const ctx=vm.createContext({console,document,alert:m=>{throw Error(m)},URL,Blob,Intl});
+ctx.window=ctx;
+const html=fs.readFileSync('public/index.html','utf8');
+const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1];
+new vm.Script(inline,{filename:'index.inline.js'}).runInContext(ctx);
+for(const p of ['public/world-data.js','public/world-engine.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p}).runInContext(ctx);
+for(const [k,v] of Object.entries({managerName:'Test',managerBirth:'1996-02-10',managerNation:'Türkiye',managerBirthplace:'İstanbul',managerGender:'Erkek',managerLicense:'UEFA Pro',careerType:'club',clubChoice:'1'}))get(k).value=v;
+const run=code=>vm.runInContext(code,ctx,{timeout:180000});
+run('configureWorld(true);newGame()');
+const stats=JSON.parse(run('JSON.stringify({clubs:S.clubs.length,players:S.players.length,leagues:leagueDefs.length,ids:new Set(S.players.map(p=>p.sourceKey)).size,valid:valid(S),allReal:S.players.every(p=>p.dataSource==="real-source"),lineup:S.lineup.filter(Boolean).length,facility:S.clubs.every(c=>c.facilities?.academy>=1),snapshotBytes:JSON.stringify(S).length})'));
+console.log('Initial world',stats);
+assert(stats.clubs>=50);assert(stats.players>=2000);assert(stats.leagues>=5);assert.equal(stats.players,stats.ids);assert(stats.valid);assert(stats.allReal);assert.equal(stats.lineup,11);assert(stats.facility);
+run('advance(4)');
+assert.equal(run('S.week'),5);assert(run('S.clubs.some(c=>c.stats.p>0)'));assert(run('S.clubs.every(c=>Number.isFinite(c.cash))'));
+console.log('4 weeks simulated');
+const snap=run('JSON.stringify(S)');
+ctx.saved=snap;
+run('gameCloud.load(JSON.parse(saved))');
+assert.equal(run('S.worldVersion'),5);assert.equal(run('S.week'),5);assert.equal(run('leagueDefs.length'),stats.leagues);
+run('S.week=52;advance(1)');
+assert.equal(run('S.year'),2027);assert(run('S.players.some(p=>p.generated)'));assert(run('valid(S)'));
+console.log('Season rollover, youth intake and max save reload passed');
+run('configureWorld(false);oldNewGame()');
+assert.equal(run('S.worldVersion'),4);
+const old=run('JSON.stringify(S)');ctx.old=old;
+run('configureWorld(true);gameCloud.load(JSON.parse(old))');
+assert.equal(run('S.worldVersion'),4);assert.equal(run('S.clubs.length'),216);assert.equal(run('leagueDefs.length'),11);
+console.log('Legacy v04 save loaded without changing club count');
