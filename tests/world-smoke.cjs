@@ -9,16 +9,29 @@ const html=fs.readFileSync('public/index.html','utf8');
 const inline=html.match(/<script>([\s\S]*?)<\/script>/)[1];
 new vm.Script(inline,{filename:'index.inline.js'}).runInContext(ctx);
 const moduleCode=html.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;\s*$/gm,'');new vm.Script(moduleCode,{filename:'cloud-module-syntax.js'});
-for(const p of ['public/world-data.js','public/world-engine.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p}).runInContext(ctx);
+for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js'])new vm.Script(fs.readFileSync(p,'utf8'),{filename:p}).runInContext(ctx);
 for(const [k,v] of Object.entries({managerName:'Test',managerBirth:'1996-02-10',managerNation:'Türkiye',managerBirthplace:'İstanbul',managerGender:'Erkek',managerLicense:'UEFA Pro',careerType:'club',clubChoice:'1'}))get(k).value=v;
 const run=code=>vm.runInContext(code,ctx,{timeout:180000});
 run('configureWorld(true);newGame()');
 const stats=JSON.parse(run('JSON.stringify({clubs:S.clubs.length,players:S.players.length,leagues:leagueDefs.length,ids:new Set(S.players.map(p=>p.sourceKey)).size,valid:valid(S),allReal:S.players.every(p=>p.dataSource==="real-source"),lineup:S.lineup.filter(Boolean).length,facility:S.clubs.every(c=>c.facilities?.academy>=1),snapshotBytes:JSON.stringify(S).length})'));
 console.log('Initial world',stats);
-function checkSaveSize(){const raw=run('JSON.stringify(S)');const gzip=zlib.gzipSync(raw);const encoded=gzip.toString('base64');console.log('Save size: JSON',Buffer.byteLength(raw),'gzip',gzip.length,'base64',encoded.length);assert(encoded.length<12*1024*1024,'Cloud payload exceeds safety threshold');assert.equal(zlib.gunzipSync(Buffer.from(encoded,'base64')).toString(),raw);}
+function checkSaveSize(){const raw=run('JSON.stringify(S)');const gzip=zlib.gzipSync(raw);const encoded=gzip.toString('base64');console.log('Save size: JSON',Buffer.byteLength(raw),'gzip',gzip.length,'base64',encoded.length);assert(encoded.length<9*1024*1024,'Cloud payload exceeds safety threshold');assert.equal(zlib.gunzipSync(Buffer.from(encoded,'base64')).toString(),raw);}
 checkSaveSize();
 assert(stats.clubs>=50);assert(stats.players>=2000);assert(stats.leagues>=5);assert.equal(stats.players,stats.ids);assert(stats.valid);assert(stats.allReal);assert.equal(stats.lineup,11);assert(stats.facility);
-run('advance(4)');
+// A greedy first slot would steal the optimal player for the second slot.
+assert.deepEqual(JSON.parse(run('JSON.stringify(fdAssignment([[10,9],[10,0]]))')),[1,0]);
+assert.equal(run('fit("ST",{pos:"ST"})'),1);assert.equal(run('fit("GK",{pos:"ST"})'),0);
+assert(run('new Set(S.lineup).size===11'));
+assert(run('chooseBench(me(),S.lineup,"best").every(id=>playerById(id).pos!=="GK")'));
+run('page="squad";render()');assert(get('app').innerHTML.includes('fd-pitch'));
+run('page="staff";render()');assert(get('app').innerHTML.includes('Asistan menajer'));
+run('page="home";render()');
+assert(run('fdAnswer("doctor","Sakatlık durumumuz nasıl?",me()).includes("Sakat oyuncu yok")'));
+assert(run('fdAnswer("sporting","Bütçemiz ne kadar?",me()).includes("Transfer bütçemiz")'));
+run('S.manualXI={club:me().id,formation:S.formation,slots:S.lineup.slice()};let manualTest=S.lineup[0];autoLineup()');
+assert(run('S.lineup[0]===manualTest'));run('fdClearManual();autoLineup()');
+run('advance(4)');assert(run('fdFans(me()).posts.length>0'));assert(run('roster(me().id).some(p=>p.fdMinutes>0)'));
+console.log('Optimal assignment, tactical and staff screens, health and supporter simulation passed');
 assert.equal(run('S.week'),5);assert(run('S.clubs.some(c=>c.stats.p>0)'));assert(run('S.clubs.every(c=>Number.isFinite(c.cash))'));
 console.log('4 weeks simulated');
 const snap=run('JSON.stringify(S)');

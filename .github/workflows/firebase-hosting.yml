@@ -34,7 +34,13 @@ jobs:
       - name: Verify engine and cloud payload before deployment
         run: |
           node --check public/world-engine.js
+          node --check public/tactics.js
+          node --check public/staff-social.js
           node tests/world-smoke.cjs
+      - name: Verify browser interactions
+        run: |
+          npm install --no-save --no-package-lock playwright-core@1.55.0
+          node tests/tactics-browser.cjs
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
