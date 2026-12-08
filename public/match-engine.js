@@ -12,7 +12,7 @@ function fdMatchSide(c,home){
  let instructions=mine?{...fdInstructions()}:{press:'normal',tempo:'normal',width:'normal'};
  return {id:c.id,name:c.name,home,mine,formation,slots:slots.slice(),line:line.slice(),bench:bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?S.tactic:fdCoach(c).tactic||'balanced',instructions,staff:mine?(fdStaff(c).find(x=>x.role==='assistant')?.rating||50):fdCoach(c).rating};
 }
-function fdCreateMatch(a,b,interactive=false){return {a:a.id,b:b.id,year:S.year,week:S.week,minute:0,interactive,ref:fdReferee(a,b),sides:[fdMatchSide(a,true),fdMatchSide(b,false)],events:[],finished:false}}
+function fdCreateMatch(a,b,interactive=false){return {a:a.id,b:b.id,year:S.year,week:S.week,minute:0,interactive,ref:fdReferee(a,b),sides:[fdMatchSide(a,true),fdMatchSide(b,false)],events:[],shotLog:!S.fdShared&&[a.id,b.id].includes(S.manager.club)?[]:null,finished:false}}
 function fdActive(s){return s.line.map(id=>s.players[id]).filter(p=>p&&!p.red&&!p.injury)}
 function fdPower(s){
  let total=0;for(let i=0;i<s.line.length;i++){let p=s.players[s.line[i]];if(!p||p.red||p.injury)continue;total+=p.ability*(.56+.44*fit(s.slots[i],p))*(.72+.0028*p.fitness)*(.91+.001*p.morale)}
@@ -64,7 +64,7 @@ function fdRecordShot(m,s,p,creator,kind,quality,on,goal){
  const q=Math.max(0,Math.min(1,quality));p.xg=(p.xg||0)+q;
  if(creator&&creator.id!==p.id)creator.xa=(creator.xa||0)+q;
  if(!m.sides.some(z=>z.mine))return;
- const log=m.shotLog||(m.shotLog=[]);if(log.length>=160)return;
+ const log=m.shotLog||(m.shotLog=[]);if(log.length>=160){m.shotsTruncated=true;return}
  log.push({minute:m.minute,team:s.id,player:p.name,creator:creator&&creator.id!==p.id?creator.name:'',kind,xg:q,on:!!on,goal:!!goal,...fdShotLocation(kind,q,p.id,m.minute,log.length)});
 }
 function fdMatchRating(x,goalDifference){

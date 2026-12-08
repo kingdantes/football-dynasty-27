@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({console});const run=s=>vm.runInContext(s,ctx,{timeout:2000});
-run('let S=null;let playerProfile=()=>{},offerDialog=()=>{},move=()=>{}');
+run('let S=null;let playerProfile=()=>{},offerDialog=()=>{},move=()=>{},advance=()=>{},fdMatchReport=()=>{}');
 run(fs.readFileSync('public/foundation.js','utf8'));
 const html=fs.readFileSync('public/index.html','utf8');run(html.slice(html.indexOf('function fdMarketNameKey('),html.indexOf('function fdMarketSortRows(')));
 assert.equal(run('fdFoundationSystems.length'),41);
