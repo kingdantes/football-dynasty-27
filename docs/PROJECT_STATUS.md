@@ -22,3 +22,9 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - Solo worldVersion 5 ve ortak kariyer AI transferleri ortak ihtiyaç/kalite/maliyet algoritmasına geçti. Kaleci ve stoper gibi çoklu mevki ihtiyaçları, potansiyel/yaş, bütçe, saklı ön sözleşme ve kiralık oyuncu koruması, satıcı kadro derinliği, insan menajer kulübü koruması ve aynı hafta yeniden satış engeli eklendi. Legacy solo eski algoritmayı korur.
 - Her kulüp için haftada azami bir AI transferi; üst sınır 28 (ön sözleşme rezervleri dahil), pahalı değerlendirmeler azami 48 aday. Oyun ekonomisinin uzun vadeli dengesi ayrıca test edilmeli.
 - Yeni aday commit için tüm CI testleri yeniden geçmeden yayın yapılmamalı.
+
+## 9 Aralık — üçüncü aday commit: Player Development
+- Recruitment adayının bağımsız testleri ve Firebase emülatör güvenliği geçti; ortak kariyer eski belirli kaleci transferi testi başarısız (run 48167149829). Yeni ihtiyaç algoritmasında kontrollü hedefi izole eden fixture; satıcı uygunluğu pahalı ilk 48 aday sınırından önce değerlendirilir.
+- Piyasa değerine sınırlı maç süresi etkisi; ilk 12 lig maçında geçmiş sezon/varsayılan kullanım oranıyla kademeli geçiş, sezon başında ani değer sıçramasını önleme. Eski kayıtlarda eksik dakika bilgisi maç/ilk 11 sayısından tahmin edilir. Serbest oyuncuların değer etkisi ayrı. Oyuncu profilinde tahmini kullanım oranı açıklaması.
+- Sezon gelişimi dakika payı, profesyonellik, tesis ve potansiyel tavanına bağlı. Potansiyeli yeteneğinden düşük oyuncunun genç yaşta otomatik düşmesi ve düşük yetenekli yaşlı oyuncunun düşüşte güçlenmesi önlendi.
+- Solo/ortak sezon motoru aynı temel fonksiyonları kullanır. Çok sezonlu ekonomik denge ve yeni testler henüz doğrulanmalı.

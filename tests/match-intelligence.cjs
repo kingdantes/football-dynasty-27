@@ -61,3 +61,19 @@ run('recruitFixture();S.pre=[{player:5,buyer:2,terms:{wage:1000}}];recruit()');a
 run('recruitFixture();S.loans=[{player:5}];recruit()');assert.equal(run('S.players.find(p=>p.id===5).club'),0,'Protect loan');
 run("S.players=Array.from({length:21},(_,i)=>person(i+1,2,i<2?'GK':'ST',60))");assert.equal(run('fdRecruitSellerSafe(S.players[0],17)'),false,'Do not strip seller keepers');
 console.log('Needs-based recruitment and protected contracts passed');
+
+const html=fs.readFileSync('public/index.html','utf8');
+run(slice(html,'function fdMarketExposure(','function updateValue('));
+
+const annualStart=html.indexOf('function fdAnnualAbility('),annualEnd=html.indexOf('return ability;\n}',annualStart);
+assert(annualStart>=0&&annualEnd>annualStart);run(html.slice(annualStart,annualEnd+'return ability;\n}'.length));
+run("let star={club:1,age:23,ability:85,potential:92,morale:80,form:7,professionalism:16,fdMinutes:0};");
+assert(run('fdPlayerValue({...star,fdMinutes:1800},20)>fdPlayerValue(star,20)'),'Regular playing time increases demand');
+assert(run('fdPlayerValue(star,20)>=fdPlayerValue({...star,fdMinutes:1800},20)*.70'),'Bench spell must not destroy all value');
+assert(run('fdMarketExposure({...star,fdSeasonExposure:.8},0)===.8'),'No season reset shock');
+assert(run('fdMarketExposure({...star,fdMinutes:10},20)<fdMarketExposure({...star,fdMinutes:900},20)'),'Cameos differ from regular minutes');
+assert(run('fdAnnualAbility({...star,fdSeasonExposure:.8},16,2)>fdAnnualAbility({...star,fdSeasonExposure:.05},16,2)'));
+assert.equal(run('fdAnnualAbility({...star,potential:80},16,4)'),85,'Potential below ability cannot trigger youth decline');
+assert.equal(run('fdAnnualAbility({...star,age:35,ability:25},10,2)'),23,'Age decline cannot raise a weak player');
+assert.equal(run('fdAnnualAbility({...star,potential:86},20,4)'),86,'Potential ceiling');
+console.log('Market exposure and annual development regressions passed');

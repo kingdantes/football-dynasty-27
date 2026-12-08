@@ -176,12 +176,13 @@ function fdRecruitTurn(human,chance,canAfford,minimumSize){
   const team=roster(buyer.id),reserved=deals.pre.filter(x=>x.buyer===buyer.id).length;
   if(team.length+reserved>=28)continue;
   const needs=fdRecruitPositions.map(pos=>fdRecruitNeed(buyer,team,pos));
-  let options=[];
+  let options=[],sellerCache=new Map();
+  const safe=p=>{if(!p.club)return true;const key=p.club+':'+p.pos;if(!sellerCache.has(key))sellerCache.set(key,fdRecruitSellerSafe(p,minimumSize));return sellerCache.get(key)};
   for(const need of needs){
    for(const p of byPos.get(need.pos)||[]){
     if(p.club===buyer.id||human.has(p.club)||p.ability<need.minimum||(!need.missing&&p.ability<need.baseline+2))continue;
     const fee=asking(p),wage=Math.max(800,Math.round(p.wage*1.2/100)*100);
-    if(!Number.isFinite(fee)||fee<0||!Number.isFinite(wage)||fee>buyer.budget||fee>buyer.cash)continue;
+    if(!Number.isFinite(fee)||fee<0||!Number.isFinite(wage)||fee>buyer.budget||fee>buyer.cash||wage*12>buyer.revenue*.70||!safe(p))continue;
     const score=fdRecruitScore(buyer,p,need,fee,wage);
     if(score>0)options.push({p,fee,wage,score});
    }
