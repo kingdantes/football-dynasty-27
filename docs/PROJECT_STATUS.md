@@ -128,3 +128,7 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - First v2.0 candidate world 48189539086 failed before simulation because chart helpers were missing from the committed foundation file. Restored actual helper definitions; re-run exact new head. Prior v1.9 world/online tests passed, main hosting 48189635740 pending.
 
 - v2.0 online 48189799694 passed simulation, save deletion and two-browser shared play, but mobile UI test found two buttons named Gündem. Scoped the test to the actual content tab; dashboard ready count now uses fdReady rather than injury-only count. Exact new candidate must pass again.
+
+## v2.1.0 Match Studio — consolidated candidate
+- Responsive live match studio: score board, labelled tactical pitch markers and ball pulse, actual comparison bars, filterable event timeline, 11-player current rating/fitness/role fit/card/injury view, shortcut to substitution selector, preserve scroll and valid selections on live re-render. Highlights stop at goal/red/injury/penalty/half-time, at most 15 minutes, or full time. Existing simulation, no new physical movement claim.
+- Optional synthetic short audio signals with device-local volume and mute (default off), no external audio or autoplay requirement; silence in hidden tabs. Four focused assertions and browser integration checks. No worker or audio on real devices verified. Candidate only. v2.0 mobile regression selector fixed on parent 4c971c99; publication pending exact tests.
