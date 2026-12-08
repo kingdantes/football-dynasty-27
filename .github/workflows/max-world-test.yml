@@ -1,7 +1,7 @@
 name: World and tactics candidate
 on:
   push:
-    branches: [career-hub-v12]
+    branches: [performance-v123]
   workflow_dispatch:
 permissions:
   contents: read
@@ -11,7 +11,7 @@ concurrency:
 jobs:
   validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Obtain pinned source snapshot
