@@ -1406,3 +1406,18 @@ function fdV19BonusAmount(term,match){
  const n=k=>Math.max(0,Number.isFinite(term?.[k])?term[k]:0);
  return n('bonus')*(match.goals||0)+n('appearanceBonus')+n('assistBonus')*(match.assists||0)+(match.minutes>=60&&match.against===0&&['GK','CB','LB','RB'].includes(match.pos)?n('cleanBonus'):0);
 }
+
+/* Real archived data; no reconstructed or fabricated history. */
+function fdEliteSeries(rows,key){
+ return rows.filter(r=>Number.isFinite(r[key])).slice(-24).map(r=>({label:r.year+'/'+r.week,value:r[key]}));
+}
+function fdEliteChart(rows,key,title,format,range){
+ const data=fdEliteSeries(rows,key);if(data.length<2)return '<section class="card"><h4>'+esc(title)+'</h4><p class="muted">Grafik için en az iki gerçek haftalık kayıt gerekli.</p></section>';
+ let lo=range?.[0]??Math.min(...data.map(x=>x.value)),hi=range?.[1]??Math.max(...data.map(x=>x.value));if(lo===hi){lo-=1;hi+=1}
+ const points=data.map((r,i)=>[12+i/(data.length-1)*276,86-(r.value-lo)/(hi-lo)*72]),line=points.map(q=>q.map(x=>x.toFixed(2)).join(',')).join(' '),last=data[data.length-1];
+ return '<section class="card fd-trend-card"><div class="fd-elite-eyebrow">'+esc(title)+'</div><strong>'+esc(format(last.value))+'</strong><svg viewBox="0 0 300 100" role="img" aria-label="'+esc(title+' · '+data[0].label+' – '+last.label)+'"><path d="M12 14H288M12 50H288M12 86H288" fill="none" stroke="currentColor" opacity=".14"/><polygon points="12,86 '+line+' 288,86" fill="var(--accent)" opacity=".10"/><polyline points="'+line+'" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round"/>'+points.map((q,i)=>'<circle cx="'+q[0].toFixed(2)+'" cy="'+q[1].toFixed(2)+'" r="2.5" fill="var(--accent)"><title>'+esc(data[i].label+' · '+format(data[i].value))+'</title></circle>').join('')+'</svg><div class="fd-trend-labels"><small>'+esc(data[0].label)+'</small><small>'+esc(last.label)+'</small></div><small>Aralık: '+esc(format(Math.min(...data.map(x=>x.value))))+' – '+esc(format(Math.max(...data.map(x=>x.value))))+'</small></section>';
+}
+function fdEliteHistoryCharts(rows,c){
+ const own=rows.filter(r=>r.club===(c?.id||0));
+ return '<div class="fd-trend-grid">'+(c?fdEliteChart(own,'fitness','Kadro kondisyonu',v=>v+'%',[0,100])+fdEliteChart(own,'morale','Takım morali',v=>v+'%',[0,100])+fdEliteChart(own,'cash','Kulüp nakdi',money):'')+fdEliteChart(rows,'wealth','Menajer serveti',money)+'</div>';
+}
