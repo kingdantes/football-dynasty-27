@@ -971,7 +971,7 @@ function fdFoundationSearch(players,clubs,query){
 }
 let fdFoundationTab='overview',fdFoundationQuery='',fdFoundationFilter='';
 function fdFoundationResetUI(){fdFoundationTab='overview';fdFoundationQuery='';fdFoundationFilter='';fdMegaCompareIds=[]}
-function fdFoundationSetTab(value){if(!['overview','history','search','compare','sporting','scope'].includes(value))return;fdFoundationTab=value;render()}
+function fdFoundationSetTab(value){if(!['overview','history','search','compare','sporting','academy','scope'].includes(value))return;fdFoundationTab=value;render()}
 function fdFoundationFind(form){fdFoundationQuery=String(form.elements.namedItem('q')?.value||'').slice(0,120);render()}
 function fdFoundationFilterScope(form){fdFoundationFilter=String(form.elements.namedItem('q')?.value||'').slice(0,120);render()}
 function fdFoundationOpen(id){const entry=fdFoundationSystems.find(x=>x.id===id);if(entry?.page&&nav.some(x=>x[0]===entry.page)){go(entry.page);return}}
@@ -1003,7 +1003,7 @@ function fdFoundationScopePage(){
  return '<section class="card"><h3>41 sistem · Ana geliştirme planı</h3><p class="muted">Bu katalog hedef kapsamı gösterir. “Kısmi altyapı” tüm maddelerin tamamlandığı anlamına gelmez. Her sistem ayrı kabul testine ihtiyaç duyar.</p><form class="toolbar" onsubmit="event.preventDefault();fdFoundationFilterScope(this)"><label>Sistem veya özellik <input name="q" maxlength="120" value="'+esc(fdFoundationFilter)+'"></label><button type="submit">Filtrele</button></form><p>'+rows.length+' / '+fdFoundationSystems.length+' sistem</p>'+rows.map(x=>'<details class="fd-foundation-system"><summary><strong>'+esc(x.title)+'</strong> <small>'+esc(x.state==='planned'?'Planlandı':x.state==='gate'?'Kabul kriteri':'Kısmi altyapı')+'</small></summary><p class="muted">'+esc(x.group)+'</p><ul>'+x.scope.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><p><strong>Kabul koşulu:</strong> '+esc(x.gate)+'</p>'+(x.page?'<button onclick="fdFoundationOpen(\''+x.id+'\')">İlgili ekranı aç</button>':'<p>Henüz ayrı bir oynanabilir ekran yok.</p>')+'</details>').join('')+'</section>';
 }
 function fdFoundationPage(){
- return '<h2>Menajer gündemi</h2><p class="muted">Kulübün gerçek oyun verileri, görev ayarları, dünya araması ve haftalık gelişim arşivi.</p><div class="toolbar fd-foundation-tabs">'+[['overview','Gündem'],['history','Haftalık arşiv'],['search','Dünya araması'],['compare','Karşılaştırma'],['sporting','Sportif direktör'],['scope','Ana plan']].map(([k,t])=>'<button class="'+(fdFoundationTab===k?'primary':'')+'" onclick="fdFoundationSetTab(\''+k+'\')">'+t+'</button>').join('')+'</div>'+({overview:()=>fdFoundationOverview(me())+fdMegaBatchPanel(),history:()=>fdFoundationHistory()+fdMegaSeasonPanel(),search:fdFoundationSearchPage,compare:fdMegaComparePage,sporting:()=>fdSportAnalysisPanel(me())+fdSportScoutPanel(me())+fdSportInboxPanel(me())+fdSportAcademyPanel(me()),scope:fdFoundationScopePage}[fdFoundationTab]||(()=>fdFoundationOverview(me())))();
+ return '<h2>Menajer gündemi</h2><p class="muted">Kulübün gerçek oyun verileri, görev ayarları, dünya araması ve haftalık gelişim arşivi.</p><div class="toolbar fd-foundation-tabs">'+[['overview','Gündem'],['history','Haftalık arşiv'],['search','Dünya araması'],['compare','Karşılaştırma'],['sporting','Sportif direktör'],['academy','Gelişim ligi'],['scope','Ana plan']].map(([k,t])=>'<button class="'+(fdFoundationTab===k?'primary':'')+'" onclick="fdFoundationSetTab(\''+k+'\')">'+t+'</button>').join('')+'</div>'+({overview:()=>fdFoundationOverview(me())+fdMegaBatchPanel(),history:()=>fdFoundationHistory()+fdMegaSeasonPanel(),search:fdFoundationSearchPage,compare:fdMegaComparePage,sporting:()=>fdSportAnalysisPanel(me())+fdSportScoutPanel(me())+fdSportInboxPanel(me())+fdSportAcademyPanel(me()),academy:()=>fdDevPage(me()),scope:fdFoundationScopePage}[fdFoundationTab]||(()=>fdFoundationOverview(me())))();
 }
 
 /* Optional solo career extension, v1. No parallel finance ledger. */
@@ -1267,3 +1267,142 @@ fdMatchReport=function(i){fdAdvancedReportBefore(i);const r=S.fdMatchReports?.[i
 const fdAdvancedProfileBefore=playerProfile;
 playerProfile=function(id){fdAdvancedProfileBefore(id);const p=playerById(id);if(!p||!S||S.fdShared)return;
  $('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Gelişmiş maç performansı</h3><p>xG '+(p.fdXg||0).toFixed(2)+' · xA '+(p.fdXa||0).toFixed(2)+' · Maç puanı '+(p.fdRatingGames?(p.fdRatingSum/p.fdRatingGames).toFixed(2):'—')+'</p><small>Bu sürümde oynanan maçların birikimi; xA şutu hazırlayan oyuncuya yazılan şutun gol olasılığıdır. Eski maçlara dönük tahmin yapılmaz.</small></div>')};
+
+/* Academy & Contracts: optional, solo-only career extension. */
+function fdDevData(s,create=false){
+ if(!s||s.fdShared)return null;
+ if(s.fdDev)return s.fdDev.version===1&&Array.isArray(s.fdDev.history)&&(!s.fdDev.league||Array.isArray(s.fdDev.league.teams))?s.fdDev:null;
+ return create?(s.fdDev={version:1,league:null,history:[]}):null;
+}
+function fdDevSchedule(ids){
+ if(!Array.isArray(ids)||ids.length<4||ids.length>8||ids.length%2||new Set(ids).size!==ids.length)return [];
+ const rotation=ids.slice(),first=[];
+ for(let r=0;r<ids.length-1;r++){const pairs=[];for(let i=0;i<ids.length/2;i++){const a=rotation[i],b=rotation[rotation.length-1-i];pairs.push((r+i)%2?[b,a]:[a,b])}first.push(pairs);rotation.splice(1,0,rotation.pop())}
+ return first.concat(first.map(round=>round.map(([a,b])=>[b,a])));
+}
+function fdDevYouth(p){return !!p&&p.age<=23&&p.age>=15}
+function fdDevPool(team,ids,when){
+ const allowed=ids?new Set(ids):null;
+ return team.filter(p=>fdDevYouth(p)&&(!allowed||allowed.has(p.id))&&!p.injury&&p.fitness>=65&&p.fdDevSeniorWeek!==when&&!(p.fdBan>0)).sort((a,b)=>b.ability-a.ability||a.id-b.id);
+}
+function fdDevSide(team){
+ const keeper=team.find(p=>p.pos==='GK'),selected=keeper?[keeper,...team.filter(p=>p.pos!=='GK').slice(0,6)]:team.filter(p=>p.pos!=='GK').slice(0,7);
+ return {selected,power:selected.reduce((n,p)=>n+p.ability*(.65+.0035*p.fitness),0)/7*(keeper?1:.9)};
+}
+function fdDevRandom(seed){let x=(seed>>>0)||1;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}}
+function fdDevScore(a,b,seed){
+ if(a.selected.length<5||b.selected.length<5)return {g1:a.selected.length>=5?3:0,g2:b.selected.length>=5?3:0,forfeit:true};
+ const rng=fdDevRandom(seed),lambdaA=Math.max(.5,Math.min(4,1.65+(a.power-b.power)*.035+.15)),lambdaB=Math.max(.5,Math.min(4,1.65+(b.power-a.power)*.035));
+ const poisson=lambda=>{let n=0,k=1;do{k*=rng();n++}while(k>Math.exp(-lambda)&&n<12);return n-1};
+ return {g1:poisson(lambdaA),g2:poisson(lambdaB),forfeit:false};
+}
+function fdDevTableUpdate(rows,a,b,result){
+ const x=rows[a],y=rows[b];if(!x||!y||a===b)return false;
+ const {g1,g2,forfeit}=result;
+ for(const [r,g,h] of [[x,g1,g2],[y,g2,g1]]){r.p++;r.gf+=g;r.ga+=h;r.w+=Number(g>h);r.d+=Number(g===h);r.l+=Number(g<h);r.pts+=forfeit&&g===0&&h===0?0:g>h?3:g===h?1:0}
+ return true;
+}
+function fdDevRanking(l){return Object.values(l?.rows||{}).slice().sort((a,b)=>b.pts-a.pts||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf||a.id-b.id)}
+function fdDevCanAssign(team,ids){
+ const ready=team.filter(p=>!ids.includes(p.id)&&!p.injury&&!(p.fdBan>0));
+ return ready.filter(p=>p.pos!=='GK').length>=10&&ready.some(p=>p.pos==='GK');
+}
+function fdDevBuild(s,c,ids,clubs,getRoster){
+ const own=getRoster(c.id),selected=[...new Set(ids)].filter(id=>own.some(p=>p.id===id&&fdDevYouth(p)));
+ if(selected.length<7||selected.length>12||!fdDevCanAssign(own,selected))return null;
+ const candidates=clubs.filter(z=>z.id!==c.id&&z.country===c.country).map(z=>({id:z.id,n:getRoster(z.id).filter(fdDevYouth).length})).filter(z=>z.n>=5).sort((a,b)=>b.n-a.n||a.id-b.id);
+ const total=Math.min(8,2*Math.floor((candidates.length+1)/2));if(total<4)return null;
+ const teams=[c.id,...candidates.slice(0,total-1).map(z=>z.id)],schedule=fdDevSchedule(teams);
+ if(s.week+2*(schedule.length-1)>52)return null;
+ return {club:c.id,year:s.year,start:s.week,teams,schedule,round:0,assigned:selected,rows:Object.fromEntries(teams.map(id=>[id,{id,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}])),results:[],players:{}};
+}
+function fdDevSeniorPool(c,pool,honor){
+ if(!honor||!S||S.fdShared||c.id!==S.manager.club)return pool;
+ const l=fdDevData(S)?.league;if(!l||l.club!==c.id||l.year!==S.year||l.round>=l.schedule.length)return pool;
+ const assigned=new Set(l.assigned),senior=pool.filter(p=>!assigned.has(p.id));
+ return senior.filter(p=>p.pos!=='GK').length>=10&&senior.some(p=>p.pos==='GK')?senior:pool;
+}
+function fdDevMarkSenior(p,c,minutes){
+ if(!minutes||!fdDevYouth(p)||!S||S.fdShared)return;
+ const l=fdDevData(S)?.league;
+ if(l&&l.year===S.year&&l.round<l.schedule.length&&l.teams.includes(c.id))p.fdDevSeniorWeek=S.year*52+S.week;
+}
+function fdDevSubmit(form){
+ const c=me();if(!c||S.fdShared||S.manager.retired)return;
+ const d=fdDevData(S),l=d?.league,team=roster(c.id),ids=[...new Set(Array.from(form.querySelectorAll('input[name="youth"]:checked'),x=>Number(x.value)))].filter(id=>team.some(p=>p.id===id&&fdDevYouth(p)));
+ if(ids.length<7||ids.length>12||!fdDevCanAssign(team,ids)){message='7–12 genç seç; A takımda hazır 10 saha oyuncusu ve bir kaleci kalmalı.';render();return}
+ if(l&&l.year===S.year){if(l.club!==c.id||l.round>=l.schedule.length)return;l.assigned=ids}
+ else {const league=fdDevBuild(S,c,ids,S.clubs,roster);if(!league){message='En az üç bölgesel rakip ve yeterli sezon haftası gerekli.';render();return}const x=fdDevData(S,true);if(!x)return;x.league=league}
+ autoLineup();commit('Gelişim kadrosu kaydedildi.');
+}
+function fdDevArchive(s){
+ const x=fdDevData(s),l=x?.league;if(!l)return;
+ const ranks=fdDevRanking(l);x.history=x.history.filter(q=>q.year!==l.year).concat({year:l.year,club:l.club,round:l.round,total:l.schedule.length,rank:ranks.findIndex(r=>r.id===l.club)+1,champion:l.round===l.schedule.length?ranks[0]?.id||0:0}).slice(-20);x.league=null;
+}
+function fdDevWeek(){
+ const x=fdDevData(S),l=x?.league;if(!l||l.year!==S.year||l.round>=l.schedule.length||S.week<l.start+2*l.round)return;
+ const when=S.year*52+S.week,owner=club(l.club);if(!owner)return;
+ l.assigned=l.assigned.filter(id=>{const p=playerById(id);return p?.club===l.club&&fdDevYouth(p)});
+ for(const [a,b] of l.schedule[l.round]){
+  const first=fdDevSide(fdDevPool(roster(a),a===l.club?l.assigned:null,when)),second=fdDevSide(fdDevPool(roster(b),b===l.club?l.assigned:null,when));
+  const result=fdDevScore(first,second,(S.year*997+S.week*133+a*19+b*31)>>>0);
+  fdDevTableUpdate(l.rows,a,b,result);l.results.push({a,b,...result,week:S.week});
+  if(!result.forfeit&&(a===l.club||b===l.club)){
+   const side=a===l.club?first:second,quality=(owner.facilities?.academy||10)/20;
+   for(const p of side.selected){const r=l.players[p.id]||(l.players[p.id]={apps:0,minutes:0});r.apps++;r.minutes+=60;p.fitness=Math.max(0,p.fitness-5);
+    if(p.ability<p.potential&&fdDevRandom((p.id*391+when*31)>>>0)()<.025+.075*quality*(p.professionalism||10)/20){p.ability++;updateValue(p)}}
+   const cost=Math.max(500,Math.round(owner.revenue*.000012/100)*100);record(owner,'Gelişim ligi organizasyonu',-cost);fdEconomyEnsureCash(owner);
+  }
+ }
+ l.round++;
+ if(l.club===S.manager.club){const r=l.results.slice(-l.teams.length/2).find(z=>z.a===l.club||z.b===l.club);if(r)log('U23 gelişim ligi: '+club(r.a)?.name+' '+r.g1+'–'+r.g2+' '+club(r.b)?.name+(r.forfeit?' (hükmen)':''))}
+}
+function fdDevPage(c){
+ if(!c||S.fdShared)return '';
+ const x=fdDevData(S),l=x?.league,own=l?.club===c.id&&l.year===S.year,active=own&&l.round<l.schedule.length,young=roster(c.id).filter(fdDevYouth).sort((a,b)=>b.potential-a.potential||a.id-b.id);
+ return '<section class="card"><div class="fd-v19-heading"><div><small>OYUNCU GELİŞİMİ / U23</small><h3>Gelişim ligi ve rezerv kadro</h3></div><span class="fd-v19-tag">'+(active?'Devam ediyor':own?'Tamamlandı':'İsteğe bağlı')+'</span></div><p>7 kişilik U23 bölgesel gelişim ligi; 4–8 kulüp, çift devre, iki haftada bir 60 dakikalık maç. En az beş hazır oyuncu gerekir. A takımda aynı hafta süre alanlar kullanılmaz. Resmi 11 kişilik rezerv ligi değildir.</p>'+
+ ((!l||l.year!==S.year||active)?'<form onsubmit="event.preventDefault();fdDevSubmit(this)"><h4>Rezerv oyuncularını seç (7–12)</h4>'+table(['Seç','Oyuncu','Mevki','Yaş','Yetenek','Potansiyel','Hazır'],young.map(p=>({cells:['<input type="checkbox" name="youth" value="'+p.id+'" '+(own&&l.assigned.includes(p.id)?'checked':'')+' aria-label="'+esc(p.name)+'">',esc(p.name),p.pos,p.age,p.ability,p.potential,p.fitness+'%']})))+'<button type="submit" class="primary">'+(active?'Kadroyu güncelle':'Gelişim ligine katıl')+'</button></form>':'')+
+ (own?'<h4>Puan durumu · '+l.round+'/'+l.schedule.length+' tur</h4>'+table(['Kulüp','O','G','B','M','AV','P'],fdDevRanking(l).map(r=>({cells:[esc(club(r.id)?.name||'—'),r.p,r.w,r.d,r.l,r.gf-r.ga,r.pts]})))+'<h4>Fikstür ve sonuçlar</h4>'+table(['Hafta','Ev sahibi','Skor','Deplasman'],l.schedule.flatMap((pairs,i)=>pairs.filter(([a,b])=>a===c.id||b===c.id).map(([a,b])=>{const r=l.results.find(z=>z.a===a&&z.b===b);return {cells:[l.start+i*2,esc(club(a)?.name||'—'),r?r.g1+'–'+r.g2+(r.forfeit?' (H)':''):'—',esc(club(b)?.name||'—')]}})))+'<h4>Ayrı gençlik istatistikleri</h4>'+table(['Oyuncu','Maç','Dakika'],Object.entries(l.players).map(([id,r])=>({cells:[esc(playerById(Number(id))?.name||'Eski oyuncu'),r.apps,r.minutes]}))):l&&l.year===S.year?'<p>Bu sezon başka bir kulüpte başlayan organizasyon mevcut.</p>':'')+
+ '<h4>Geçmiş sezonlar</h4>'+table(['Sezon','Kulüp','Tur','Sıra','Şampiyon'],(x?.history||[]).slice().reverse().map(q=>({cells:[q.year,esc(club(q.club)?.name||'—'),q.round+'/'+q.total,q.rank,esc(club(q.champion)?.name||'Tamamlanmadı')]})))+'</section>';
+}
+const fdV19EndBefore=endSeason;
+endSeason=function(){if(!S.fdShared)fdDevArchive(S);return fdV19EndBefore()};
+function fdV19LoanQuote(p){
+ const fee=Math.max(10000,Math.ceil(Math.max(p.value||0,p.value*(p.contract===1?.85:1.15+(p.potential-p.ability)*.012))*1.05/1000)*1000);
+ return {fee,wage:Math.max(800,Math.ceil(p.wage*1.15/100)*100),years:3,role:'rotation'};
+}
+function fdV19LoanCheck(p,c,l,reserved,annual){
+ const q=l?.option;
+ if(!p||!c||!l||!q||p.club!==c.id||l.buyer!==c.id||l.parent===c.id||![q.fee,q.wage,q.years].every(Number.isFinite)||q.fee<=0||q.wage<800||q.years!==3)return 'Geçerli satın alma opsiyonu yok.';
+ if(c.ban||q.fee>c.budget||q.fee>c.cash||annual+reserved+(q.wage-p.wage)*12>c.revenue*.70)return 'Nakit, bütçe, transfer yasağı veya maaş limiti uygun değil.';
+ return '';
+}
+function fdV19Exercise(id){
+ const c=me(),p=playerById(id),d=S.fdDeals,l=d?.loans.find(z=>z.player===id&&z.buyer===c?.id);
+ if(!c||!p||S.fdShared||S.manager.retired||!isWindow()||!l||l.year!==S.year)return;
+ const parent=club(l.parent),q=l.option,reason=fdV19LoanCheck(p,c,l,fdReserve(c)+fdEconomyObligations(c,d,playerById).loan,salaryTotal(c));
+ if(!parent||reason){message=reason||'Ana kulüp bulunamadı.';render();return}
+ if(!confirm(p.name+' · '+money(q.fee)+' satın alma ve '+money(q.wage)+'/ay maaş onaylansın mı?'))return;
+ record(c,'Kiralık satın alma opsiyonu',-q.fee);c.budget-=q.fee;record(parent,'Oyuncu satışları',q.fee);parent.budget+=q.fee*.7;
+ const x=fdMegaState(S),z=x?.clauses.find(z=>z.player===p.id&&z.holder===parent.id),beneficiary=z&&club(z.beneficiary);
+ if(z){const amount=fdMegaClausePayout(z,parent.id,q.fee);if(amount&&beneficiary){record(parent,'Sonraki satış payı gideri',-amount);record(beneficiary,'Sonraki satış payı geliri',amount);parent.budget=Math.max(0,parent.budget-amount*.7);beneficiary.budget+=amount*.7;fdEconomyEnsureCash(beneficiary);x.settlements.push({player:p.id,from:parent.id,to:beneficiary.id,amount,year:S.year,week:S.week});x.settlements=x.settlements.slice(-100)}x.clauses=x.clauses.filter(r=>r!==z)}
+ d.loans=d.loans.filter(z=>z!==l);p.wage=q.wage;p.contract=q.years;p.fdTerm={role:q.role,bonus:0,release:0,agent:0};delete p.fdRoleTrack;p.morale=clamp(p.morale+5,0,100);
+ S.transferHistory.unshift({year:year(),name:p.name,from:parent.name,to:c.name,fee:q.fee});S.transferHistory=S.transferHistory.slice(0,300);
+ log(p.name+' satın alma opsiyonuyla kalıcı olarak katıldı.');fdEconomyEnsureCash(c);fdEconomyEnsureCash(parent);autoLineup();commit('Satın alma opsiyonu kullanıldı.');
+}
+function fdV19Return(id){
+ const c=me(),p=playerById(id),d=S.fdDeals,l=d?.loans.find(q=>q.player===id&&q.buyer===c?.id),parent=l&&club(l.parent);
+ if(!c||!p||p.club!==c.id||!l||!parent||S.fdShared||S.manager.retired||!l.earlyReturn||!isWindow())return;
+ if(!confirm(p.name+' ana kulübüne dönsün mü? Kiralama ücreti iade edilmez.'))return;
+ fdRosterMove(p,parent.id);p.wage=l.wage;p.contract=l.contract;if(l.term)p.fdTerm=l.term;else delete p.fdTerm;delete p.fdRoleTrack;p.locked=false;
+ d.loans=d.loans.filter(q=>q!==l);autoLineup();commit('Kiralık oyuncu erken iade hakkıyla döndü.');
+}
+function fdV19LoansPanel(c){
+ if(!c||S.fdShared)return '';const loans=(S.fdDeals?.loans||[]).filter(q=>q.buyer===c.id||q.parent===c.id);
+ return '<section class="card"><div class="fd-v19-heading"><div><small>TRANSFER / KİRALIKLAR</small><h3>Satın alma ve iade hakları</h3></div><span class="fd-v19-tag">'+loans.length+' anlaşma</span></div><p>Yeni anlaşmalarda sabit satın alma bedeli ve erken iade hakkı seçilebilir. Transfer döneminde onay ve mali kontrol gerekir. Eski sözleşmelere geriye dönük hak eklenmez.</p>'+table(['Oyuncu','Ana kulüp','Alıcı','Opsiyon','İade','İşlem'],loans.map(l=>({cells:[esc(playerById(l.player)?.name||'—'),esc(club(l.parent)?.name||'—'),esc(club(l.buyer)?.name||'—'),l.option?money(l.option.fee)+' · '+money(l.option.wage)+'/ay':'Yok',l.earlyReturn?'Var':'Yok',l.buyer===c.id?(l.option?'<button '+(!isWindow()?'disabled':'')+' onclick="fdV19Exercise('+l.player+')">Satın al</button> ':'')+(l.earlyReturn?'<button '+(!isWindow()?'disabled':'')+' onclick="fdV19Return('+l.player+')">İade et</button>':''):'—']})))+'</section>';
+}
+function fdV19BonusAmount(term,match){
+ if(!match||!(match.minutes>0))return 0;
+ const n=k=>Math.max(0,Number.isFinite(term?.[k])?term[k]:0);
+ return n('bonus')*(match.goals||0)+n('appearanceBonus')+n('assistBonus')*(match.assists||0)+(match.minutes>=60&&match.against===0&&['GK','CB','LB','RB'].includes(match.pos)?n('cleanBonus'):0);
+}
