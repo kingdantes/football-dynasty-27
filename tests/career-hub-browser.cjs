@@ -13,7 +13,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  window.__db={'users/test-user/career':{rev:7,id:'old',state:window.__fixture,updatedAt:1700000000000}};
  window.__reads=[];window.__writes=[];window.__listeners=new Map();
  Object.assign(window,{initializeApp:()=>({}),getAuth:()=>({}),getDatabase:()=>({}),GoogleAuthProvider:class{},signInWithPopup:async()=>{},signOut:async()=>{},ref:(db,p)=>p});
- function val(p){if(p==='.info/connected')return true;if(Object.hasOwn(window.__db,p))return window.__db[p];let a=p.split('/'),k=a.pop(),root=a.join('/');return window.__db[root]?.[k]??null}
+ function val(p){if(p==='.info/connected')return window.__connected!==false;if(Object.hasOwn(window.__db,p))return window.__db[p];let a=p.split('/'),k=a.pop(),root=a.join('/');return window.__db[root]?.[k]??null}
  const snapshot=p=>({val:()=>val(p)});
  Object.assign(window,{get:async p=>{window.__reads.push(p);return snapshot(p)},onValue:(p,fn)=>{window.__reads.push(p);window.__listeners.set(p,fn);queueMicrotask(()=>fn(snapshot(p)));return ()=>window.__listeners.delete(p)},onAuthStateChanged:(auth,fn)=>{queueMicrotask(()=>fn({uid:'test-user',displayName:'Test menajer'}))},serverTimestamp:()=>Date.now(),runTransaction:async(p,fn)=>{let next=fn(val(p));if(next===undefined)return {committed:false};window.__db[p]=next;window.__writes.push(p);window.__listeners.get(p)?.(snapshot(p));return {committed:true}}});
  }
@@ -27,6 +27,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.evaluate(()=>!__reads.includes('users/test-user/career')));
  await page.getByRole('button',{name:'Çevrimiçi / ortak kariyer',exact:true}).click();assert(await page.getByText('Çevrimiçi kariyer henüz etkin değil.',{exact:false}).isVisible());
  await page.getByRole('button',{name:'Tek kişilik',exact:true}).click();
+ await page.getByRole('button',{name:'Kayıt ayrıntılarını getir',exact:true}).click();await page.getByText('İlk kayıt',{exact:false}).first().waitFor({state:'visible'});assert.equal(await page.evaluate(()=>gameCloud.has()),false);assert.equal(await page.evaluate(()=>__writes.length),0);
+ const downloading=page.waitForEvent('download');await page.getByRole('button',{name:'Bulut yedeğini indir',exact:true}).click();const backup=await downloading;assert(backup.suggestedFilename().startsWith('football-dynasty-yuva-1-'));const backupPath=await backup.path();let data=JSON.parse(fs.readFileSync(backupPath,'utf8'));assert.equal(data.manager.name,'İlk kayıt');assert.equal(await page.evaluate(()=>__writes.length),0);
  await page.getByRole('button',{name:'Kariyere devam et',exact:true}).click();await page.waitForFunction(()=>gameCloud.has()&&!document.getElementById('app').classList.contains('hidden'));
  assert.equal(await page.evaluate(()=>S.manager.name),'İlk kayıt');
  await page.locator('#cloudhome').click();await page.waitForFunction(()=>document.querySelectorAll('.fd-hub-slot').length===3);
@@ -40,6 +42,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.locator('#cloudhome').click();await page.waitForFunction(()=>document.querySelectorAll('.fd-hub-slot').length===3);
  assert(await page.getByText('İkinci kayıt',{exact:false}).first().isVisible());
  assert.equal(await page.evaluate(()=>__writes.every(p=>p==='users/test-user/careerSlots/slot2')),true);
+ await page.evaluate(()=>{window.__connected=false;__listeners.get('.info/connected')?.({val:()=>false})});await page.locator('.fd-hub-slot').nth(2).getByRole('button',{name:'Yeni kariyer oluştur'}).click();assert(await page.locator('#careerHub').isVisible());assert.equal(await page.evaluate(()=>gameCloud.has()),false);assert.equal(await page.evaluate(()=>__writes.length),1);console.log('Read-only backup, legacy summary and offline slot guard passed');
  assert.deepEqual(errors,[]);console.log('Google auth mock: hub first, metadata reads only, old save preserved, second save isolated, online disabled, return to menu passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
