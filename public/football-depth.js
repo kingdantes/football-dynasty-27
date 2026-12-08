@@ -1,0 +1,56 @@
+'use strict';
+// V1.1: role and duty choices alter chance creation, finishing, work rate and defensive behavior.
+const fdRoleDefs={
+ GK:{name:'Kaleci',pos:['GK'],attrs:['Refleks','Top tutma','Bire bir'],shot:0,create:.1,defend:1.15,work:.85},
+ SK:{name:'Libero kaleci',pos:['GK'],attrs:['Ayakla oyun','Çıkışlar','Karar alma'],shot:0,create:.4,defend:1.05,work:1},
+ CD:{name:'Stoper',pos:['CB'],attrs:['Markaj','Top kapma','Kafa vuruşu'],shot:.35,create:.5,defend:1.25,work:.9},
+ BPD:{name:'Oyun kuran stoper',pos:['CB'],attrs:['Pas','Teknik','Oyun görüşü'],shot:.4,create:1.3,defend:1.05,work:1},
+ FB:{name:'Bek',pos:['LB','RB'],attrs:['Markaj','Top kapma','Dayanıklılık'],shot:.5,create:.8,defend:1.2,work:1.1},
+ WB:{name:'Kanat bek',pos:['LB','RB','LM','RM'],attrs:['Orta','Hız','Dayanıklılık'],shot:.8,create:1.4,defend:.85,work:1.35},
+ AN:{name:'Çapa',pos:['DM','CM'],attrs:['Pozisyon alma','Top kapma','Konsantrasyon'],shot:.45,create:.75,defend:1.4,work:1},
+ DLP:{name:'Derin oyun kurucu',pos:['DM','CM'],attrs:['Pas','Oyun görüşü','Karar alma'],shot:.65,create:1.65,defend:1,work:1},
+ BBM:{name:'İki yönlü orta saha',pos:['CM','DM'],attrs:['Dayanıklılık','Çalışkanlık','Takım oyunu'],shot:1.05,create:1.15,defend:1.1,work:1.35},
+ AP:{name:'İleri oyun kurucu',pos:['AM','CM'],attrs:['Pas','Oyun görüşü','Teknik'],shot:1.05,create:1.85,defend:.75,work:1},
+ W:{name:'Kanat oyuncusu',pos:['LW','RW','LM','RM'],attrs:['Orta','Hız','Top sürme'],shot:1.2,create:1.5,defend:.8,work:1.15},
+ IF:{name:'İçe kat eden kanat',pos:['LW','RW','LM','RM'],attrs:['Bitiricilik','Top sürme','Hızlanma'],shot:1.85,create:1,defend:.75,work:1.2},
+ AF:{name:'İleri uç forvet',pos:['ST'],attrs:['Bitiricilik','Hızlanma','Soğukkanlılık'],shot:2,create:.75,defend:.7,work:1.1},
+ TM:{name:'Hedef santrafor',pos:['ST'],attrs:['Güç','Kafa vuruşu','Takım oyunu'],shot:1.65,create:1.15,defend:.8,work:.9},
+ F9:{name:'Sahte dokuz',pos:['ST','AM'],attrs:['İlk kontrol','Pas','Oyun görüşü'],shot:1.3,create:1.6,defend:.8,work:1.1},
+ PF:{name:'Pres yapan forvet',pos:['ST'],attrs:['Çalışkanlık','Dayanıklılık','Hız'],shot:1.6,create:.9,defend:1.2,work:1.4}
+};
+const fdRoleDefault={GK:'GK',CB:'CD',LB:'FB',RB:'FB',DM:'AN',CM:'BBM',AM:'AP',LM:'W',RM:'W',LW:'W',RW:'W',ST:'AF'};
+function fdRoleFit(p,key){const r=fdRoleDefs[key];if(!p||!r)return 0;let attrs=r.attrs.reduce((n,k)=>n+(p.attrs?.[k]||10),0)/r.attrs.length*5,position=Math.max(...r.pos.map(pos=>fit(pos,p)));return clamp(Math.round(attrs*.7+p.ability*.3)*position,0,100)}
+function fdRoleConfig(c){return c.fdTacticalRoles||(c.fdTacticalRoles={slots:{},setpieces:{},team:{build:'mixed',line:'normal',tackle:'normal'}})}
+function fdSlotRole(c,formation,i,pos){let x=c?.fdTacticalRoles?.slots?.[formation]?.[i];return x&&fdRoleDefs[x.role]?.pos.includes(pos)?x:{role:fdRoleDefault[pos]||'BBM',duty:'support'}}
+function fdSetRole(i,k,v){let c=me(),pos=formationMap[S.formation]?.[i];if(!c||!pos)return;let conf=fdRoleConfig(c),slots=conf.slots[S.formation]||(conf.slots[S.formation]={}),r={...fdSlotRole(c,S.formation,i,pos)};if(k==='role'&&fdRoleDefs[v]?.pos.includes(pos))r.role=v;else if(k==='duty'&&['defend','support','attack'].includes(v))r.duty=v;else return;slots[i]=r;autoLineup();commit('Oyuncu rolü güncellendi.')}
+function fdSetPiece(k,v){let c=me(),id=Number(v);if(!c||!['captain','penalty','freekick','corner'].includes(k)||id&&playerById(id)?.club!==c.id)return;let x=fdRoleConfig(c);if(id)x.setpieces[k]=id;else delete x.setpieces[k];commit('Duran top tercihi güncellendi.')}
+function fdSetTeam(k,v){let c=me();if(!c||!({build:['short','mixed','direct'],line:['deep','normal','high'],tackle:['easy','normal','hard']})[k]?.includes(v))return;fdRoleConfig(c).team[k]=v;commit('Takım talimatı güncellendi.')}
+const fdDutyName={defend:'Savunma',support:'Destek',attack:'Hücum'};
+function fdRolesPage(){
+ let c=me();if(!c)return '<h2>Roller ve talimatlar</h2><p>Bir kulübe katıl.</p>';autoLineup();let conf=fdRoleConfig(c),slots=formationMap[S.formation],players=roster(c.id).sort((a,b)=>b.ability-a.ability);
+ let opts=(vals,value)=>vals.map(([k,v])=>'<option value="'+k+'" '+(k===value?'selected':'')+'>'+esc(v)+'</option>').join('');
+ return '<h2>Roller, görevler ve duran toplar</h2><p class="muted">Her taktik pozisyonuna özel rol ve görev belirle. En iyi kadro seçimi oyuncunun rol için gereken özelliklerini de değerlendirir. Bu puanlar oyun içi tahminlerdir.</p><div class="card"><h3>Takım talimatları</h3><div class="toolbar">'+[['build','Pas tarzı',[['short','Kısa pas'],['mixed','Karma'],['direct','Direkt']]],['line','Savunma çizgisi',[['deep','Derin'],['normal','Normal'],['high','Önde']]],['tackle','Müdahale',[['easy','Temkinli'],['normal','Normal'],['hard','Sert']]]].map(([k,n,vs])=>'<label>'+n+' <select onchange="fdSetTeam(\''+k+'\',this.value)">'+opts(vs,conf.team[k])+'</select></label>').join('')+'</div></div><h3>'+S.formation+' · Pozisyon rolleri</h3>'+table(['Mevki','Futbolcu','Rol','Görev','Role uygunluk'],slots.map((pos,i)=>{let p=playerById(S.lineup[i]),x=fdSlotRole(c,S.formation,i,pos);return {cells:[pos,p?'<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>':'Boş','<select onchange="fdSetRole('+i+',\'role\',this.value)">'+opts(Object.entries(fdRoleDefs).filter(([k,r])=>r.pos.includes(pos)).map(([k,r])=>[k,r.name]),x.role)+'</select>','<select onchange="fdSetRole('+i+',\'duty\',this.value)">'+opts(Object.entries(fdDutyName),x.duty)+'</select>',p?fdRoleFit(p,x.role)+'/100':'—']}}))+'<div class="card"><h3>Kaptan ve duran toplar</h3>'+[['captain','Kaptan'],['penalty','Penaltı'],['freekick','Serbest vuruş'],['corner','Korner']].map(([k,n])=>'<label>'+n+' <select onchange="fdSetPiece(\''+k+'\',this.value)">'+opts([['0','Otomatik'],...players.map(p=>[String(p.id),p.name])],String(conf.setpieces[k]||0))+'</select></label>').join('')+'</div>';
+}
+const fdRoleProfile=playerProfile;
+playerProfile=function(id){fdRoleProfile(id);let p=playerById(id);if(!p)return;let roles=Object.entries(fdRoleDefs).map(([k,r])=>({name:r.name,fit:fdRoleFit(p,k)})).sort((a,b)=>b.fit-a.fit).slice(0,5);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Rol uygunluğu</h3>'+table(['Rol','Uyum'],roles.map(r=>({cells:[esc(r.name),r.fit+'/100']})))+'</div>')};
+function fdRoleGrade(c,p,pos,i,formation,mode){let baseline=fdGrade(p,pos,mode);if(!p||baseline<0)return baseline;let r=fdSlotRole(c,formation,i,pos);return baseline+(fdRoleFit(p,r.role)-p.ability)*.12}
+function fdMatchRole(s,p){let i=s.line.indexOf(p.id),pos=s.slots[i]||p.pos;return s.roles?.[i]||{role:fdRoleDefault[pos]||'BBM',duty:'support'}}
+function fdRoleEffect(s,p,k){let x=fdMatchRole(s,p),r=fdRoleDefs[x.role]||fdRoleDefs.BBM;let duty=x.duty==='attack'?(k==='shot'?1.22:k==='defend'?.85:k==='work'?1.13:1.05):x.duty==='defend'?(k==='shot'?.70:k==='defend'?1.18:k==='work'?.95:.9):1;return r[k]*duty}
+function fdSetPiecePlayer(s,k){let active=fdActive(s).filter(p=>p.pos!=='GK'),preferred=s.setpieces?.[k];return active.find(p=>p.id===preferred)||active.sort((a,b)=>(k==='penalty'?b.finishing-a.finishing:b.passing-a.passing))[0]||null}
+const fdRoleMatchSide=fdMatchSide;
+fdMatchSide=function(c,home){let s=fdRoleMatchSide(c,home);s.roles=s.slots.map((pos,i)=>fdSlotRole(c,s.formation,i,pos));s.setpieces={...(c.fdTacticalRoles?.setpieces||{})};s.team={build:'mixed',line:'normal',tackle:'normal',...(c.fdTacticalRoles?.team||{})};return s};
+function fdStatInit(s){for(let k of ['passes','completed','tackles','saves','offsides','penalties','freeKicks'])s[k]=s[k]||0}
+function fdRoleMinute(m,attack,defend){
+ fdStatInit(attack);fdStatInit(defend);let active=fdActive(attack),opponents=fdActive(defend);if(!active.length)return;
+ let style=attack.team?.build||'mixed',line=defend.team?.line||'normal',tack=defend.team?.tackle||'normal';
+ let passer=fdWeighted(active,p=>(p.passing+3)*fdRoleEffect(attack,p,'create'));let attempts=style==='short'?rnd(6,12):style==='direct'?rnd(2,6):rnd(4,9);
+ let accuracy=clamp(.65+(passer.passing-10)*.012+(style==='short'?.07:style==='direct'?-.08:0),.45,.95);attack.passes+=attempts;
+ for(let i=0;i<attempts;i++)if(Math.random()<accuracy)attack.completed++;
+ if(opponents.length&&Math.random()<.27+(tack==='hard'?.07:tack==='easy'?-.05:0))defend.tackles++;
+ if(Math.random()<.025+(line==='high'?.035:line==='deep'?-.01:0)){attack.offsides++;if(m.interactive)fdEvent(m,attack,'offside',null,'Ofsayt')}
+}
+function fdRoleChance(s){let active=fdActive(s);return active.length?active.reduce((n,p)=>n+fdRoleEffect(s,p,'create'),0)/active.length:0}
+function fdRoleDefense(s){let active=fdActive(s);return active.length?active.reduce((n,p)=>n+fdRoleEffect(s,p,'defend'),0)/active.length:0}
+function fdSetPieceAttempt(m,s,defend,kind){let p=fdSetPiecePlayer(s,kind);if(!p)return;fdStatInit(s);fdStatInit(defend);let chance=kind==='penalty'?clamp(.70+(p.finishing-10)*.014,.54,.86):clamp(.065+(p.passing-10)*.004,.025,.14);if(kind==='penalty')s.penalties++;else s.freeKicks++;s.shots++;s.xg+=chance;let goal=Math.random()<chance,on=goal||Math.random()<.55;if(on)s.onTarget++;if(goal){s.goals++;p.goals++;fdEvent(m,s,'goal',p,kind==='penalty'?'Penaltı golü':'Serbest vuruş golü')}else{if(on&&fdActive(defend).some(x=>x.pos==='GK'))defend.saves++;fdEvent(m,s,kind==='penalty'?'penalty':'freekick',p,on?'Kaleci kurtardı':'Dışarı')}}
+const fdRoleReport=fdMatchReport;
+fdMatchReport=function(i){fdRoleReport(i);let r=S.fdMatchReports?.[i],d=r?.detail;if(!d)return;let a=d.sides[0],b=d.sides[1];$('modalContent').insertAdjacentHTML('beforeend','<h3>Pas, savunma ve duran top analizi</h3>'+table(['İstatistik',esc(club(r.a)?.name),esc(club(r.b)?.name)],[['Pas denemesi','passes'],['Başarılı pas','completed'],['Top kapma','tackles'],['Kurtarış','saves'],['Ofsayt','offsides'],['Penaltı','penalties'],['Direkt serbest vuruş','freeKicks']].map(([n,k])=>({cells:[n,a[k]??'—',b[k]??'—']}))))};
