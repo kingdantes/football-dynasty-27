@@ -77,3 +77,11 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - v1.4.5 exact aday 3d41f6d5f1f366bccc0ea20ecac87e8f832d4eee solo/online testleri başarılı (48173258975, 48173258834). Main 5d93e01e1279aa91a41a95b6a210bd4491cdfb13 kayıt silme düzeltmesi ve IndexedDB tarayıcı testini içerir; bu dal iki kaynağı birleştirir. Main hosting henüz doğrulanmamış.
 - Solo satış teklifleri sabit %90 yerine mevki ihtiyacı, yetenek farkı, alıcı itibarı, ilgi, mali kapasite ve nakit rezervine bağlı; en fazla 6 teklif; piyasa değerinin %65–%130 aralığında. Son kaleci, 15 kişilik kadro, kiralık/ön sözleşme, alıcı kadro limiti ve yaptırım kontrolleri. Kabul öncesi rakamı yeniden denetler. Satış otomatik değildir; ortak kariyer protokolü değiştirilmedi.
 - 8 yeni bağımsız test, önceki silme testleri dahil. Gerçek temsilci, zamana yayılmış teklif yarışı ve satış karşı teklifi yok. Tüm testler tamamlanmadan yayınlanmaz.
+
+## v1.4.3.1 — Acil kullanıcı deneyimi düzeltmesi
+- İlk silme düzeltmesinin Hosting çalışması 48175590271 motor testlerini geçti, ancak Chromium fixture büyük kaydı localStorage içine yazdığı için QuotaExceededError ile durdu; canlıya çıkmadı. Önceki commit bu fixture'ı IndexedDB'ye taşımıştı. Bu sürüm son kodu korur.
+- Kullanıcı isteği: seçilen kariyer yuvası için yalnızca tek confirm, SIL metni yok. İptal hiçbir kaydı değiştirmez; kabul son bulut kaydını ve yerel bekleyen veriyi siler, tombstone koruması sürer. Gerçek sunucu onayı olmadan başarı gösterilmez.
+- Modal dışına tıklama ve Escape, pencereyi kapatır; içerideki tıklamalar kapatmaz. Devam eden canlı maçta mevcut closeModal koruması sürer. Tarayıcı testleri bu durumları ve tek onayı doğrular.
+- Main sürüm etiketi giriş, kariyer merkezi, yeni oyun ve oyun içi başlık/altbilgide v1.4.3.1; v1.4.4–1.4.6 aday mekanikleri henüz dahil değil. Yayın kapıları korunur.
+
+- v1.4.6 adayının 2b754ddfbcecaf50b70394ed495f031e8839420d iki aday iş akışı başarılı. Bu birleştirme yeni tek onay/modal davranışını ve browser testlerini taşır; son head yeniden test edilecek.

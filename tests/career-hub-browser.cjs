@@ -2,7 +2,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
  try{
- const page=await browser.newPage({viewport:{width:390,height:844}});let errors=[];page.on('pageerror',e=>errors.push(e.message));let typed='SIL',cancelConfirm=false;page.on('dialog',d=>d.type()==='prompt'?d.accept(typed):d.type()==='confirm'&&cancelConfirm?d.dismiss():d.accept());
+ const page=await browser.newPage({viewport:{width:390,height:844}});let errors=[];page.on('pageerror',e=>errors.push(e.message));let cancelConfirm=false,prompts=0,confirmations=0;page.on('dialog',d=>{if(d.type()==='prompt'){prompts++;return d.dismiss()}if(d.type()==='confirm'){confirmations++;return cancelConfirm?d.dismiss():d.accept()}return d.accept()});
  const full=fs.readFileSync('public/index.html','utf8');
  const html=full.replace(/<script src="[^"]+"><\/script>/g,'').replace(/<script type="module">[\s\S]*?<\/script>/,'').replace(/<link rel="stylesheet" href="tactics.css">/,'');
  await page.route('http://localhost:9123/',route=>route.fulfill({contentType:'text/html',body:html}));await page.goto('http://localhost:9123/');
@@ -46,16 +46,15 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>{window.__connected=true;__listeners.get('.info/connected')?.({val:()=>true})});
  const slot2=page.locator('.fd-hub-slot').nth(1),del=slot2.getByRole('button',{name:'Kariyeri sil',exact:true});
  cancelConfirm=true;await del.click();cancelConfirm=false;assert.equal(await page.evaluate(()=>__writes.length),1);
- typed='HAYIR';await del.click();typed='SIL';assert.equal(await page.evaluate(()=>__writes.length),1);
  // Explicit deletion removes the latest remote revision and selected local pending copy.
  await page.evaluate(()=>localStorage.setItem('fd27-pending-test-user-slot2','pending'));
  await page.getByRole('button',{name:'Kayıt listesini yenile',exact:true}).click();await slot2.getByText('Yerel kayıt bekliyor',{exact:true}).waitFor();assert(!(await del.isDisabled()));
  cancelConfirm=true;await del.click();cancelConfirm=false;assert.equal(await page.evaluate(()=>localStorage.getItem('fd27-pending-test-user-slot2')),'pending');
- await page.evaluate(()=>window.__racePath='users/test-user/careerSlots/slot2');await del.click();
+ const beforeConfirm=confirmations;await page.evaluate(()=>window.__racePath='users/test-user/careerSlots/slot2');await del.click();
  await slot2.getByText('Silindi · Boş',{exact:true}).waitFor();
  await page.waitForFunction(()=>document.getElementById('cloudstatus').textContent.includes('silindi.'));
  const tombstone=await page.evaluate(()=>__db['users/test-user/careerSlots/slot2']);assert.equal(tombstone.rev,3);assert(tombstone.deleted&&!Object.hasOwn(tombstone,'state'));assert.equal(await page.evaluate(()=>__db['users/test-user/career'].rev),7);
- assert.equal(await page.evaluate(()=>localStorage.getItem('fd27-pending-test-user-slot2')),null);
+ assert.equal(await page.evaluate(()=>localStorage.getItem('fd27-pending-test-user-slot2')),null);assert.equal(confirmations-beforeConfirm,1);assert.equal(prompts,0);
  assert(await page.evaluate(()=>fdDeleteRecord(__db['users/test-user/careerSlots/slot2'],{rev:2},'stale',1).rev===3));
  assert(await page.evaluate(()=>fdDiscardDeletedPending(__db['users/test-user/careerSlots/slot2'],{base:2})));
  await page.evaluate(async()=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('fd27-local-pending',1);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});await new Promise((resolve,reject)=>{const t=db.transaction('pending','readwrite');t.objectStore('pending').put({base:2,id:'old-offline-device',state:window.__fixture},'fd27-pending-test-user-slot2');t.oncomplete=resolve;t.onerror=()=>reject(t.error)});db.close()});
@@ -63,7 +62,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:'Kariyere başla',exact:true}).click();await page.waitForFunction(()=>__db['users/test-user/careerSlots/slot2']?.rev===4,{},{timeout:60000});
  assert.equal(await page.evaluate(()=>__db['users/test-user/careerSlots/slot2'].summary.manager),'Yeniden açılan yuva');
  assert.equal(await page.evaluate(()=>__db['users/test-user/career'].rev),7);assert(await page.evaluate(()=>__writes.every(p=>p==='users/test-user/careerSlots/slot2')));
- console.log('Delete cancellation, typed confirmation, confirmed pending cleanup, concurrent save deletion, payload removal, slot reuse and other save preservation passed');
+ console.log('Delete cancellation, single confirmation without prompt, confirmed pending cleanup, concurrent save deletion, payload removal, slot reuse and other save preservation passed');
  await page.waitForFunction(()=>!!window.fdImportContext?.());
  const writesBefore=await page.evaluate(()=>__writes.length);
  await page.evaluate(async()=>{let bad=JSON.parse(gameCloud.snapshot());bad.players[1].id=bad.players[0].id;await importSave({files:[new Blob([JSON.stringify(bad)])],value:'test'})});
