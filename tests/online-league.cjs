@@ -87,3 +87,17 @@ const beforeTiers=iw.clubs.map(c=>[c.id,c.country,c.tier]);let imatches=0;let il
 for(let i=0;i<53;i++){const rr=ctx.intRoom;ctx.intCommands.host.revision=rr.save.revision;ctx.intCommands.guest.revision=rr.save.revision;let result=run('fdSharedLeagueResolve(intRoom,"host",intRoom.save.revision,intCommands,123+intRoom.save.revision)');imatches+=result.matches;ctx.intRoom={...rr,save:{...rr.save,revision:rr.save.revision+1,world:result.world}};assert(!Object.hasOwn(result.world,'manager'))}
 let end=ctx.intRoom.save.world,archive=end.fdSharedSeasons[0];assert.equal(end.year,2027);assert.equal(archive.clubs.length,iw.clubs.length);assert.equal(archive.leagues.length,iw.leagueConfig.length);assert(archive.clubs.every(c=>c.played===2*(ilens[c.country+'|'+c.tier]-1)));assert(archive.movements.length>=2);assert.equal(end.clubs.length,iw.clubs.length);assert.equal(imatches,Object.values(ilens).reduce((s,n)=>s+n*(n-1),0));assert(end.clubs.every(c=>end.players.filter(p=>p.club===c.id&&p.pos==='GK').length>=2));assert(end.clubs.every(c=>beforeTiers.find(x=>x[0]===c.id)?.[1]===c.country));assert.equal(run('S===null'),true);
 console.log('International world: '+iw.clubs.length+' clubs, '+iw.leagueConfig.length+' leagues, '+imatches+' matches, '+archive.movements.length+' promotions/relegations; complete season and independent league tables passed');
+
+assert.equal(archive.cups.length,3);
+for(const c of archive.cups){assert(c.winner&&c.prize>0);assert(c.matches>0);assert.equal(archive.clubs.find(x=>x.id===c.winner)?.id,c.winner)}
+assert(end.fdSharedCups.year===2027);assert(end.fdSharedCups.competitions.every(c=>!c.winner&&!c.round&&!c.matches.length));assert(end.players.some(p=>p.fdSharedCupCareer?.apps>0));assert(end.players.every(p=>!p.fdSharedCupStats?.apps));
+assert.equal(end.fdSharedCups.competitions.filter(c=>c.kind==='international').length,1);
+console.log('Shared cups: 3 champions, preserved league match totals, player cup career totals, prizes and next season draw passed');
+// Independent knockout run: fixture results must never change league scores or counts.
+ctx.cupFixture=JSON.parse(JSON.stringify(iw));
+run('S=cupFixture;S.manager={club:0,salary:0};configureWorld(false,S.leagueConfig);invalidateRoster();fdSharedCupInit();let cupBefore=JSON.stringify(S.clubs.map(c=>c.stats)),cupReports=[];let cupPlans=new Map();for(let w=1;w<=52;w++){S.week=w;for(let p of S.players){p.fitness=100;p.injury=0}fdSharedCupTick(cupPlans,cupReports)}');
+assert(run('JSON.stringify(S.clubs.map(c=>c.stats))===cupBefore'));
+assert(run('S.players.every(p=>p.apps===0&&p.goals===0)&&S.players.some(p=>p.fdSharedCupStats?.apps>0)'));
+assert(run('S.fdSharedCups.competitions.every(c=>c.winner&&c.matches.length===c.entrants.length-1&&new Set(c.entrants).size===c.entrants.length&&c.matches.every(m=>m.a!==m.b&&(m.winner===m.a||m.winner===m.b)))'));
+assert(run('S.clubs.reduce((sum,c)=>sum+(c.ledger["Kupa ödülü"]||0),0)===S.fdSharedCups.competitions.reduce((sum,c)=>sum+c.prize,0)'));
+run('S=null;invalidateRoster();configureWorld(false)');console.log('Knockout invariant: n−1 matches, no league contamination, separate player counters and prize ledger passed');
