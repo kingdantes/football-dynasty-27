@@ -26,7 +26,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.locator('.fd-info').first().click();
  assert(await page.getByText('Sağlık ve maç uygunluğu',{exact:true}).isVisible());
  assert(await page.getByText('Performans verileri',{exact:true}).isVisible());
- await page.evaluate(()=>closeModal());
+ await page.locator('#modalContent h2').first().click();assert(await page.locator('#modal').isVisible());
+ await page.mouse.click(2,2);await page.locator('#modal').waitFor({state:'hidden'});
+ await page.locator('.fd-info').first().click();await page.keyboard.press('Escape');await page.locator('#modal').waitFor({state:'hidden'});
  await page.getByRole('button',{name:'Teknik ekip',exact:true}).first().click();
  await page.getByRole('button',{name:'Konuş',exact:true}).first().click();
  await page.locator('#fdQuestion').fill('En iyi ilk 11 kimlerden oluşmalı?');
@@ -44,6 +46,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>{for(let i=0;i<8&&!fdLeagueFixtureNow(me());i++)advance(1)});
  await page.getByRole('button',{name:'Maç merkezi',exact:true}).click();await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
  assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.locator('.fd-live-pitch circle').count()>10);
+ await page.mouse.click(2,2);await page.keyboard.press('Escape');assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.evaluate(()=>!!fdLive));
  await page.getByRole('button',{name:'▶ Otomatik oynat',exact:true}).click();await page.waitForFunction(()=>fdLive.minute>=1);await page.getByRole('button',{name:'Ⅱ Duraklat',exact:true}).click();
  await page.evaluate(()=>{fdLiveCancel();fdLiveStart()});
  await page.getByRole('button',{name:'5 dakika',exact:true}).click();assert.equal(await page.evaluate(()=>fdLive.minute),5);

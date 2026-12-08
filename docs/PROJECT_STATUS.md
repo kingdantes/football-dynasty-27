@@ -60,3 +60,9 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 ## Acil düzeltme — kullanıcı onaylı kariyer silme
 - Kullanıcı başka cihazda değişti hatası bildirdi. Önceki işlem rev/id eşitliği şartıyla iptal ediliyordu. Açık onay sonrası seçili yuva için son bulut sürümü silinir, artan rev tombstone saklanır; eski istemcinin otomatik yazması engellenir. Bekleyen yerel kayıt silme onayına dahil, sunucu onayından sonra temizlenir. Diğer yuvalar ve ortak kariyerler değişmez. Bağlantı/izin sorununda başarı iddiası yok.
 - Birim testleri ve Chromium senaryosu güncellendi: iptal, yanlış onay, eşzamanlı kayıt, yerel temizleme, eski offline kayıt, yeniden kullanım ve diğer yuva koruması. Ana dalda yalnızca bu düzeltme, mevcut Hosting yayın kapıları çalışmadan canlıya çıkmaz.
+
+## v1.4.3.1 — Acil kullanıcı deneyimi düzeltmesi
+- İlk silme düzeltmesinin Hosting çalışması 48175590271 motor testlerini geçti, ancak Chromium fixture büyük kaydı localStorage içine yazdığı için QuotaExceededError ile durdu; canlıya çıkmadı. Önceki commit bu fixture'ı IndexedDB'ye taşımıştı. Bu sürüm son kodu korur.
+- Kullanıcı isteği: seçilen kariyer yuvası için yalnızca tek confirm, SIL metni yok. İptal hiçbir kaydı değiştirmez; kabul son bulut kaydını ve yerel bekleyen veriyi siler, tombstone koruması sürer. Gerçek sunucu onayı olmadan başarı gösterilmez.
+- Modal dışına tıklama ve Escape, pencereyi kapatır; içerideki tıklamalar kapatmaz. Devam eden canlı maçta mevcut closeModal koruması sürer. Tarayıcı testleri bu durumları ve tek onayı doğrular.
+- Main sürüm etiketi giriş, kariyer merkezi, yeni oyun ve oyun içi başlık/altbilgide v1.4.3.1; v1.4.4–1.4.6 aday mekanikleri henüz dahil değil. Yayın kapıları korunur.
