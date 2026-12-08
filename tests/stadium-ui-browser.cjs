@@ -21,7 +21,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
   await page.evaluate(()=>go('finance'));await noOverflow('finance '+width);if(width===390)await shot('04-finance-mobile');
  }
  await page.setViewportSize({width:1280,height:900});await page.evaluate(()=>go('home'));
- const after=await page.evaluate(()=>JSON.stringify(S));assert.equal(after,before,'visual navigation must not change career state');
+ const after=await page.evaluate(()=>JSON.stringify(S));const prior=JSON.parse(before),next=JSON.parse(after);const changed=Array.from(new Set([...Object.keys(prior),...Object.keys(next)])).filter(k=>JSON.stringify(prior[k])!==JSON.stringify(next[k]));assert.deepEqual(changed,[],'visual navigation changed career fields: '+changed.join(', '));
  await page.evaluate(()=>{gameCloud.clear();$('app').classList.add('hidden');$('careerHub').classList.remove('hidden');fdHubRender({account:'Demo Menajer',tab:'solo',slots:[{slot:1,rev:3,summary:{club:'Galatasaray',manager:'Demo Menajer',year:2026,week:12},updatedAt:1700000000000},{slot:2,rev:0},{slot:3,rev:0}]})});
  await noOverflow('hub desktop');await shot('05-hub-desktop');await page.setViewportSize({width:390,height:844});await noOverflow('hub mobile');await shot('05-hub-mobile');
  assert.equal(await page.locator('.fd-hub-slot').count(),3);assert.equal(await page.locator('[data-state="occupied"]').count(),1);
