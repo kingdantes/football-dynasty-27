@@ -1,7 +1,7 @@
 name: World and tactics candidate
 on:
   push:
-    branches: [world-depth-v10]
+    branches: [football-depth-v11]
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,6 +34,7 @@ jobs:
           node --check public/club-life.js
           node --check public/national.js
           node --check public/world-depth.js
+          node --check public/football-depth.js
           node tests/world-smoke.cjs
       - name: Chromium UI smoke test
         run: |

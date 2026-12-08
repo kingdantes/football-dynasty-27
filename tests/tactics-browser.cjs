@@ -6,7 +6,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  const html=fs.readFileSync('public/index.html','utf8').replace(/<script src="[^"]+"><\/script>/g,'').replace(/<script type="module">[\s\S]*?<\/script>/,'').replace(/<link rel="stylesheet" href="tactics.css">/,'');
  await page.setContent(html);
  await page.addStyleTag({path:'public/tactics.css'});
- for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js'])await page.addScriptTag({path:p});
+ for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js'])await page.addScriptTag({path:p});
  await page.evaluate(()=>{document.getElementById('cloudgate').classList.add('hidden');document.getElementById('app').classList.remove('hidden');gameCloud.load(null)});
  await page.locator('#managerName').fill('Tarayıcı test');
  await page.getByRole('button',{name:'Kariyere başla',exact:true}).click();
@@ -52,6 +52,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  const liveWeek=await page.evaluate(()=>S.week);await page.getByRole('button',{name:'Maçı kaydet ve haftayı tamamla',exact:true}).click();assert.equal(await page.evaluate(()=>S.week),liveWeek+1);
  await page.getByRole('button',{name:'İstatistik & tarih',exact:true}).click();assert(await page.getByText('Yıllık ödüller',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Kayıt & ayarlar',exact:true}).click();assert(await page.getByRole('button',{name:'Yuva 2',exact:true}).isVisible());
+ await page.getByRole('button',{name:'Roller & talimatlar',exact:true}).click();assert(await page.getByText('Kaptan ve duran toplar',{exact:true}).isVisible());assert(await page.locator('select[onchange^="fdSetRole"]').count()>=22);
  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Kadro & taktik',exact:true}).click();
  assert.equal(await page.locator('.fd-slot').count(),11);
  const bounds=await page.locator('.fd-pitch').boundingBox();assert(bounds&&bounds.width<=390);
