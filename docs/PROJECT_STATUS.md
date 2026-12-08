@@ -126,3 +126,5 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 - Candidate includes six viewport Chromium checks, device appearance change, search navigation and unchanged-career checks; hosting verifies actual CSS bytes too. Real-device screenshot review and worker simulation remain outstanding. Not live until verified.
 
 - First v2.0 candidate world 48189539086 failed before simulation because chart helpers were missing from the committed foundation file. Restored actual helper definitions; re-run exact new head. Prior v1.9 world/online tests passed, main hosting 48189635740 pending.
+
+- v2.0 online 48189799694 passed simulation, save deletion and two-browser shared play, but mobile UI test found two buttons named Gündem. Scoped the test to the actual content tab; dashboard ready count now uses fdReady rather than injury-only count. Exact new candidate must pass again.

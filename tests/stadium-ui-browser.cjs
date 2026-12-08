@@ -18,7 +18,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
   if(width===1440||width===390||width===823)await shot('02-dashboard-'+width);
   if(width<=760){assert(await page.locator('#fdMobilePage').isVisible());await page.locator('#fdMobilePage').selectOption('squad');assert.equal(await page.locator('#fdMobilePage').inputValue(),'squad')}else await page.locator('nav button[onclick="go(\'squad\')"]').click();
   await noOverflow('squad '+width);assert.equal(await page.locator('.fd-slot').count(),11);if(width===1440||width===390)await shot('03-squad-'+width);
-  await page.evaluate(()=>go('operations'));await noOverflow('operations '+width);assert(await page.getByRole('heading',{name:'Menajer gündemi',exact:true}).isVisible());await page.getByRole('button',{name:'Ana plan',exact:true}).click();assert.equal(await page.locator('.fd-foundation-system').count(),41);await noOverflow('scope '+width);await page.getByRole('button',{name:'Gündem',exact:true}).click();
+  await page.evaluate(()=>go('operations'));await noOverflow('operations '+width);assert(await page.getByRole('heading',{name:'Menajer gündemi',exact:true}).isVisible());await page.getByRole('button',{name:'Ana plan',exact:true}).click();assert.equal(await page.locator('.fd-foundation-system').count(),41);await noOverflow('scope '+width);await page.locator('#fdMain').getByRole('button',{name:'Gündem',exact:true}).click();
   await page.evaluate(()=>go('finance'));await noOverflow('finance '+width);if(width===390)await shot('04-finance-mobile');
  }
  await page.setViewportSize({width:1280,height:900});await page.evaluate(()=>go('home'));

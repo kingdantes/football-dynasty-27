@@ -455,9 +455,9 @@ function fdElitePlayerHero(p){
 }
 function fdEliteDashboard(c,results,team){
  if(!c)return '';
- const ready=team.filter(p=>!p.injury).length,injured=team.length-ready,expiring=team.filter(p=>p.contract<=1).length,morale=team.length?Math.round(team.reduce((n,p)=>n+p.morale,0)/team.length):0;
+ const ready=team.filter(p=>fdReady(p)).length,injured=team.filter(p=>p.injury>0).length,expiring=team.filter(p=>p.contract<=1).length,morale=team.length?Math.round(team.reduce((n,p)=>n+p.morale,0)/team.length):0;
  const form=results.slice().reverse().map(r=>{const g=r.a===c.id?r.g1:r.g2,h=r.a===c.id?r.g2:r.g1;return '<span class="fd-form-'+(g>h?'w':g<h?'l':'d')+'" title="'+g+'–'+h+'">'+(g>h?'G':g<h?'M':'B')+'</span>'}).join('');
- return '<section class="card fd-elite-command"><div class="fd-section-top"><div><div class="fd-elite-eyebrow">KULÜP OPERASYONLARI</div><h3>Bugünün gündemi</h3></div><div class="fd-form-strip" aria-label="Son lig sonuçları">'+(form||'<small>Henüz maç yok</small>')+'</div></div><div class="fd-command-grid">'+[['squad','Hazır kadro',ready+'/'+team.length],['training','Sakatlık',String(injured)],['deals','Son sözleşme yılı',String(expiring)],['staff','Takım morali',morale+'%']].map(([k,t,v])=>'<button onclick="go(\''+k+'\')">'+fdNavIcon(k)+'<span><small>'+t+'</small><strong>'+v+'</strong></span><small>›</small></button>').join('')+'</div></section>';
+ return '<section class="card fd-elite-command"><div class="fd-section-top"><div><div class="fd-elite-eyebrow">KULÜP OPERASYONLARI</div><h3>Bugünün gündemi</h3></div><div class="fd-form-strip" aria-label="Son karşılaşma sonuçları">'+(form||'<small>Henüz maç yok</small>')+'</div></div><div class="fd-command-grid">'+[['squad','Hazır kadro',ready+'/'+team.length],['training','Sakatlık',String(injured)],['deals','Son sözleşme yılı',String(expiring)],['staff','Takım morali',morale+'%']].map(([k,t,v])=>'<button onclick="go(\''+k+'\')">'+fdNavIcon(k)+'<span><small>'+t+'</small><strong>'+v+'</strong></span><small>›</small></button>').join('')+'</div></section>';
 }
 function fdEliteScoreboard(m){
  const [a,b]=m.sides;
