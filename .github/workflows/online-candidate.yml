@@ -1,12 +1,12 @@
 name: Online league candidate
 on:
   push:
-    branches: [online-tactics-v136]
+    branches: [online-club-life-v137]
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
-  group: online-tactics-v136
+  group: online-club-life-v137
   cancel-in-progress: true
 jobs:
   security:
