@@ -66,22 +66,28 @@ function fdScoutTick(){
  if(!S||S.fdShared||!S.fdDeals)return;
  fdScoutTickReports(S.fdDeals.reports,S.year*52+S.week,playerById,club,fdScoutLevel);
 }
-function fdScoutRequest(id){
- const c=me(),p=playerById(id);if(!c||!p||p.club===c.id||S.fdShared)return;
- const d=fdContracts(),when=S.year*52+S.week,old=d.reports.find(x=>x.club===c.id&&x.player===id);
- if(old&&['pending','ready'].includes(fdScoutStatus(old,when))){closeModal();go('deals');return}
- if(d.reports.filter(x=>x.club===c.id&&x.ready>when).length>=5){message='En fazla beş eşzamanlı gözlem görevi verilebilir.';closeModal();render();return}
+function fdScoutQueue(p,c,cap=Infinity){
+ if(!S||S.fdShared||!c||!p||p.club===c.id||S.manager.retired)return {ok:false,reason:'Geçersiz gözlem görevi.'};
+ const d=fdContracts(),when=S.year*52+S.week,old=d.reports.find(x=>x.club===c.id&&x.player===p.id);
+ if(old&&['pending','ready'].includes(fdScoutStatus(old,when)))return {ok:false,existing:true,reason:'Gözlem zaten mevcut.'};
+ if(d.reports.filter(x=>x.club===c.id&&x.ready>when).length>=5)return {ok:false,reason:'En fazla beş eşzamanlı gözlem görevi verilebilir.'};
  const level=fdScoutLevel(c),cost=Math.max(1000,Math.round(c.revenue*.00008/100)*100);
- if(c.cash-cost<c.revenue*.08){message='Gözlem bütçesi veya nakit rezervi yetersiz.';closeModal();render();return}
+ if(cost>cap||c.cash-cost<c.revenue*.08)return {ok:false,reason:'Gözlem bütçesi veya nakit rezervi yetersiz.'};
  if(d.reports.length>=120&&!old){
   const replaceable=d.reports.filter(r=>r.ready<=when).sort((a,b)=>a.ready-b.ready);
-  if(!replaceable.length){message='Gözlem arşivi dolu.';closeModal();render();return}
+  if(!replaceable.length)return {ok:false,reason:'Gözlem arşivi dolu.'};
   d.reports=d.reports.filter(r=>r!==replaceable[0]);
  }
  record(c,'Gözlem masrafları',-cost);fdEconomyEnsureCash(c);
  if(old)d.reports=d.reports.filter(r=>r!==old);
- d.reports.push({club:c.id,player:id,ready:when+Math.max(1,Math.ceil((100-level)/25)),cost,level});
- closeModal();commit('Gözlem görevi verildi.');
+ d.reports.push({club:c.id,player:p.id,ready:when+Math.max(1,Math.ceil((100-level)/25)),cost,level});
+ return {ok:true,cost};
+}
+function fdScoutRequest(id){
+ const c=me(),p=playerById(id),r=fdScoutQueue(p,c);closeModal();
+ if(r.existing){go('deals');return}
+ if(!r.ok){message=r.reason;render();return}
+ commit('Gözlem görevi verildi.');
 }
 function fdScoutText(r,p,c){
  const when=S.year*52+S.week,status=fdScoutStatus(r,when);
@@ -180,3 +186,6 @@ play=function(a,b){let before=new Map(roster(a.id).concat(roster(b.id)).filter(p
 
 const fdMegaDealsBefore=fdDealsPage;
 fdDealsPage=function(){return fdMegaDealsBefore()+(typeof fdMegaClausePanel==='function'?fdMegaClausePanel(me()):'')};
+
+const fdSportDealsBefore=fdDealsPage;
+fdDealsPage=function(){return fdSportDealsBefore()+(typeof fdSportScoutPanel==='function'?fdSportScoutPanel(me())+fdSportInboxPanel(me()):'')};

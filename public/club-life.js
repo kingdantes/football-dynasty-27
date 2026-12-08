@@ -134,3 +134,6 @@ const fdLifeFin=clubFinances;
 clubFinances=function(){fdLifeFin();fdTrainWeek();fdBoardWeek()};
 const fdLifeProfile=playerProfile;
 playerProfile=function(id){fdLifeProfile(id);let p=playerById(id),c=me();if(p&&c&&p.club===c.id)$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Bireysel gelişim planı</h3>'+fdTrainingSelect(id,fdTraining(c).individual[id]||'balanced')+'</div>')};
+
+const fdSportTrainingBefore=fdTrainingPage;
+fdTrainingPage=function(){return fdSportTrainingBefore()+(typeof fdSportPositionPanel==='function'?fdSportPositionPanel(me())+fdSportAcademyPanel(me()):'')};
