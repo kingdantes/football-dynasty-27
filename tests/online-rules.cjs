@@ -81,6 +81,15 @@ const {ref,set,get}=require('firebase/database');
  await assertFails(w(h,r+'/save',{...record,revision:58,year:2027,week:5,worldRevision:58,cupRevision:57}));
  await assertSucceeds(w(h,r+'/save',{...record,revision:58,year:2027,week:5,worldRevision:58,cupRevision:58}));
  console.log('Shared cup revision guard passed');
+ await assertFails(w(h,r+'/commands/host',{...cmd(1),revision:58,halftime:'invalid'}));
+ await assertFails(w(h,r+'/commands/host',{...cmd(1),revision:58,xi:{11:100}}));
+ await assertFails(w(h,r+'/commands/host',{...cmd(1),revision:58,xi:{0:-1}}));
+ await assertFails(w(g,r+'/commands/host',{...cmd(1),revision:58,xi:{0:100}}));
+ await assertSucceeds(w(h,r+'/commands/host',{...cmd(1),revision:58,xi:{0:100},halftime:'adaptive'}));
+ await assertSucceeds(w(g,r+'/commands/guest',{...cmd(2),revision:58,halftime:'defense'}));
+ await assertFails(w(h,r+'/save',{...record,revision:59,year:2027,week:6,worldRevision:59,cupRevision:59}));
+ await assertSucceeds(w(h,r+'/save',{...record,revision:59,year:2027,week:6,worldRevision:59,cupRevision:59,tacticsRevision:59}));
+ console.log('Manual XI, halftime command validation and legacy tactics settlement guard passed');
  console.log('Firebase emulator: private solo data, invite-only rooms, own club and command isolation, immutable ready commands, host-only revision advance and stale rejection passed');
  }finally{await env.cleanup()}
 })().catch(e=>{console.error(e);process.exitCode=1});
