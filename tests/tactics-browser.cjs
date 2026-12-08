@@ -30,7 +30,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:'Teknik ekip',exact:true}).first().click();
  await page.getByRole('button',{name:'Konuş',exact:true}).first().click();
  await page.locator('#fdQuestion').fill('En iyi ilk 11 kimlerden oluşmalı?');
- await page.getByRole('button',{name:'Gönder',exact:true}).click();
+ await page.locator('#modalContent').getByRole('button',{name:'Gönder',exact:true}).click();
  assert(await page.locator('.fd-bubble.staff').innerText().then(t=>t.includes('önerim')));
  await page.evaluate(()=>closeModal());
  await page.getByRole('button',{name:'Tribün & sosyal medya',exact:true}).click();
