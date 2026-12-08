@@ -21,6 +21,7 @@ function fdInitCups(){
   qualifiers.sort((a,b)=>b.rep-a.rep);let ids=qualifiers.slice(0,64).map(c=>c.id);
   if(ids.length>=2)comps.push(fdCupRecord('cont-'+key,fdContNames[key],ids,'continental'));
  }
+ for(let comp of comps)if(S.week>(comp.kind==='continental'?fdContWeeks[0]:fdCupWeeks[0]))comp.deferred=true;
  S.fdCups={year:S.year,competitions:comps};return S.fdCups;
 }
 function fdCups(){return S.fdCups?.year===S.year?S.fdCups:fdInitCups()}
@@ -41,7 +42,7 @@ function fdCupMatch(comp,a,b){
  let penalty=x.g1===x.g2;return {a:a.id,b:b.id,g1:x.g1,g2:x.g2,winner,penalty,round:comp.round,week:S.week};
 }
 function fdCupRound(comp){
- if(comp.winner||comp.teams.length<2)return;
+ if(comp.deferred||comp.winner||comp.teams.length<2)return;
  comp.round++;
  let teams=comp.teams.slice(),next=[],target=2**Math.floor(Math.log2(teams.length)),byes=2*target-teams.length;
  if(teams.length===target)byes=0;
@@ -67,7 +68,7 @@ let fdCupView='';
 function fdCupsPage(){
  let c=me(),cups=fdCups(),list=cups.competitions;if(!list.length)return '<h2>Kupalar</h2><p>Bu dünyada kupa için yeterli kulüp yok.</p>';
  let selected=list.find(x=>x.id===fdCupView)||list.find(x=>x.id==='dom-'+c?.country)||list[0];
- return '<h2>Kupalar ve uluslararası turnuvalar</h2><p class="muted">Geçici tek maçlı eleme formatı. Kıtasal katılım ilk sezonda itibar, sonraki sezonda lig sırası ve itibar üzerinden simüle edilir. Gerçek turnuva takvimi veya resmi UEFA/FIFA kuralları değildir.</p><label>Turnuva <select onchange="fdCupView=this.value;render()">'+list.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===selected.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label><div class="cards">'+metric('Tur',selected.round)+metric('Kalan takım',selected.teams.length)+metric('Şampiyon',esc(club(selected.winner)?.name||'—'))+'</div><h3>Sonuçlar</h3>'+table(['Tur','Ev sahibi','Skor','Deplasman','Tur atlayan'],selected.matches.slice().reverse().map(x=>({mine:[x.a,x.b].includes(c?.id),cells:[x.round,esc(club(x.a)?.name),x.g1+'–'+x.g2+(x.penalty?' (P)':''),esc(club(x.b)?.name),esc(club(x.winner)?.name)]})))+'<h3>Kalan takımlar</h3><p>'+selected.teams.map(id=>esc(club(id)?.name)).join(' · ')+'</p><h3>Şampiyonluk geçmişi</h3>'+table(['Sezon','Şampiyon'],(S.fdCupHistory||[]).flatMap(h=>h.winners.filter(x=>x.name===selected.name).map(x=>({cells:[h.year,esc(club(x.winner)?.name||'—')]}))))}
+ return '<h2>Kupalar ve uluslararası turnuvalar</h2><p class="muted">Geçici tek maçlı eleme formatı. Kıtasal katılım ilk sezonda itibar, sonraki sezonda lig sırası ve itibar üzerinden simüle edilir. Gerçek turnuva takvimi veya resmi UEFA/FIFA kuralları değildir.</p><label>Turnuva <select onchange="fdCupView=this.value;render()">'+list.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===selected.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'+(selected.deferred?'<div class="notice">Bu eski kariyere kupalar sezon ortasında eklendi. Turnuva gelecek sezon başlayacak.</div>':'')+'<div class="cards">'+metric('Tur',selected.round)+metric('Kalan takım',selected.teams.length)+metric('Şampiyon',esc(club(selected.winner)?.name||'—'))+'</div><h3>Sonuçlar</h3>'+table(['Tur','Ev sahibi','Skor','Deplasman','Tur atlayan'],selected.matches.slice().reverse().map(x=>({mine:[x.a,x.b].includes(c?.id),cells:[x.round,esc(club(x.a)?.name),x.g1+'–'+x.g2+(x.penalty?' (P)':''),esc(club(x.b)?.name),esc(club(x.winner)?.name)]})))+'<h3>Kalan takımlar</h3><p>'+selected.teams.map(id=>esc(club(id)?.name)).join(' · ')+'</p><h3>Şampiyonluk geçmişi</h3>'+table(['Sezon','Şampiyon'],(S.fdCupHistory||[]).flatMap(h=>h.winners.filter(x=>x.name===selected.name).map(x=>({cells:[h.year,esc(club(x.winner)?.name||'—')]}))))}
 function fdMatchPage(){
  const reports=S.fdMatchReports||[];return '<h2>Maç merkezi ve analiz</h2><p class="muted">Maç motoru istatistikleri ve yaklaşık oyuncu değerlendirmeleri. Canlı dakika dakika maç henüz yok.</p>'+(reports.length?reports.map((r,i)=>'<div class="card"><small>'+esc(r.competition)+' · '+r.year+' / H'+r.week+'</small><h3>'+esc(club(r.a)?.name)+' '+r.g1+'–'+r.g2+' '+esc(club(r.b)?.name)+'</h3><button onclick="fdMatchReport('+i+')">Maç raporunu aç</button></div>').join(''):'<p>Henüz oynanan maç yok.</p>')}
 function fdMatchReport(i){let r=S.fdMatchReports?.[i];if(!r)return;showModal('<h2>'+esc(club(r.a)?.name)+' '+r.g1+'–'+r.g2+' '+esc(club(r.b)?.name)+'</h2><p>'+esc(r.competition)+' · H'+r.week+'</p>'+[r.a,r.b].map(id=>'<h3>'+esc(club(id)?.name)+'</h3>'+table(['Oyuncu','Mevki','Dakika*','Gol','Asist','Form','Kondisyon'],r.rows.filter(x=>x.club===id).map(x=>({cells:[esc(x.name),x.pos,x.minutes,x.goals,x.assists,x.rating,x.fitness+'%']})))).join('')+'<p class="muted">*Dakikalar tahmini; form maç sonrası güncellenen oyun puanıdır.</p><button onclick="closeModal()">Kapat</button>')}
