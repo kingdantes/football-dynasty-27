@@ -164,8 +164,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>{fdMegaCompareIds=[];render();window.__transferCompareBefore=JSON.stringify(S)});
  for(let i=0;i<3;i++)await page.locator('.fd-market-footballer .fd-market-compare-pick[aria-pressed="false"]').first().click();
  assert.equal(await page.locator('.fd-transfer-picks article').count(),3);
- assert(await page.locator('.fd-transfer-plan').isVisible());
- assert.equal(await page.locator('.fd-transfer-plan tbody tr').count(),3);
+ assert(await page.locator('#fdPortfolioPlan').isVisible());
+ assert.equal(await page.locator('#fdPortfolioPlan tbody tr').count(),3);
  assert(await page.evaluate(()=>JSON.stringify(S)===__transferCompareBefore));
  await page.screenshot({path:'ui-previews/25-transfer-plan.png',animations:'disabled'});
  assert(await page.locator('.fd-market-footballer .fd-market-compare-pick[aria-pressed="false"]').first().isDisabled());
@@ -206,6 +206,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>closeModal());
  await page.locator('#fdRaceDesk').getByRole('button',{name:'Takipten çıkar',exact:true}).click();
  assert.equal(await page.evaluate(()=>S.fdRace.watch.length),0);
+ await page.evaluate(()=>{const p=S.players.find(p=>p.club&&p.club!==me().id),b=S.clubs.find(c=>c.id!==p.club&&c.id!==me().id);window.__raceHistoryPrior=S.fdRace.history;fdRaceRecord(S.fdRace,{player:p.id,buyer:b.id,seller:p.club,fee:250000,wage:800},S.year*52+S.week,'won');render()});
+ assert(await page.locator('#fdRaceDesk').getByRole('heading',{name:'Sonuçlanan rakip teklifler',exact:true}).isVisible());
+ assert(await page.locator('#fdRaceDesk').getByText('Transfer gerçekleşti',{exact:true}).isVisible());
+ await page.evaluate(()=>{if(window.__raceHistoryPrior===undefined)delete S.fdRace.history;else S.fdRace.history=window.__raceHistoryPrior;delete window.__raceHistoryPrior;render()});
+
  assert.equal(await page.evaluate(()=>JSON.stringify(S.fdRace.bids)),watchBefore);
  await page.getByRole('button',{name:'Antrenman',exact:true}).click();assert(await page.getByText('Bireysel planlar',{exact:true}).isVisible());assert(await page.getByRole('heading',{name:'Yeni mevki eğitimi',exact:true}).isVisible());assert(await page.getByRole('heading',{name:'Altyapı ve genç oyuncu yolu',exact:true}).isVisible());
  await page.getByRole('button',{name:'Yönetim & basın',exact:true}).click();await page.getByRole('button',{name:'Basın toplantısı düzenle',exact:true}).click();await page.locator('#modalContent .feed button').first().click();assert(await page.getByText('Basın toplantısı tamamlandı.',{exact:true}).isVisible());

@@ -307,3 +307,5 @@ Separate candidate branch based on roster candidate 2e4948d7; prior tests are no
 - CI correction: prior transfer desk commit failed both integration pipelines in the isolated match-intelligence VM because the completion ledger test evaluated the entire tail of foundation.js, including a DOM wrapper. Narrow the test to the ledger helper; the actual production desk and assertions remain intact. New exact candidate CI pending.
 
 - Completion master: persist up to 30 actual resolved rival-bid outcomes in the optional solo transfer-race state (won, outbid, invalid). Display historical player/club, fee, season/week and outcome in the transfer desk even after untracking. Existing careers without history remain compatible; no invented bids or altered purchase selection. Added regression assertions for winner/loser and bounded read-only history. Integrated tests pending.
+
+- CI fix: online security and engines passed, Chromium failed because the portfolio and race desk share a styling class. Give the portfolio a unique id and scope the browser test precisely; add a browser history rendering regression and restore its fixture state. Candidate CI still required.
