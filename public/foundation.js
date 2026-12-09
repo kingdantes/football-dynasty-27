@@ -1305,7 +1305,7 @@ function fdReplayShots(report){
 }
 function fdReplayFrame(q,progress){
  const p=Math.max(0,Math.min(1,Number.isFinite(progress)?progress:0)),x=8+q.x*.96,y=8+q.y*.64;
- const result=q.goal?'goal':q.on?'on':'off',endX=result==='goal'?106:result==='on'?101:106,endY=result==='off'?(q.y<50?29:51):40;
+ const result=q.goal?'goal':q.on?'on':'off',endX=result==='on'?104:106,endY=result==='off'?(q.y<50?29:51):40;
  const t=Math.max(0,(p-.22)/.78),curve=(result==='off'?1.8:1.1)*Math.sin(t*Math.PI);
  return {x:x+(endX-x)*t,y:y+(endY-y)*t-curve,startX:x,startY:y,endX,endY,result};
 }
@@ -1322,7 +1322,7 @@ function fdReplayPaint(){
  trail.setAttribute('d','M'+f.startX+' '+f.startY+'L'+f.x+' '+f.y);
  root.querySelector('.fd-replay-range').value=String(Math.round(v.progress*100));
  root.querySelector('.fd-replay-progress').textContent=Math.round(v.progress*100)+'%';
- root.querySelector('.fd-replay-status').textContent=v.progress>=1?(q.goal?'GOL':q.on?'İSABETLİ ŞUT · GOL DEĞİL':'İSABETSİZ ŞUT'):v.progress<.22?'Şut konumu':'Topun temsili hareketi';
+ const status=root.querySelector('.fd-replay-status'),label=v.progress>=1?(q.goal?'GOL':q.on?'İSABETLİ ŞUT · GOL DEĞİL':'İSABETSİZ ŞUT'):v.progress<.22?'Şut konumu':'Topun temsili hareketi';if(status.textContent!==label)status.textContent=label;
  root.dataset.result=f.result;
 }
 function fdReplaySelect(index){
