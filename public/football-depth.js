@@ -58,7 +58,7 @@ function fdRoleMinute(m,attack,defend){
  let style=attack.team?.build||'mixed',line=defend.team?.line||'normal',tack=defend.team?.tackle||'normal';
  let passer=fdWeighted(active,p=>(p.passing+3)*fdRoleEffect(attack,p,'create'));attack.fdLastPasser=passer.id;let attempts=style==='short'?rnd(6,12):style==='direct'?rnd(2,6):rnd(4,9);
  let accuracy=clamp(.65+(passer.passing-10)*.012+(style==='short'?.07:style==='direct'?-.08:0),.45,.95);attack.passes+=attempts;passer.passes=(passer.passes||0)+attempts;
- for(let i=0;i<attempts;i++)if(Math.random()<accuracy){attack.completed++;passer.completed=(passer.completed||0)+1}
+ for(let i=0;i<attempts;i++)if(Math.random()<accuracy){attack.completed++;passer.completed=(passer.completed||0)+1;if(m.telemetry)fdTelemetryPass(m,attack,passer,active,i)}
  if(opponents.length&&Math.random()<.27+(tack==='hard'?.07:tack==='easy'?-.05:0)){defend.tackles++;let t=fdWeighted(opponents,p=>fdRoleEffect(defend,p,'defend')*(p.tackling||10));t.tackles=(t.tackles||0)+1}
  if(Math.random()<.025+(line==='high'?.035:line==='deep'?-.01:0)){attack.offsides++;if(m.interactive)fdEvent(m,attack,'offside',null,'Ofsayt');return true}return false;
 }
