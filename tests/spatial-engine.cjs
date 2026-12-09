@@ -140,3 +140,18 @@ const riskPlayer={dribbling:13,tackling:13};for(const style of ['easy','normal',
 
 // Shot quality is calculated before the outcome; player/team totals survive event pruning.
 const xgame=F.create(input,29),xp=xgame.players.find(p=>p.team===0&&p.pos==='ST');for(const q of xgame.players){q.x=35;q.y=5}xp.x=97;xp.y=34;const closeX=F.chanceQuality(xgame,xp);xp.x=80;assert(F.chanceQuality(xgame,xp)<closeX);xp.x=97;xp.y=54;assert(F.chanceQuality(xgame,xp)<closeX);xp.y=34;assert(F.chanceQuality(xgame,xp,'header')<closeX);assert.equal(F.chanceQuality(xgame,xp,'ground','penalty'),.76);const xd=xgame.players.find(p=>p.team===1&&p.pos==='CB');xd.x=98;xd.y=34;assert(F.chanceQuality(xgame,xp)<closeX);F.kick(xgame,xp,106,34,'shot');const xe=xgame.events.at(-1);assert(xe.xg>0&&xe.xg<=1);assert.equal(xgame.stats[0].xg,xe.xg);assert.equal(xgame.performance[xp.key].xg,xe.xg);assert.equal(F.teamAnalysis(xgame,0).xg,xe.xg);F.kick(xgame,xp,106,34,'shot',null,'ground',0,'penalty');assert.equal(xgame.events.at(-1).xg,.76);assert.equal(xgame.stats[0].bigChances,xgame.performance[xp.key].bigChances);console.log('Spatial xG: distance, angle, pressure, heading, penalties and player/team ledger passed');
+
+{
+ const game=F.create(input,77),runner=game.players.find(p=>p.team===0&&p.pos==='ST'),creator=game.players.find(p=>p.team===0&&p.pos==='AM');
+ for(const q of game.players){q.x=q.team===0?30:80;q.y=5;q.vx=q.vy=0}
+ creator.x=60;creator.y=34;creator.vision=16;runner.x=77;runner.y=34;runner.vx=4;
+ assert.equal(F.runPlan(game,creator)?.key,runner.key);
+ const opt=F.throughOption(game,creator,F.passOptions(game,creator));assert(opt&&opt.q.key===runner.key&&opt.tx>80);
+ runner.x=81;assert.equal(F.throughOption(game,creator,F.passOptions(game,creator)),null);
+ runner.x=97;runner.y=34;game.lastPass={from:creator.key,to:runner.key,tick:game.tick};F.kick(game,runner,106,34,'shot');
+ assert.equal(game.stats[0].keyPasses,1);assert.equal(game.performance[creator.key].xa,game.stats[0].xg);
+ for(let i=0;i<5&&!game.restart;i++)F.step(game);
+ assert.equal(game.score[0],1);assert.equal(game.stats[0].assists,1);assert.equal(game.performance[creator.key].assists,1);assert.equal(game.events.find(e=>e.type==='goal').assist,creator.id);
+ game.lastPass={from:creator.key,to:runner.key,tick:game.tick};F.kick(game,runner,106,34,'shot',null,'ground',0,'penalty');assert.equal(game.ball.flight.assistFrom,null);assert.equal(game.stats[0].keyPasses,1);
+ console.log('Spatial attacking play: through-ball, offside, xA and assist passed');
+}
