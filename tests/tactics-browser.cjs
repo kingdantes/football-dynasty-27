@@ -126,7 +126,16 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:'Yönetim & basın',exact:true}).click();await page.getByRole('button',{name:'Basın toplantısı düzenle',exact:true}).click();await page.locator('#modalContent .feed button').first().click();assert(await page.getByText('Basın toplantısı tamamlandı.',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Milli takımlar',exact:true}).click();assert(await page.locator('#fdNation').isVisible());
  await page.evaluate(()=>{for(let i=0;i<8&&!fdLeagueFixtureNow(me());i++)advance(1)});
- await page.getByRole('button',{name:'Maç merkezi',exact:true}).click();await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
+ await page.getByRole('button',{name:'Maç merkezi',exact:true}).click();
+ assert(await page.getByRole('heading',{name:'Rakip analiz merkezi',exact:true}).isVisible());
+ assert.equal(await page.locator('.fd-prep-player').count(),22);
+ assert(await page.evaluate(()=>{const c=me(),pair=fdLeagueFixtureNow(c),b=club(pair.find(id=>id!==c.id)),before=JSON.stringify(S);fdOppositionPanel(c,b);return JSON.stringify(S)===before}));
+ await page.locator('.fd-opposition summary').click();await page.screenshot({path:'ui-previews/17-opposition-desktop.png',animations:'disabled'});
+ await page.setViewportSize({width:390,height:844});
+ assert(await page.locator('.fd-prep-lines').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+ await page.locator('.fd-opposition').scrollIntoViewIfNeeded();await page.screenshot({path:'ui-previews/17-opposition-mobile.png',animations:'disabled'});
+ await page.setViewportSize({width:1280,height:900});
+ await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
  assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.locator('.fd-live-pitch circle').count()>10);
  assert.equal(await page.locator('.fd-team-legend span').count(),2);
  assert(await page.evaluate(()=>{const w=fdWeatherScene(fdLive),p=document.querySelector('.fd-studio-pitch'),v=document.querySelector('.fd-venue-banner');return p.dataset.weather===w.sky&&v.dataset.weather===w.sky&&p.dataset.light===w.light&&v.dataset.light===w.light&&!!p.querySelector('.fd-weather-rain')===(w.sky==='rain')}));
