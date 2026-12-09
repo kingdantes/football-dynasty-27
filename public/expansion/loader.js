@@ -9,7 +9,11 @@
     'dynamic-world.js',
     'youth-academy.js',
     'media-fans-exp.js',
-    'automation.js'
+    'automation.js',
+    'swaps-and-clauses.js',
+    'crisis-and-board.js',
+    'national-and-awards.js',
+    'legends-and-history.js''
   ];
   let i = 0;
   function next() {
