@@ -237,6 +237,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.locator('#fdScoutArchive').isVisible());await page.evaluate(()=>window.__scoutArchiveBefore=JSON.stringify(S));await page.getByLabel('Gözlem arşivi filtresi',{exact:true}).selectOption('pending');assert(await page.evaluate(()=>document.querySelectorAll('#fdScoutArchive tbody tr').length===fdScoutArchiveRows(S.fdDeals.reports,me().id,S.year*52+S.week,'pending').length&&JSON.stringify(S)===__scoutArchiveBefore));await page.getByLabel('Gözlem arşivi filtresi',{exact:true}).selectOption('all');
  assert(await page.locator('#fdRenewBatch').isVisible());
  assert(await page.locator('#fdContractCalendar').isVisible());
+ assert(await page.locator('#fdSuccession').isVisible());await page.evaluate(()=>window.__successionBefore=JSON.stringify(S));
+ await page.getByLabel('Kadro planlama süresi',{exact:true}).selectOption('24');assert(await page.evaluate(()=>fdSuccessionHorizon===24&&JSON.stringify(S)===__successionBefore));
+ await page.locator('#fdSuccessionXI summary').click();assert.equal(await page.locator('#fdSuccessionXI tbody tr').count(),11);
+ await page.locator('#fdSuccessionTargets summary').click();assert.equal(await page.locator('#fdSuccessionTargets tbody tr').count(),await page.evaluate(()=>new Set(formationMap[S.formation]).size));
+ await page.getByLabel('Kadro planlama süresi',{exact:true}).selectOption('12');assert(await page.evaluate(()=>JSON.stringify(S)===__successionBefore));
  assert(await page.locator('#fdTransferWindow').isVisible());assert(await page.locator('#fdTransferArchive').isVisible());await page.locator('#fdTransferArchive summary').click();await page.evaluate(()=>window.__archiveTransferBefore=JSON.stringify(S));await page.locator('#fdTransferArchive select[name=direction]').selectOption('in');await page.getByRole('button',{name:'Geçmişi filtrele',exact:true}).click();assert(await page.evaluate(()=>fdTransferArchiveView.direction==='in'&&JSON.stringify(S)===__archiveTransferBefore));
 assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await page.evaluate(()=>fdContractCalendarRows(roster(me().id),S.week,S.fdDeals.loans,S.fdDeals.pre).length));
  assert(await page.locator('#fdScoutCountry').isVisible());

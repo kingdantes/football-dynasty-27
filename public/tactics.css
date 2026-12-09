@@ -552,3 +552,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-fixture-week strong{font-size:24px;font-variant-numeric:tabular-nums}.fd-fixture-week span{font-size:12px}
 .fd-fixture-busy{border-color:#ff9b9b}.fd-fixture-potential{border-color:#f2ba68}
 @media(max-width:720px){.fd-fixture-week-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fd-performance-legend{gap:8px}}
+
+/* Succession planning */
+.fd-succession details{margin:10px 0;border:1px solid var(--line);padding:12px;border-radius:10px;background:rgba(127,150,170,.055)}
+.fd-succession summary{cursor:pointer;padding:4px 0}.fd-succession .tablewrap{margin-top:12px}
+.fd-succession td button{margin:2px}.fd-succession .cards{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+@media(max-width:720px){.fd-succession .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.fd-succession .metric{font-size:18px}.fd-succession details{padding:8px}}
