@@ -383,7 +383,7 @@ console.log('Adaptive coach: human protection, fatigue, score, manpower, cooldow
 
 // Use production position compatibility and formation definitions for the formation solver.
 const formationRoles=fs.readFileSync('public/football-depth.js','utf8');
-run(slice(html,'const POS=','const modes='));
+run(slice(html,'const formationMap=','const modes='));
 run(slice(tactic,'Object.assign(formationMap,','function fdFitColor('));
 run(slice(formationRoles,'const fdRoleDefs=','function fdSetRole('));
 run('function shapeFixture(positions,formation="4-3-3"){return {id:1,mine:false,goals:0,formation,slots:formationMap[formation].slice(),line:positions.map((_,i)=>i+1),players:Object.fromEntries(positions.map((pos,i)=>[i+1,{id:i+1,pos,fitness:80}])),roles:formationMap[formation].map((pos,i)=>fdSlotRole(null,formation,i,pos)),subs:2,bench:[99],subWindows:1}}');
