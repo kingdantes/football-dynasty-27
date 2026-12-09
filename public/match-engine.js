@@ -89,6 +89,8 @@ function fdRecordShot(m,s,p,creator,kind,quality,on,goal){
  if(!m.sides.some(z=>z.mine))return;
  const log=m.shotLog||(m.shotLog=[]);if(log.length>=160){m.shotsTruncated=true;return}
  log.push({minute:m.minute,team:s.id,player:p.name,creator:creator&&creator.id!==p.id?creator.name:'',kind,xg:q,on:!!on,goal:!!goal,...(kind==='open'&&m.fdChain?.team===s.id&&m.fdChain.carrier===p.id&&!m.fdChain.turnover?fdChainShotLocation(s,m.fdChain):fdShotLocation(kind,q,p.id,m.minute,log.length))});
+ // Interactive-only identity lookup; no new saved shot-log fields or RNG.
+ if(m.interactive){if(!m.fdPresentationShots||m.fdPresentationShots.minute!==m.minute)m.fdPresentationShots={minute:m.minute,ids:{}};m.fdPresentationShots.ids[log.length-1]=p.id;}
 }
 function fdMatchRating(x,goalDifference){
  const minutes=Math.max(0,Math.min(90,x.minutes||0));if(!minutes)return null;

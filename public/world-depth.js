@@ -156,7 +156,9 @@ function fdActionPlan(m,d){
  const dir=side.home===false?-1:1,xy=(x,y)=>[8+x*1.04,8+y*.64];
  const useChain=!!d&&d.team===team&&(!shot||shot.kind==='open')&&d.points.length>=2&&d.points.every(validPoint);
  const ids=useChain&&Array.isArray(d.ids)?d.ids:[],points=useChain?d.points.map(bound):[];
- const shooter=shot?Object.values(side.players||{}).find(p=>p&&p.name===shot.player):null;
+ const shotIndex=shot?m.shotLog.indexOf(shot):-1,recordedId=m.fdPresentationShots?.minute===m.minute?m.fdPresentationShots.ids?.[shotIndex]:null;
+ const names=shot?Object.values(side.players||{}).filter(p=>p&&p.name===shot.player):[];
+ const shooter=shot?(recordedId!=null?side.players?.[recordedId]:names.length===1?names[0]:null):null;
  const actorId=shot?(shooter?.id??null):(v.carrier??ids.at(-1)??null);
  const actorSlot=side.line?.indexOf(actorId)??-1;
  const livePoint=xy(Number.isFinite(v.x)?v.x:50,Number.isFinite(v.y)?v.y:50);
@@ -178,14 +180,14 @@ function fdActionPlan(m,d){
   const q=run(p,id,t0,t0+unit*.42);
   add(q,t0+unit*.42);
   if(i<n-1)add(points[i+1],t1);
-  else if(hasShot)add(origin,buildEnd);
+  else if(hasShot){add(origin,buildEnd);if(Number.isInteger(id)&&id===actorId)actors.push({id,from:q.slice(),to:origin.slice(),t0:t0+unit*.42,t1:buildEnd})}
   else add(bound(livePoint),buildEnd);
  }
  let target=bound(livePoint),outcome='possession',keeper=null;
  if(hasShot){
   const other=m.sides.find(s=>s.id!==team),gkSlot=other?.slots?.indexOf('GK')??-1,gk=gkSlot>=0?other.players?.[other.line?.[gkSlot]]:null;
   if(shot.goal){outcome='goal';target=[dir===1?113:7,40+Math.max(-3,Math.min(3,(origin[1]-40)*.12))]}
-  else if(shot.on&&gk&&!gk.red&&!gk.injury){outcome='save';target=[dir===1?104:16,40+Math.max(-5,Math.min(5,(origin[1]-40)*.22))];keeper={team:other.id,id:gk.id,target:target.slice(),t0:buildEnd,t1:.93}}
+  else if(shot.on&&gk&&!gk.red&&!gk.injury){outcome='save';target=[dir===1?104:16,40+Math.max(-5,Math.min(5,(origin[1]-40)*.22))];keeper={team:other.id,id:gk.id,target:target.slice(),t0:buildEnd,t1:.95}}
   else if(shot.on){outcome='target';target=[dir===1?111:9,40]}
   else{outcome='miss';target=[dir===1?113:7,origin[1]<40?29:51]}
   add(target,.95);
@@ -213,12 +215,13 @@ function fdBroadcastSequence(pitch,m,animate=false){
   for(const a of plan.actors){if(!byId.has(a.id))byId.set(a.id,[]);byId.get(a.id).push(a)}
   for(const [id,runs] of byId){
    const n=nodeFor(plan.team,id);if(!n||typeof n.animate!=='function')continue;
-   const final=n.style.transform;const first=runs[0],last=runs.at(-1),frames=[{transform:fdMotionTransform(...first.from),offset:0}];
+   const final=n.style.transform;const first=runs[0],last=runs.at(-1),prior=n.fdVisualPrior||final,frames=[{transform:prior,offset:0}];
+   if(first.t0===0)frames.push({transform:fdMotionTransform(...first.from),offset:Math.min(.04,first.t1*.25)});
    for(const r of runs){if(r.t0>frames.at(-1).offset)frames.push({transform:fdMotionTransform(...r.from),offset:r.t0});frames.push({transform:fdMotionTransform(...r.to),offset:r.t1})}
    if(last.t1<1)frames.push({transform:final,offset:1});
    fdActorAnimations.push(n.animate(frames,{duration,easing:'linear',fill:'none'}));
   }
-  if(plan.keeper){const k=plan.keeper,n=nodeFor(k.team,k.id);if(n&&typeof n.animate==='function'){const final=n.style.transform;fdActorAnimations.push(n.animate([{transform:final,offset:0},{transform:final,offset:k.t0},{transform:fdMotionTransform(...k.target),offset:k.t1},{transform:final,offset:1}],{duration,easing:'linear',fill:'none'}))}}
+  if(plan.keeper){const k=plan.keeper,n=nodeFor(k.team,k.id);if(n&&typeof n.animate==='function'){const final=n.style.transform;fdActorAnimations.push(n.animate([{transform:n.fdVisualPrior||final,offset:0},{transform:final,offset:k.t0},{transform:fdMotionTransform(...k.target),offset:k.t1},{transform:fdMotionTransform(...k.target),offset:1}],{duration,easing:'linear',fill:'none'}))}}
  }
  fdFlightKey={match:m,key,pitch};
 }
@@ -232,7 +235,7 @@ function fdWatchFlightFrames(points){
 // Presentation-only, grounded in the current recorded shot and team snapshot.
 function fdBroadcastShot(m){
  const shots=Array.isArray(m?.shotLog)?m.shotLog:[];
- const shot=shots.slice().reverse().find(q=>q&&q.minute===m.minute&&typeof q.goal==='boolean'&&typeof q.on==='boolean'&&m.sides?.some(s=>s.id===q.team));
+ const current=shots.filter(q=>q&&q.minute===m.minute&&typeof q.goal==='boolean'&&typeof q.on==='boolean'&&m.sides?.some(s=>s.id===q.team));const shot=current.slice().reverse().find(q=>q.goal)||current.at(-1);
  if(!shot)return null;
  return {team:shot.team,player:String(shot.player||''),kind:shot.goal?'goal':shot.on?'target':'miss',label:shot.goal?'GOL':shot.on?'İSABETLİ ŞUT':'İSABETSİZ ŞUT',xg:Number.isFinite(shot.xg)&&shot.xg>=0&&shot.xg<=1?shot.xg:null};
 }
@@ -277,7 +280,7 @@ function fdBroadcastRefresh(m,forceSquad=false){
  const root=$('modalContent'),pitch=root.querySelector('.fd-live-pitch'),v=m.visual||{x:50,y:50,kind:'kickoff'};
  if(!pitch){fdLiveRender();return}
  const duration=(fdAutoTimer!==null?Math.max(80,fdWatchDelay*.90):Math.max(100,Math.min(850,fdAutoSpeed*.82)))+'ms',slots=new Map(Array.from(pitch.querySelectorAll('.fd-motion-player'),n=>[n.dataset.side+':'+n.dataset.slot,n]));
- for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],node=slots.get(s.id+':'+i);if(!node)return;node.style.display=!p||p.red||p.injury?'none':'';node.style.transitionDuration=duration;node.style.transform=fdMotionTransform(...fdMotionCoordinates(m,s,i));if(node.dataset.player!==String(p?id:'')){node.dataset.player=p?String(id):'';node.querySelector('title').textContent=p?.name||'Boş';node.querySelector('.fd-pitch-name').textContent=fdPitchName(p)}node.dataset.carrier=String(!!p&&!p.red&&!p.injury&&v.team===s.id&&v.carrier===id)});
+ for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],node=slots.get(s.id+':'+i);if(!node)return;node.fdVisualPrior=node.style.transform;node.style.display=!p||p.red||p.injury?'none':'';node.style.transitionDuration=duration;node.style.transform=fdMotionTransform(...fdMotionCoordinates(m,s,i));if(node.dataset.player!==String(p?id:'')){node.dataset.player=p?String(id):'';node.querySelector('title').textContent=p?.name||'Boş';node.querySelector('.fd-pitch-name').textContent=fdPitchName(p)}node.dataset.carrier=String(!!p&&!p.red&&!p.injury&&v.team===s.id&&v.carrier===id)});
  const stage=pitch.closest('.fd-studio-pitch');if(stage){stage.dataset.event=v.kind;const phase=stage.querySelector('.fd-pitch-phase'),q=fdBroadcastPhase(m);if(phase){phase.dataset.phase=q.kind;phase.dataset.side=q.side;phase.querySelector('strong').textContent=q.phase;phase.querySelector('small').textContent=[q.team,q.player].filter(Boolean).join(' · ');phase.querySelector('.fd-phase-xg').textContent=q.xg===null?'':'xG '+q.xg.toFixed(2)}}pitch.setAttribute('viewBox',fdCameraBox(fdCameraView,v));const ball=pitch.querySelector('.fd-motion-ball');if(ball){ball.style.transform=fdMotionTransform(8+v.x*1.04,8+v.y*.64);ball.style.transitionDuration=duration}
  fdBroadcastSequence(pitch,m,fdAutoTimer!==null);
  fdMomentRefresh(root,m);
