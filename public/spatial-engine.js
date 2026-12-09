@@ -147,7 +147,7 @@ const FDSpatial=(()=>{
   const opponents=s.players.filter(q=>q.team!==p.team),dir=p.dir,style=s.teams[p.team].build;
   return s.players.filter(q=>q.team===p.team&&q.key!==p.key).map(q=>{
    const lead=.30+.025*p.vision,tx=clamp(q.x+q.vx*lead,1,W-1),ty=clamp(q.y+q.vy*lead,1,H-1),d=dist(p,{x:tx,y:ty}),lane=Math.min(20,...opponents.map(r=>segmentDistance(r,p,{x:tx,y:ty}))),space=Math.min(20,...opponents.map(r=>dist(r,{x:tx,y:ty}))),forward=(tx-p.x)*dir;
-   const score=forward*((style==='direct'?1.05:.70)+roleProfile(p)[4]+(transitionPhase(s,p.team)==='counter'?.22:0))+lane*(2.25+.065*p.decision)+space*(.65+.02*p.vision)-d*(style==='short'?.65:.40)+q.control*.35+(q.role==='TM'?2:q.role==='DLP'||q.role==='AP'?1:0)+(q.pos==='GK'?-13:0)-(s.lastPass?.to===p.key&&s.lastPass.from===q.key&&s.tick-s.lastPass.tick<25?12:0);
+   const score=forward*((style==='direct'?1.05:.70)+roleProfile(p)[4]+(transitionPhase(s,p.team)==='counter'?.22:0))+lane*(3.05+.075*p.decision)+space*(.80+.025*p.vision)-d*(style==='short'?.65:.40)+q.control*.35+(q.role==='TM'?2:q.role==='DLP'||q.role==='AP'?1:0)+(q.pos==='GK'?-13:0)-(s.lastPass?.to===p.key&&s.lastPass.from===q.key&&s.tick-s.lastPass.tick<25?12:0);
    return {q,tx,ty,d,lane,score,offside:offside(s,p,q,tx)};
   }).filter(q=>q.d>=3&&q.d<=(style==='direct'?47:33)+p.vision*.5&&!q.offside).sort((a,b)=>b.score-a.score||a.q.id-b.q.id)
  }
@@ -156,8 +156,8 @@ const FDSpatial=(()=>{
  function ballHeight(b,t){return Math.max(0,finite(b.z,0)+finite(b.vz,0)*t-G*t*t/2)}
  function aerialReach(p){return p.pos==='GK'?2.65+.035*skill(p,'anticipation'):1.65+.045*skill(p,'heading')}
  function kick(s,p,tx,ty,kind,receiver=null,delivery='ground',height=0){
-  const [dx,dy]=norm(tx-p.x,ty-p.y),distance=Math.hypot(tx-p.x,ty-p.y),air=delivery==='cross'||delivery==='longBall',arc=air?loft(distance,delivery):null,v=arc?distance/arc.duration:kind==='shot'?24:14+.25*p.passing;
-  s.ball.owner=null;s.ball.x=p.x;s.ball.y=p.y;s.ball.z=height;s.ball.vz=arc?arc.vz:0;s.ball.vx=dx*v;s.ball.vy=dy*v;s.ball.flight={kind,team:p.team,from:p.key,receiver,tx,ty,delivery,remaining:distance/Math.max(.1,v)+.25,launchTick:s.tick};
+  if(kind==='pass'){tx=clamp(tx,1.2,W-1.2);ty=clamp(ty,1.2,H-1.2)}const [dx,dy]=norm(tx-p.x,ty-p.y),distance=Math.hypot(tx-p.x,ty-p.y),air=delivery==='cross'||delivery==='longBall',arc=air?loft(distance,delivery):null,v=arc?distance/arc.duration:kind==='shot'?24:14+.25*p.passing;
+  s.ball.owner=null;s.ball.x=p.x;s.ball.y=p.y;s.ball.z=height;s.ball.vz=arc?arc.vz:0;s.ball.vx=dx*v;s.ball.vy=dy*v;s.ball.flight={kind,team:p.team,from:p.key,receiver,tx,ty,delivery,remaining:distance/Math.max(.1,v)+.25,launchTick:s.tick,controlledDelivery:kind==='pass'};
   if(kind==='pass'){s.ball.flight.offsideKeys=s.players.filter(q=>q.team===p.team&&q.key!==p.key&&offside(s,p,q,q.x)).map(q=>q.key);s.stats[p.team].passes++;emit(s,'pass',p,{receiver});if(air){s.stats[p.team][delivery==='cross'?'crosses':'longBalls']++;emit(s,delivery,p,{receiver})}}
   else{if(s.advantage?.team===p.team){s.stats[p.team].advantages++;s.advantage=null;emit(s,'advantagePlayed',null,{team:p.team})}s.stats[p.team].shots++;emit(s,'shot',p,{delivery});if(delivery==='header'){s.stats[p.team].headers++;emit(s,'header',p)}}
  }
@@ -208,7 +208,7 @@ const FDSpatial=(()=>{
   if(penalty)s.stats[victim.team].penalties++;
   const gx=attackEnd(s,victim.team);stop(s,penalty?'penalty':'freeKick',victim.team,penalty?(gx===W?W-11:11):offender.x,penalty?H/2:offender.y,offender);return true
  }
- function stop(s,kind,team,x,y,scorer=null){if(s.advantage){if(kind==='goal'&&team===1-s.advantage.team){s.stats[s.advantage.team].advantages++;s.advantage=null}else if(kind!=='goal'){const a=s.advantage;s.advantage=null;kind='freeKick';team=a.team;x=a.x;y=a.y;emit(s,'advantageRecall',null,{team})}else s.advantage=null}if(kind==='corner'){x=attackEnd(s,team);y=y<H/2?0:H;s.stats[team].corners++}else if(kind==='freeKick')s.stats[team].freeKicks++;else if(kind==='throw')s.stats[team].throws++;s.transition.team=null;s.ball.owner=null;s.ball.flight=null;s.ball.vx=0;s.ball.vy=0;s.ball.z=0;s.ball.vz=0;s.restart={id:++s.restartSerial,kind,team,x:clamp(x,0,W),y:clamp(y,0,H),at:s.tick+(kind==='goal'?55:kind==='penalty'?65:kind==='throw'?25:kind==='goalKick'?40:35)};if(kind!=='goal')emit(s,kind,scorer,{nextTeam:team})}
+ function stop(s,kind,team,x,y,scorer=null){if(s.advantage){if(kind==='goal'&&team===1-s.advantage.team){s.stats[s.advantage.team].advantages++;s.advantage=null}else if(kind!=='goal'){const a=s.advantage;s.advantage=null;kind='freeKick';team=a.team;x=a.x;y=a.y;emit(s,'advantageRecall',null,{team})}else s.advantage=null}if(kind==='corner'){x=attackEnd(s,team);y=y<H/2?0:H;s.stats[team].corners++}else if(kind==='freeKick')s.stats[team].freeKicks++;else if(kind==='throw')s.stats[team].throws++;s.transition.team=null;s.ball.owner=null;s.ball.flight=null;s.ball.vx=0;s.ball.vy=0;s.ball.z=0;s.ball.vz=0;s.restart={id:++s.restartSerial,started:s.tick,kind,team,x:clamp(x,0,W),y:clamp(y,0,H),at:s.tick+(kind==='goal'?55:kind==='penalty'?65:kind==='throw'?25:kind==='goalKick'?40:35)};if(kind!=='goal')emit(s,kind,scorer,{nextTeam:team})}
  // Only active eligible players may take a restart; preference order survives substitutions.
  function setPieceTaker(s,r){
   const active=s.players.filter(p=>p.team===r.team),key={penalty:'penalty',freeKick:'freekick',corner:'corner'}[r.kind],preferred=key?s.teams[r.team].priorities[key]:[];
@@ -303,14 +303,18 @@ const FDSpatial=(()=>{
   return new Set(keys)
  }
  function flight(s){
-  const b=s.ball,f=b.flight,a={x:b.x,y:b.y},next={x:b.x+b.vx*DT,y:b.y+b.vy*DT};if(!f)return;
+  const b=s.ball,f=b.flight,a={x:b.x,y:b.y};if(!f)return;
+  // Brake deliberate passes into their intended receiving area; a missed reception is still a loose ball.
+  if(f.kind==='pass'&&f.controlledDelivery&&f.delivery==='ground'){const distance=Math.hypot(f.tx-b.x,f.ty-b.y),pace=Math.hypot(b.vx,b.vy),limit=Math.sqrt(2*6*distance+2.25);if(pace>limit){b.vx*=limit/pace;b.vy*=limit/pace}}
+  const next={x:b.x+b.vx*DT,y:b.y+b.vy*DT};let arrived=false;
+  if(f.kind==='pass'&&f.controlledDelivery){const dx=f.tx-b.x,dy=f.ty-b.y,travel=Math.hypot(next.x-b.x,next.y-b.y);if(Math.hypot(dx,dy)<=travel+1e-8&&dx*b.vx+dy*b.vy>=0){next.x=f.tx;next.y=f.ty;arrived=true}}
   const airborne=finite(b.z,0)>0||finite(b.vz,0)>0,atHeight=t=>airborne?ballHeight(b,t*DT):0;
   // Evaluate chronological intersections along this step, including the goal line.
   const hits=[];
   for(const p of s.players){
    if(p.key===f.from&&(f.remaining>.35||s.tick-(f.launchTick??-100)<4))continue;
    const dx=next.x-a.x,dy=next.y-a.y,l=dx*dx+dy*dy;if(l<1e-9)continue;
-   const t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/l,0,1),d=segmentDistance(p,a,next),radius=reactionRadius(p,f.kind);
+   const t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/l,0,1),d=segmentDistance(p,a,next),radius=reactionRadius(p,f.kind)+(f.kind==='pass'&&f.receiver===p.key?.18+.012*p.control:0);
    const z=atHeight(t),reachable=z<=.85||z<=aerialReach(p)&&finite(b.vz,0)<0;
    if(d<=radius&&reachable&&(f.kind!=='shot'||p.team!==f.team))hits.push({p,t,z})
   }
@@ -322,8 +326,8 @@ const FDSpatial=(()=>{
   const hit=hits.find(h=>!boundary||h.t<=boundary.t);
   if(hit){const p=hit.p;
    if((f.kind==='pass'||f.originalKind==='pass')&&p.team===f.team&&f.offsideKeys?.includes(p.key)){s.stats[p.team].offsides++;stop(s,'offside',1-p.team,p.x,p.y,p);return}
-   if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&p.team===f.team){s.stats[f.team].completed++;s.lastPass={from:f.from,to:p.key,tick:s.tick};emit(s,'receive',p,{from:f.from})}
-   else if(f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass'){s.stats[p.team].interceptions++;emit(s,'interception',p,{from:f.from})}
+   if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&p.team===f.team&&p.key!==f.from){s.stats[f.team].completed++;s.lastPass={from:f.from,to:p.key,tick:s.tick};emit(s,'receive',p,{from:f.from})}
+   else if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&p.team!==f.team){s.stats[p.team].interceptions++;emit(s,'interception',p,{from:f.from})}
    else if(f.kind==='shot'){
     if(p.pos==='GK'&&inPenaltyArea(s,p.team,p.x,p.y)){
      const goalX=attackEnd(s,f.team),travel=b.vx?(goalX-b.x)/b.vx:Infinity,projected=b.y+b.vy*travel;
@@ -343,9 +347,10 @@ const FDSpatial=(()=>{
    stop(s,kind,team,boundary.x,boundary.y,scorer);return
   }
   b.x=next.x;b.y=next.y;const vertical=verticalStep(b,DT);b.z=vertical.z;b.vz=vertical.vz;if(vertical.bounced){b.vx*=.76;b.vy*=.76;}f.remaining-=DT;
+  if(arrived){const pace=Math.hypot(b.vx,b.vy);if(pace>1.5){b.vx*=1.5/pace;b.vy*=1.5/pace}f.remaining=0;b.flight={...f,originalKind:'pass',kind:'loose',remaining:0};}
   if(f.remaining<=0&&b.z<=.01&&b.vz<=0){// Loose ball is recovered only by physical proximity.
    rollBall(b,DT);f.remaining=0;
-   const nearest=s.players.filter(p=>p.key!==f.from||s.tick-(f.launchTick??-100)>=4).sort((p,q)=>dist(p,b)-dist(q,b)||p.id-q.id)[0];if(nearest&&dist(nearest,b)<=1.4){if((f.kind==='pass'||f.originalKind==='pass')&&nearest.team===f.team&&f.offsideKeys?.includes(nearest.key)){s.stats[nearest.team].offsides++;stop(s,'offside',1-nearest.team,nearest.x,nearest.y,nearest);return}if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&nearest.team===f.team){s.stats[f.team].completed++;s.lastPass={from:f.from,to:nearest.key,tick:s.tick};emit(s,'receive',nearest,{from:f.from})}else if(f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass'){s.stats[nearest.team].interceptions++;emit(s,'interception',nearest,{from:f.from})}else{s.stats[nearest.team].recoveries++;emit(s,'recover',nearest)}take(s,nearest)}else{b.flight={...f,originalKind:f.originalKind||f.kind,kind:'loose',remaining:0};if(Math.hypot(b.vx,b.vy)<.15){b.vx=0;b.vy=0}}}
+   const nearest=s.players.filter(p=>p.key!==f.from||s.tick-(f.launchTick??-100)>=4).sort((p,q)=>dist(p,b)-dist(q,b)||p.id-q.id)[0];if(nearest&&dist(nearest,b)<=1.4){if((f.kind==='pass'||f.originalKind==='pass')&&nearest.team===f.team&&f.offsideKeys?.includes(nearest.key)){s.stats[nearest.team].offsides++;stop(s,'offside',1-nearest.team,nearest.x,nearest.y,nearest);return}if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&nearest.team===f.team&&nearest.key!==f.from){s.stats[f.team].completed++;s.lastPass={from:f.from,to:nearest.key,tick:s.tick};emit(s,'receive',nearest,{from:f.from})}else if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&nearest.team!==f.team){s.stats[nearest.team].interceptions++;emit(s,'interception',nearest,{from:f.from})}else{s.stats[nearest.team].recoveries++;emit(s,'recover',nearest)}take(s,nearest)}else{b.flight={...f,originalKind:f.originalKind||f.kind,kind:'loose',remaining:0};if(Math.hypot(b.vx,b.vy)<.15){b.vx=0;b.vy=0}}}
  }
  // Regulation and extra-time periods use independent clocks; shootout is not match time.
  const periodLength=half=>half<=2?HALF:4500;
@@ -396,7 +401,7 @@ const FDSpatial=(()=>{
  }
  function step(s){
   if(s.finished||s.halfTime)return s;
-  s.tick++;if(s.restart&&s.clock.added)s.clock.stopped++;if(s.tick%1500===0)for(let team=0;team<2;team++)if(s.teams[team].autoTactics)coachAdapt(s,team);for(const q of s.players){const row=s.performance[q.key];if(row)row.seconds+=DT}if(periodBoundary(s)){endPeriod(s);return s}if(checkAdvantage(s))return s;if(s.restart){restart(s);return s}
+  s.tick++;if(s.restart&&s.clock.added){const r=s.restart,ordinary={throw:35,corner:65,goalKick:50,freeKick:60,offside:45,goal:0,penalty:0}[r.kind]??0;const elapsed=s.tick-(r.started??s.tick);if(elapsed>ordinary)s.clock.stopped++}if(s.tick%1500===0)for(let team=0;team<2;team++)if(s.teams[team].autoTactics)coachAdapt(s,team);for(const q of s.players){const row=s.performance[q.key];if(row)row.seconds+=DT}if(periodBoundary(s)){endPeriod(s);return s}if(checkAdvantage(s))return s;if(s.restart){restart(s);return s}
   let p=owner(s);if(p){s.possessionSeconds[p.team]+=DT;s.performance[p.key].possessionSeconds+=DT}const press=pressers(s,p),marks=markingAssignments(s,p,press);
   const loose=looseChasers(s),prior=new Map(s.players.map(q=>[q.key,{x:q.x,y:q.y,speed:speed(q),pace:Math.hypot(q.vx,q.vy)}]));
   // Compute all tactical targets from the same pre-movement state.
