@@ -429,3 +429,9 @@ assert(run('(()=>{for(const style of ["short","mixed","direct"])for(const n of [
 assert(run('fdTelemetrySummary(null)===null'));
 assert(run('(()=>{const m={telemetry:null};fdTelemetryPass(m,{},null,[],0);fdTelemetryZones(m,null);return m.telemetry===null})()'));
 console.log('Pass telemetry: 60 synthetic match cases, count conservation, unavailable players and disabled capture passed');
+
+// Replay frames preserve recorded outcomes and never write to a match report.
+run(slice(analyticsSource,'function fdReplayShots(','let fdReplayView='));
+assert(run('(()=>{const r={a:1,b:2,detail:{shots:[{minute:7,team:1,xg:.2,x:72,y:50},{minute:2,team:2,xg:.3,x:88,y:60},{minute:5,team:1,xg:.1,x:200,y:40},null]}},before=JSON.stringify(r);return fdReplayShots(r).map(q=>q.minute).join(",")==="2,7"&&JSON.stringify(r)===before&&fdReplayShots({detail:{shots:null}}).length===0})()'));
+assert(run('(()=>{let n=0;for(const x of [0,25,50,72,83,88,89,100])for(const y of [0,25,49,50,51,75,100])for(const result of ["goal","on","off"]){const q={minute:45,team:1,x,y,xg:.1,goal:result==="goal",on:result!=="off"},before=JSON.stringify(q);let last=-Infinity;for(let i=0;i<=100;i++){const p=fdReplayFrame(q,i/100);if(!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<8||p.x>106||p.y<5||p.y>72||p.x<last-1e-8||p.result!==result||JSON.stringify(q)!==before)return false;last=p.x;n++}const end=fdReplayFrame(q,1);if(Math.abs(end.x-end.endX)>1e-8||Math.abs(end.y-end.endY)>1e-8)return false}return n===16968})()'));
+console.log('Replay studio: 16968 schematic frames, bounded coordinates, outcome preservation and missing data passed');
