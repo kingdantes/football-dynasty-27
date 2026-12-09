@@ -9,11 +9,17 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
   const file=route.request().url().split('/').pop();
   return scenes.some(x=>file===x+'.webp')?route.fulfill({path:'public/assets/cinematic/'+file,contentType:'image/webp'}):route.abort();
  });
+ const avatars=Array.from({length:12},(_,i)=>'avatar-'+String(i+1).padStart(2,'0')+'.webp');
+ await page.route('https://fd-art.test/assets/avatars/**',route=>{
+  const file=route.request().url().split('/').pop();return avatars.includes(file)?route.fulfill({path:'public/assets/avatars/'+file,contentType:'image/webp'}):route.abort();
+ });
  await page.setContent(html.replace('<head>','<head><base href="https://fd-art.test/">'));
  await page.addStyleTag({path:'public/tactics.css'});
  for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js','public/foundation.js'])await page.addScriptTag({path:p});
  const art=await page.evaluate(async(names)=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve({name,w:img.naturalWidth,h:img.naturalHeight});img.onerror=()=>resolve({name,w:0,h:0});img.src='assets/cinematic/'+name+'.webp'}))),scenes);
  assert(art.every(x=>x.w===768&&x.h>=341),'All twelve original assets must decode');
+ const portraits=await page.evaluate(async names=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===192&&img.naturalHeight===192);img.onerror=()=>resolve(false);img.src='assets/avatars/'+name}))),avatars);
+ assert(portraits.every(Boolean),'All 12 avatar images must decode');
  fs.mkdirSync('ui-previews',{recursive:true});
  await page.screenshot({path:'ui-previews/10-cinematic-login.png',animations:'disabled'});
  await page.evaluate(()=>{document.getElementById('cloudgate').classList.add('hidden');document.getElementById('app').classList.remove('hidden');gameCloud.load(null)});
@@ -37,6 +43,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert.equal(await page.locator('.fd-slot').count(),11);assert(await page.locator('.fd-roster-grid').isVisible());await page.evaluate(()=>fdRosterChoose('start'));assert.equal(await page.locator('.fd-roster-player').count(),11);await page.evaluate(()=>fdRosterChoose('bench'));assert(await page.evaluate(()=>document.querySelectorAll('.fd-roster-player').length===chooseBench(me(),choose(me(),S.mode,S.formation,true),S.mode).length));await page.getByRole('button',{name:'Kadro tablosu',exact:true}).click();assert(await page.locator('.fd-roster-desk table').isVisible());await page.evaluate(()=>{fdRosterViewSet('cards');fdRosterReset()});
  const cards=page.locator('.fd-collectible');
  assert(await cards.count()>0);
+ assert.equal(await cards.locator('.fd-avatar-art').count(),await cards.count());
+ assert(await page.evaluate(()=>[...document.querySelectorAll('.fd-collectible')].every(n=>{const p=playerById(Number(n.dataset.player));return n.querySelector('.fd-avatar-art').dataset.avatar===String(fdAvatarIndex(p)).padStart(2,'0')&&!!n.querySelector('.fd-avatar-disclaimer')})));
  assert(await page.evaluate(()=>Array.from(document.querySelectorAll('.fd-collectible')).every(n=>{const p=playerById(Number(n.dataset.player));return !!p&&n.dataset.role===fdCardIdentity(p).role&&n.dataset.tier===fdCardIdentity(p).tier&&n.querySelector('.fd-card-score strong')?.textContent===String(fdCardIdentity(p).ability)})));
  await cards.first().scrollIntoViewIfNeeded();await page.screenshot({path:'ui-previews/13-player-cards-desktop.png',animations:'disabled'});
  await page.setViewportSize({width:390,height:844});
@@ -61,6 +69,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.locator('.fd-dossier-highlights>div').count()<=4);
  assert.equal(await page.evaluate(()=>JSON.stringify(S)),profileBefore);
  assert(await page.locator('.fd-player-hero[data-role][data-tier]').isVisible());
+ assert(await page.locator('.fd-player-hero .fd-avatar-art').isVisible());
+ assert(await page.getByText('Temsili avatar · gerçek futbolcu fotoğrafı değildir.',{exact:true}).isVisible());
  fs.mkdirSync('ui-previews',{recursive:true});
  await page.screenshot({path:'ui-previews/09-player-dossier-desktop.png',animations:'disabled'});
  await page.setViewportSize({width:390,height:844});
