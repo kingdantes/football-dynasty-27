@@ -23,7 +23,18 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.evaluate(()=>!!S.manualXI&&S.manualXI.slots.filter(id=>id!=null).length===1));
  const manual=await page.evaluate(()=>JSON.stringify(S.manualXI.slots));await page.evaluate(()=>{go('home');go('squad')});
  assert.equal(await page.evaluate(()=>JSON.stringify(S.manualXI.slots)),manual);await page.getByRole('button',{name:'Otomatik yenile',exact:true}).click();assert.equal(await page.evaluate(()=>JSON.stringify(S.manualXI.slots)),manual);assert.equal(await page.locator('.fd-pin-release').count(),1);await page.locator('.fd-pin-release').click();assert(await page.evaluate(()=>!S.manualXI));assert.equal(await page.locator('.fd-pin-release').count(),0);
+ const profileBefore=await page.evaluate(()=>JSON.stringify(S));
  await page.locator('.fd-info').first().click();
+ assert(await page.getByRole('heading',{name:'Özellik profili',exact:true}).isVisible());
+ assert(await page.locator('.fd-attribute-row').count()>=28);
+ assert(await page.locator('.fd-dossier-highlights>div').count()<=4);
+ assert.equal(await page.evaluate(()=>JSON.stringify(S)),profileBefore);
+ fs.mkdirSync('ui-previews',{recursive:true});
+ await page.screenshot({path:'ui-previews/09-player-dossier-desktop.png',animations:'disabled'});
+ await page.setViewportSize({width:390,height:844});
+ assert(await page.locator('.fd-attribute-desk').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+ await page.screenshot({path:'ui-previews/09-player-dossier-mobile.png',animations:'disabled'});
+ await page.setViewportSize({width:1280,height:900});
  assert(await page.getByText('Sağlık ve maç uygunluğu',{exact:true}).isVisible());
  assert(await page.getByText('Performans verileri',{exact:true}).isVisible());
  await page.locator('#modalContent h2').first().click();assert(await page.locator('#modal').isVisible());
