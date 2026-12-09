@@ -122,6 +122,10 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:'Maç merkezi',exact:true}).click();await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
  assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.locator('.fd-live-pitch circle').count()>10);
  assert.equal(await page.locator('.fd-team-legend span').count(),2);
+ assert(await page.evaluate(()=>{const w=fdWeatherScene(fdLive),p=document.querySelector('.fd-studio-pitch'),v=document.querySelector('.fd-venue-banner');return p.dataset.weather===w.sky&&v.dataset.weather===w.sky&&p.dataset.light===w.light&&v.dataset.light===w.light&&!!p.querySelector('.fd-weather-rain')===(w.sky==='rain')}));
+ await page.emulateMedia({reducedMotion:'reduce'});
+ assert(await page.locator('.fd-motion-player').first().evaluate(n=>getComputedStyle(n).transitionDuration==='0s'));
+ await page.emulateMedia({reducedMotion:'no-preference'});
  assert(await page.evaluate(()=>{const m=fdLive,[a,b]=m.sides,colors=fdLivePalette(m),root=document.querySelector('.fd-studio-stats'),markers=document.querySelectorAll('.fd-motion-player');return markers.length===22&&Array.from(markers).every(n=>n.querySelector('circle').getAttribute('fill')===(n.dataset.side===String(a.id)?colors.home:colors.away))&&root.style.getPropertyValue('--fd-home')===colors.home&&root.style.getPropertyValue('--fd-away')===colors.away}));
  await page.screenshot({path:'ui-previews/15-club-identity-match.png',animations:'disabled'});
  assert.equal(await page.locator('.fd-match-moment .fd-moment').getAttribute('data-moment'),'neutral');
