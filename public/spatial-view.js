@@ -22,7 +22,7 @@ const FDSpatialView=(()=>{
   const a=1-Math.exp(-Math.max(0,Math.min(.1,dt))*5),width=current.w+(w-current.w)*a,height=width*68/105;
   return {w:width,h:height,x:Math.max(width/2,Math.min(105-width/2,current.x+(x-current.x)*a)),y:Math.max(height/2,Math.min(68-height/2,current.y+(y-current.y)*a))};
  }
- const important=new Set(['goal','shot','save','penalty','red','offside']);
+ const important=new Set(['goal','shot','save','penalty','red','offside','injury']);
  function recorder(){return {ring:[],clips:[],pending:[],lastTick:null,nextId:1}}
  function record(r,snapshot,state){
   if(r.lastTick===snapshot.tick)return;r.lastTick=snapshot.tick;
@@ -76,7 +76,7 @@ const FDSpatialView=(()=>{
   ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(f.ball.x,f.ball.y+.35,.65,.35,0,0,2*Math.PI);ctx.fill();ctx.fillStyle='#fff';ctx.strokeStyle='#152a21';ctx.lineWidth=.16;ctx.beginPath();ctx.arc(f.ball.x,f.ball.y-(f.ball.z||0)*.65,.56+Math.min(.3,(f.ball.z||0)*.04),0,2*Math.PI);ctx.fill();ctx.stroke();
  }
  function update(l){
-  const s=l.state,sec=Math.floor(s.tick*FDSpatial.DT),time=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
+  const s=l.state,sec=Math.floor(FDSpatial.matchSecond(s)),reg=s.half===1?45:90,time=sec>=reg*60?reg+' + '+Math.floor((sec-reg*60)/60)+':'+String(sec%60).padStart(2,'0'):String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
   l.score.textContent=l.teamNames[0]+'  '+s.score.join(' : ')+'  '+l.teamNames[1];l.time.textContent=time;
   l.status.textContent=s.finished?'Maç sonu':s.halfTime?'Devre arası':s.restart?'Oyun durdu · '+(labels[s.restart.kind]||s.restart.kind):l.playing?'Canlı simülasyon':'Duraklatıldı';
   l.toggle.textContent=s.halfTime?'İkinci yarıyı başlat':l.playing?'Duraklat':'Oynat';l.toggle.disabled=s.finished;
@@ -84,11 +84,11 @@ const FDSpatialView=(()=>{
   syncArchive(l);syncSubs(l);l.replayButton.disabled=!l.rec.clips.length||!!l.replay;l.replayButton.textContent='Tekrar izle ('+l.rec.clips.length+')';
   syncPerformance(l);syncAnalysis(l);const e=s.events.at(-1);if(e?.type==='coach')l.event.textContent=e.reason;else if(e)l.event.textContent=(labels[e.type]||e.type)+' · '+(e.player==null?'':l.labels.get(e.team+':'+e.player)||'');
  }
- const labels={shield:'Top saklama',duelWon:'İkili mücadele kazanıldı',parry:'Kaleci sektirdi',cross:'Orta',longBall:'Uzun hava topu',header:'Kafa vuruşu',aerialWon:'Hava topu kazanıldı',turnover:'Top el değiştirdi',coach:'Rakip teknik direktör kararı',substitution:'Oyuncu değişikliği',tactic:'Taktik değişti',goal:'Gol',pass:'Pas',receive:'Top kontrolü',interception:'Pas arası',shot:'Şut',save:'Kurtarış',claim:'Kaleci topu aldı',block:'Blok',tackle:'Top kapma',foul:'Faul',yellow:'Sarı kart',red:'Kırmızı kart',penalty:'Penaltı',freeKick:'Serbest vuruş',throw:'Taç',corner:'Korner',goalKick:'Aut',offside:'Ofsayt',kickoff:'Başlama',halfTime:'Devre arası',fullTime:'Maç sonu',restart:'Oyun başladı',recover:'Top kazanıldı'};
+ const labels={injury:'Sakatlık',advantage:'Avantaj',advantageRecall:'Avantaj geri alındı',advantagePlayed:'Avantaj gerçekleşti',addedTime:'Ek süre',shield:'Top saklama',duelWon:'İkili mücadele kazanıldı',parry:'Kaleci sektirdi',cross:'Orta',longBall:'Uzun hava topu',header:'Kafa vuruşu',aerialWon:'Hava topu kazanıldı',turnover:'Top el değiştirdi',coach:'Rakip teknik direktör kararı',substitution:'Oyuncu değişikliği',tactic:'Taktik değişti',goal:'Gol',pass:'Pas',receive:'Top kontrolü',interception:'Pas arası',shot:'Şut',save:'Kurtarış',claim:'Kaleci topu aldı',block:'Blok',tackle:'Top kapma',foul:'Faul',yellow:'Sarı kart',red:'Kırmızı kart',penalty:'Penaltı',freeKick:'Serbest vuruş',throw:'Taç',corner:'Korner',goalKick:'Aut',offside:'Ofsayt',kickoff:'Başlama',halfTime:'Devre arası',fullTime:'Maç sonu',restart:'Oyun başladı',recover:'Top kazanıldı'};
  function syncPerformance(l){
   if(!l.performance||!l.performance.open)return;
   const key=Math.floor(l.state.tick/25)+'|'+l.state.replaced.length+'|'+l.state.dismissed.length;if(l.performanceKey===key)return;l.performanceKey=key;
-  const body=l.performance.querySelector('tbody');body.replaceChildren();for(const p of FDSpatial.performanceReport(l.state,l.team)){const tr=document.createElement('tr');for(const value of [l.labels.get(p.key)||p.pos,p.pos,p.active?'Sahada':'Çıktı',p.minutes,p.rating===null?'—':p.rating.toFixed(1),Math.round(p.fitness)+'%',p.distanceKm.toFixed(2),p.completed+'/'+p.passes,p.tackles,p.shots,p.goals]){const td=document.createElement('td');td.textContent=String(value);tr.append(td)}body.append(tr)}
+  const body=l.performance.querySelector('tbody');body.replaceChildren();for(const p of FDSpatial.performanceReport(l.state,l.team)){const tr=document.createElement('tr');for(const value of [l.labels.get(p.key)||p.pos,p.pos,p.active?(p.injuryLevel===2?'Sakat · değişim önerilir':p.injuryLevel===1?'Hafif sakat':'Sahada'):'Çıktı',p.minutes,p.rating===null?'—':p.rating.toFixed(1),Math.round(p.fitness)+'%',p.distanceKm.toFixed(2),p.completed+'/'+p.passes,p.tackles,p.shots,p.goals]){const td=document.createElement('td');td.textContent=String(value);tr.append(td)}body.append(tr)}
  }
  function syncAnalysis(l){
   if(!l.analysis?.open)return;

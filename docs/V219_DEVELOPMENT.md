@@ -70,3 +70,6 @@ Copy selected penalty/free-kick/corner priorities into isolated teams, choose on
 
 ### Bounded actor contact and shielding
 Same-frame tactical targets are computed before movement. Deterministic two-pass soft-body separation respects pre-step speed budget and pitch bounds; strength and ball shielding alter contact resistance. Actual tackles, successful shields and duel wins are separately counted in actor/team ledgers. Skill adapter now includes strength and balance. Source engine/display regressions passed. Set-piece contact, hard-body collision, injury and full foul-law calibration remain open. No release.
+
+### Advantage, injury impairment and added time
+Short advantage window on minor non-penalty fouls when possession and forward support remain; recall at the foul spot on lost possession/no gain, or realize on forward progress/shot. Contact-foul injury probability, two impairment levels and injury-first legal substitution advice. Severe injuries are impaired actors, not yet mandatory removals; no long-term medical model. Optional added time derived from stoppage ticks, rounded to minutes and bounded at six, enabled in isolated lab; second-half displayed clock resets to 45. Existing fixed-clock fixtures preserved. Controlled source engine/display tests passed; full laws, penalty extension and balance/browser validation pending. No release.
