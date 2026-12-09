@@ -1000,7 +1000,7 @@ function fdFoundationSearchPage(){
 }
 function fdFoundationScopePage(){
  const key=fdMarketNameKey(fdFoundationFilter),rows=fdFoundationSystems.filter(x=>!key||fdMarketNameMatches([x.title,x.group,...x.scope].join(' '),key));
- return '<section class="card"><h3>41 sistem · Ana geliştirme planı</h3><p class="muted">Bu katalog hedef kapsamı gösterir. “Kısmi altyapı” tüm maddelerin tamamlandığı anlamına gelmez. Her sistem ayrı kabul testine ihtiyaç duyar.</p><form class="toolbar" onsubmit="event.preventDefault();fdFoundationFilterScope(this)"><label>Sistem veya özellik <input name="q" maxlength="120" value="'+esc(fdFoundationFilter)+'"></label><button type="submit">Filtrele</button></form><p>'+rows.length+' / '+fdFoundationSystems.length+' sistem</p>'+rows.map(x=>'<details class="fd-foundation-system"><summary><strong>'+esc(x.title)+'</strong> <small>'+esc(x.state==='planned'?'Planlandı':x.state==='gate'?'Kabul kriteri':'Kısmi altyapı')+'</small></summary><p class="muted">'+esc(x.group)+'</p><ul>'+x.scope.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul><p><strong>Kabul koşulu:</strong> '+esc(x.gate)+'</p>'+(x.page?'<button onclick="fdFoundationOpen(\''+x.id+'\')">İlgili ekranı aç</button>':'<p>Henüz ayrı bir oynanabilir ekran yok.</p>')+'</details>').join('')+'</section>';
+ return '<section class="card"><h3>41 sistem · Ana geliştirme planı</h3><p class="muted">Bu katalog hedef kapsamı gösterir. Her maddenin kalıcı kimliği vardır; ses kullanıcı isteğiyle kapsam dışıdır. “Kısmi altyapı” tüm maddelerin tamamlandığı anlamına gelmez. Her sistem ayrı kabul testine ihtiyaç duyar.</p><form class="toolbar" onsubmit="event.preventDefault();fdFoundationFilterScope(this)"><label>Sistem veya özellik <input name="q" maxlength="120" value="'+esc(fdFoundationFilter)+'"></label><button type="submit">Filtrele</button></form><p>'+rows.length+' / '+fdFoundationSystems.length+' sistem</p>'+rows.map(x=>'<details class="fd-foundation-system"><summary><strong>'+esc(x.title)+'</strong> <small>'+esc(x.state==='planned'?'Planlandı':x.state==='gate'?'Kabul kriteri':'Kısmi altyapı')+'</small></summary><p class="muted">'+esc(x.group)+'</p><ul>'+x.scope.map((t,i)=>'<li><small>'+esc(x.id+'-'+String(i+1).padStart(2,'0'))+'</small> · '+esc(t)+(x.id==='audio'?' · Kapsam dışı':'')+'</li>').join('')+'</ul><p><strong>Kabul koşulu:</strong> '+esc(x.gate)+'</p>'+(x.page?'<button onclick="fdFoundationOpen(\''+x.id+'\')">İlgili ekranı aç</button>':'<p>Henüz ayrı bir oynanabilir ekran yok.</p>')+'</details>').join('')+'</section>';
 }
 function fdFoundationPage(){
  return '<h2>Menajer gündemi</h2><p class="muted">Kulübün gerçek oyun verileri, görev ayarları, dünya araması ve haftalık gelişim arşivi.</p><div class="toolbar fd-foundation-tabs">'+[['overview','Gündem'],['history','Haftalık arşiv'],['search','Dünya araması'],['compare','Karşılaştırma'],['sporting','Sportif direktör'],['academy','Gelişim ligi'],['scope','Ana plan']].map(([k,t])=>'<button class="'+(fdFoundationTab===k?'primary':'')+'" onclick="fdFoundationSetTab(\''+k+'\')">'+t+'</button>').join('')+'</div>'+({overview:()=>fdFoundationOverview(me())+fdMegaBatchPanel(),history:()=>fdFoundationHistory()+fdMegaSeasonPanel(),search:fdFoundationSearchPage,compare:fdMegaComparePage,sporting:()=>fdSportAnalysisPanel(me())+fdSportScoutPanel(me())+fdSportInboxPanel(me())+fdSportAcademyPanel(me()),academy:()=>fdDevPage(me()),scope:fdFoundationScopePage}[fdFoundationTab]||(()=>fdFoundationOverview(me())))();
@@ -1520,4 +1520,82 @@ function fdEliteChart(rows,key,title,format,range){
 function fdEliteHistoryCharts(rows,c){
  const own=rows.filter(r=>r.club===(c?.id||0));
  return '<div class="fd-trend-grid">'+(c?fdEliteChart(own,'fitness','Kadro kondisyonu',v=>v+'%',[0,100])+fdEliteChart(own,'morale','Takım morali',v=>v+'%',[0,100])+fdEliteChart(own,'cash','Kulüp nakdi',money):'')+fdEliteChart(rows,'wealth','Menajer serveti',money)+'</div>';
+}
+
+
+/* Completion master: portable tactics, player dossier, and evidence-based scope tracking. */
+function fdPortableTactic(raw){
+ if(!raw||raw.version!==1||!Object.hasOwn(formationMap,raw.formation)||!['balanced','attack','defense'].includes(raw.tactic))return null;
+ const slots=formationMap[raw.formation],ins=raw.instructions,team=raw.team;
+ if(!ins||!team||!Array.isArray(raw.roles)||raw.roles.length!==slots.length)return null;
+ if(!['press','tempo','width'].every(k=>['low','normal','high'].includes(ins[k]))||!['short','mixed','direct'].includes(team.build)||!['deep','normal','high'].includes(team.line)||!['easy','normal','hard'].includes(team.tackle))return null;
+ const roles=raw.roles.map((q,i)=>q&&Object.hasOwn(fdRoleDefs,q.role)&&fdRoleDefs[q.role].pos.includes(slots[i])&&['defend','support','attack'].includes(q.duty)?{role:q.role,duty:q.duty}:null);
+ if(roles.some(q=>!q))return null;
+ return {version:1,formation:raw.formation,tactic:raw.tactic,instructions:{press:ins.press,tempo:ins.tempo,width:ins.width},team:{build:team.build,line:team.line,tackle:team.tackle},roles};
+}
+function fdPortableCurrent(c,s){
+ const slots=formationMap[s.formation];if(!slots)return null;
+ return fdPortableTactic({version:1,formation:s.formation,tactic:s.tactic,instructions:{press:'normal',tempo:'normal',width:'normal',...s.fdInstructions},team:{build:'mixed',line:'normal',tackle:'normal',...c.fdTacticalRoles?.team},roles:slots.map((p,i)=>fdSlotRole(c,s.formation,i,p))});
+}
+function fdPortableRead(raw){
+ if(typeof raw!=='string'||raw.length>8192)return null;
+ try{return fdPortableTactic(JSON.parse(raw))}catch{return null}
+}
+function fdPortableDialog(){
+ const c=me();if(!c||S.fdShared||fdEliteBlocked())return;
+ const data=fdPortableCurrent(c,S);if(!data)return;
+ showModal('<div class="fd-kicker">TAKTİK STÜDYOSU</div><h2>Taşınabilir taktik</h2><p>Bu metin diziliş, roller, görevler ve takım talimatlarını içerir. Futbolcu kimlikleri, kaptan ve duran top tercihleri taşınmaz. Başka bir solo kariyerde de kullanabilirsin.</p><label for="fdPortableText">Taktik kodu</label><textarea id="fdPortableText" rows="12" maxlength="8192" spellcheck="false">'+esc(JSON.stringify(data,null,2))+'</textarea><div class="toolbar"><button type="button" onclick="document.getElementById(\'fdPortableText\').select()">Metni seç</button><button type="button" class="primary" onclick="fdPortableApply()">Taktiği uygula</button></div><p id="fdPortableError" role="status"></p>');
+}
+function fdPortableApply(){
+ const c=me();if(!c||S.fdShared||S.manager.retired||fdEliteBlocked())return;
+ const q=fdPortableRead($('fdPortableText')?.value);
+ if(!q){$('fdPortableError').textContent='Taktik kodu geçersiz veya bu sürümle uyumsuz.';return}
+ if(!confirm(q.formation+' taktiği uygulansın mı? Manuel ilk 11 sıfırlanır, kadro mevcut tercihe göre yeniden seçilir.'))return;
+ const conf=fdRoleConfig(c);S.formation=q.formation;S.tactic=q.tactic;S.fdInstructions=q.instructions;conf.team=q.team;conf.slots[q.formation]=q.roles;delete S.manualXI;
+ autoLineup();closeModal();commit('Taşınabilir taktik uygulandı.');
+}
+const fdCompletionRolesBefore=fdRolesPage;
+fdRolesPage=function(){const c=me();return fdCompletionRolesBefore()+(c&&!S.fdShared?'<section class="card"><h3>Taşınabilir taktik</h3><p>Rol ve talimatlarını başka bir kariyere taşı; oyuncular ve sözleşmeler değiştirilmez.</p><button onclick="fdPortableDialog()">Taktik kodunu aç / içe aktar</button></section>':'')};
+
+function fdDossierGroups(p,groups){
+ return Object.entries(groups).filter(([k])=>k!=='Kalecilik'||p.pos==='GK').map(([key,keys])=>{
+  const attrs=keys.map(k=>({key:k,value:p.attrs?.[k]})).filter(q=>Number.isFinite(q.value)&&q.value>=1&&q.value<=20);
+  return {key,attrs,mean:attrs.length?Math.round(attrs.reduce((n,q)=>n+q.value,0)/attrs.length*10)/10:null};
+ });
+}
+function fdDossierRows(history,id){
+ return (history||[]).filter(z=>z.player===id&&Array.isArray(z.points)).flatMap(z=>z.points.map(p=>({...p,club:z.club}))).filter(p=>Number.isInteger(p.year)&&Number.isInteger(p.week)&&p.week>=1&&p.week<=52).sort((a,b)=>a.year-b.year||a.week-b.week).slice(-28);
+}
+function fdDossierPanel(p){
+ const groups=fdDossierGroups(p,attrGroups),rows=fdDossierRows(fdSportData(S)?.history,p.id),c=me(),roles=c?fdMarketRoleOptions(p,c,S.formation).slice(0,3):[];
+ const rate=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&b>0&&a>=0&&a<=b?Math.round(a/b*100)+'%':'—';
+ const minutes=Number.isFinite(p.fdMinutes)?p.fdMinutes:0,perf=[['Dakika',minutes],['Gol / 90',fdMegaPer90(p.goals,minutes)??'—'],['Asist / 90',fdMegaPer90(p.fdAssists||0,minutes)??'—'],['Pas isabeti',rate(p.fdCompleted,p.fdPasses)],['Şut isabeti',rate(p.fdOnTarget,p.fdShots)],['Maç puanı',p.fdRatingGames?(p.fdRatingSum/p.fdRatingGames).toFixed(2):'—']];
+ return '<section class="card fd-dossier"><div class="fd-kicker">FUTBOLCU ANALİZ MERKEZİ</div><h3>Özellik profili</h3><p class="muted">Bunlar kariyer içindeki tahmini özelliklerdir. Eksik değerler grafiğe alınmaz.</p><div class="fd-dossier-groups">'+groups.map(g=>'<section><h4>'+esc(g.key)+' <strong>'+(g.mean??'—')+'/20</strong></h4>'+g.attrs.map(q=>'<div class="fd-dossier-attr"><span>'+esc(q.key)+'</span><progress max="20" value="'+q.value+'"></progress><b>'+q.value+'</b></div>').join('')+'</section>').join('')+'</div><h3>Sezon performansı</h3><div class="cards fd-dossier-metrics">'+perf.map(([k,v])=>metric(k,v)).join('')+'</div><h3>Mevcut taktiğe uyum</h3>'+(roles.length?table(['Mevki','Rol','Uyum'],roles.map(q=>({cells:[esc(q.pos),esc(q.name),q.score+'/100']}))):'<p class="muted">Uygun taktik yuvası bulunmuyor.</p>')+'<h3>Ölçülen gelişim</h3><div class="fd-trend-grid">'+fdEliteChart(rows,'ability','Yetenek',v=>v+'/100',[0,100])+fdEliteChart(rows,'potential','Potansiyel',v=>v+'/100',[0,100])+fdEliteChart(rows,'value','Piyasa değeri',money)+fdEliteChart(rows,'minutes','Sezon dakika kaydı',v=>String(v))+'</div><small>Yalnızca kayıtlı ölçümler kullanılır; eski sezonlara veri eklenmez. Dakika serisi sezon başında sıfırlanabilir.</small></section>';
+}
+const fdCompletionProfileBefore=playerProfile;
+playerProfile=function(id){fdCompletionProfileBefore(id);const p=playerById(id);if(!p||!S||S.fdShared)return;const el=$('modalContent'),hero=el.querySelector('.fd-player-hero');if(hero)hero.insertAdjacentHTML('afterend',fdDossierPanel(p));else el.insertAdjacentHTML('beforeend',fdDossierPanel(p))};
+
+function fdCompletionAgenda(c,s,team,scout,offers){
+ if(!c)return [];
+ const rows=[],add=(page,title,count,detail)=>{if(count>0)rows.push({page,title,count,detail})};
+ add('training','Sakat futbolcular',team.filter(p=>p.injury>0).length,'Sağlık ve antrenman');
+ add('squad','Cezalı futbolcular',team.filter(p=>p.fdBan>0).length,'Maç kadrosu');
+ add('deals','Son sözleşme yılı',team.filter(p=>p.contract<=1).length,'Yenileme değerlendirmesi');
+ add('deals','Tamamlanmış gözlem raporları',scout.length,'Transfer masası');
+ add('operations','Geçerli satış teklifleri',offers.length,'Sportif direktör');
+ add('finance','Mali yaptırım',c.ban>0?1:0,'Kulüp maliyesi');
+ return rows;
+}
+function fdCompletionAgendaPanel(c){
+ if(!c||S.fdShared)return '';
+ const now=S.year*52+S.week,scout=(S.fdDeals?.reports||[]).filter(q=>q.club===c.id&&q.snapshot),offers=(fdSportClub(S,c.id)?.offers||[]).filter(q=>q.until>=now),rows=fdCompletionAgenda(c,S,roster(c.id),scout,offers);
+ return '<section class="card fd-completion-agenda"><div class="fd-kicker">KULÜP GÜNDEMİ</div><h3>İşlem gerektiren konular</h3>'+(rows.length?rows.map(q=>'<button onclick="go(\''+q.page+'\')"><span><b>'+esc(q.title)+'</b><small>'+esc(q.detail)+'</small></span><strong>'+q.count+'</strong></button>').join(''):'<p class="muted">Bu ölçütlerde açık uyarı yok.</p>')+'</section>';
+}
+const fdCompletionDashboardBefore=fdEliteDashboard;
+fdEliteDashboard=function(c,results,team){return fdCompletionDashboardBefore(c,results,team)+fdCompletionAgendaPanel(c)};
+
+// Stable item IDs track the original grouped list, not invented completion percentages.
+// Audio is excluded by the manager's explicit silent-game requirement.
+function fdCompletionItems(systems){
+ return systems.flatMap(system=>system.scope.map((label,i)=>({id:system.id+'-'+String(i+1).padStart(2,'0'),system:system.id,label,state:system.id==='audio'?'excluded':'unverified'})));
 }

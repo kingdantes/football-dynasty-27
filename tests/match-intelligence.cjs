@@ -497,3 +497,15 @@ run(slice(html,'function fdMarketRoleOptions(','function fdMarketCompareToggle('
 assert(run('(()=>{let cases=0;for(const shape of Object.keys(formationMap))for(const pos of ["GK","CB","LB","RB","DM","CM","AM","LM","RM","LW","RW","ST"])for(const ability of [30,60,90])for(const v of [1,10,20]){const p={pos,ability,attrs:Object.fromEntries(Object.values(fdRoleDefs).flatMap(q=>q.attrs.map(k=>[k,v])))},c={},before=JSON.stringify([p,c]),q=fdMarketRoleOptions(p,c,shape);if(q.some((x,i)=>x.score<0||x.score>100||x.compat<50||i>0&&q[i-1].score<x.score||!fdRoleDefs[x.role].pos.includes(x.pos)||pos==="GK"&&x.pos!=="GK"||pos!=="GK"&&x.pos==="GK")||JSON.stringify([p,c])!==before)return false;cases++}return cases===1080})()'));
 assert(run('(()=>{const ids=[1,2,3];return fdMarketComparePick(ids,4).join(",")==="1,2,3"&&fdMarketComparePick(ids,2).join(",")==="1,3"&&fdMarketComparePick([1,3],4).join(",")==="1,3,4"&&ids.join(",")==="1,2,3"&&fdMarketComparePick(ids,-1).length===3})()'));
 console.log('Transfer desk: 1080 tactical role cases and capped immutable comparison selections passed');
+
+ 
+// Completion master: validate portable tactical configurations, profiles and immutable agenda.
+run(slice(analyticsSource,'function fdPortableTactic(','function fdPortableDialog('));
+assert(run('(()=>{for(const formation of Object.keys(formationMap)){const c={},s={formation,tactic:"balanced"},before=JSON.stringify([c,s]),p=fdPortableCurrent(c,s);if(!p||p.roles.length!==11||JSON.stringify([c,s])!==before||JSON.stringify(fdPortableRead(JSON.stringify(p)))!==JSON.stringify(p))return false;const broken={...p,roles:p.roles.map((q,i)=>i===0?{role:"AF",duty:"attack"}:q)};if(fdPortableTactic(broken)!==null)return false}return fdPortableRead("bad")===null&&fdPortableRead("x".repeat(8193))===null})()'));
+run(slice(analyticsSource,'function fdDossierGroups(','function fdDossierPanel('));
+assert(run('(()=>{const p={pos:"CM",attrs:{Pas:15,Bitiricilik:NaN}},groups={Teknik:["Pas","Bitiricilik"],Kalecilik:["Refleks"]},before=JSON.stringify(p),q=fdDossierGroups(p,groups);return q.length===1&&q[0].mean===15&&q[0].attrs.length===1&&JSON.stringify(p)===before&&fdDossierRows([{player:2,club:1,points:[{year:2026,week:7},{year:2026,week:3}]}],2).map(x=>x.week).join(",")==="3,7"})()'));
+run(slice(analyticsSource,'function fdCompletionAgenda(','function fdCompletionAgendaPanel('));
+assert(run('(()=>{const c={ban:1},team=[{injury:2,fdBan:1,contract:1}],before=JSON.stringify([c,team]),q=fdCompletionAgenda(c,{},team,[{}],[{}]);return q.length===6&&q.every(x=>x.count===1)&&JSON.stringify([c,team])===before})()'));
+
+run(analyticsSource.slice(analyticsSource.indexOf('function fdCompletionItems(')));
+assert(run('fdCompletionItems([{id:"audio",scope:["a","b"]},{id:"squad",scope:["c"]}]).map(x=>x.id+":"+x.state).join(",")==="audio-01:excluded,audio-02:excluded,squad-01:unverified"'));

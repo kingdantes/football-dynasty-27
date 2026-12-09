@@ -63,6 +63,16 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
   await page.screenshot({path:'ui-previews/11-cinematic-'+key+'.png',animations:'disabled'});
  }
  await page.evaluate(()=>{go('operations');fdFoundationSetTab('academy')});assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'academy');
+ await page.evaluate(()=>go('roles'));
+ await page.getByRole('button',{name:'Taktik kodunu aç / içe aktar',exact:true}).click();
+ assert(await page.evaluate(()=>!!fdPortableRead(document.getElementById('fdPortableText').value)));
+ await page.locator('#fdPortableText').fill('invalid');
+ await page.getByRole('button',{name:'Taktiği uygula',exact:true}).click();
+ assert((await page.locator('#fdPortableError').textContent()).includes('geçersiz'));
+ await page.evaluate(()=>{closeModal();playerProfile(roster(me().id)[0].id)});
+ assert(await page.locator('.fd-dossier').isVisible());
+ await page.screenshot({path:'ui-previews/23-player-dossier.png',animations:'disabled'});
+ await page.evaluate(()=>closeModal());
  await page.evaluate(()=>{go('roles');window.__presetBefore={formation:S.formation,lineup:JSON.stringify(S.lineup),roles:JSON.stringify(me().fdTacticalRoles.slots),tackle:me().fdTacticalRoles.team.tackle}});
  assert.equal(await page.locator('.fd-philosophy-option').count(),7);
  await page.getByRole('button',{name:/Gegenpress/}).click();

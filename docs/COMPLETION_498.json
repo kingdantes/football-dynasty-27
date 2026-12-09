@@ -1,0 +1,2994 @@
+{
+  "baseline": "2cadb7e147d602d0bccc241f5a6114570ce03472",
+  "definition": "Original grouped scope. Unverified is not missing: existing implementation needs individual acceptance evidence. Audio excluded per user.",
+  "items": [
+    {
+      "id": "world-data-01",
+      "system": "world-data",
+      "label": "Ülke/federasyonlar",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-02",
+      "system": "world-data",
+      "label": "profesyonel ve amatör ligler",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-03",
+      "system": "world-data",
+      "label": "gerçek kulüp adları ve lisanslı armalar",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-04",
+      "system": "world-data",
+      "label": "başlangıç kadroları",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-05",
+      "system": "world-data",
+      "label": "doğum/uyruk/çifte vatandaşlık",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-06",
+      "system": "world-data",
+      "label": "boy/kilo/ayak",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-07",
+      "system": "world-data",
+      "label": "birincil/ikincil mevki",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-08",
+      "system": "world-data",
+      "label": "sözleşmeler/kiralık/değer",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-09",
+      "system": "world-data",
+      "label": "teknik personel",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-10",
+      "system": "world-data",
+      "label": "stadyum/kapasite",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-11",
+      "system": "world-data",
+      "label": "kuruluş/tarih/başarı",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-12",
+      "system": "world-data",
+      "label": "derbiler",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-13",
+      "system": "world-data",
+      "label": "altyapı/tesis",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-14",
+      "system": "world-data",
+      "label": "futbol kültürü",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-15",
+      "system": "world-data",
+      "label": "transfer kuralları",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-16",
+      "system": "world-data",
+      "label": "veri güncelleme",
+      "state": "unverified"
+    },
+    {
+      "id": "world-data-17",
+      "system": "world-data",
+      "label": "dünya boyutu seçimi",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-01",
+      "system": "living-world",
+      "label": "NPC kulüp yönetimi",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-02",
+      "system": "living-world",
+      "label": "transfer stratejileri",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-03",
+      "system": "living-world",
+      "label": "menajer ve ekip değişimi",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-04",
+      "system": "living-world",
+      "label": "yaşlanma/emeklilik",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-05",
+      "system": "living-world",
+      "label": "yeni nesiller",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-06",
+      "system": "living-world",
+      "label": "yeni menajerler",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-07",
+      "system": "living-world",
+      "label": "futbolcudan antrenöre geçiş",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-08",
+      "system": "living-world",
+      "label": "kulüp gücü/itibar",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-09",
+      "system": "living-world",
+      "label": "lig ekonomileri",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-10",
+      "system": "living-world",
+      "label": "ülkeler arası yetiştirme farkları",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-11",
+      "system": "living-world",
+      "label": "transfer enflasyonu",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-12",
+      "system": "living-world",
+      "label": "yeni yıldızlar",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-13",
+      "system": "living-world",
+      "label": "büyük kulüp düşüşü",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-14",
+      "system": "living-world",
+      "label": "küçük kulüp yükselişi",
+      "state": "unverified"
+    },
+    {
+      "id": "living-world-15",
+      "system": "living-world",
+      "label": "nüfus sürdürülebilirliği",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-01",
+      "system": "competitions",
+      "label": "Ulusal lig/kupa/süper kupa",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-02",
+      "system": "competitions",
+      "label": "kıtasal kulüp kupaları",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-03",
+      "system": "competitions",
+      "label": "Kulüpler Dünya Kupası",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-04",
+      "system": "competitions",
+      "label": "milli turnuvalar ve Dünya Kupası",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-05",
+      "system": "competitions",
+      "label": "elemeler/kuralar",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-06",
+      "system": "competitions",
+      "label": "yükselme/düşme",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-07",
+      "system": "competitions",
+      "label": "play-off/play-out",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-08",
+      "system": "competitions",
+      "label": "ülke/kulüp katsayıları",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-09",
+      "system": "competitions",
+      "label": "kontenjanlar",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-10",
+      "system": "competitions",
+      "label": "fikstür erteleme",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-11",
+      "system": "competitions",
+      "label": "yabancı/yerli/altyapı kuralları",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-12",
+      "system": "competitions",
+      "label": "turnuva kayıtları",
+      "state": "unverified"
+    },
+    {
+      "id": "competitions-13",
+      "system": "competitions",
+      "label": "mali yaptırımlar",
+      "state": "unverified"
+    },
+    {
+      "id": "attributes-01",
+      "system": "attributes",
+      "label": "Teknik: bitiricilik/pas/ilk kontrol/dribbling/teknik/orta/uzaktan şut/top kapma/markaj/kafa/frikik/penaltı/korner",
+      "state": "unverified"
+    },
+    {
+      "id": "attributes-02",
+      "system": "attributes",
+      "label": "zihinsel: karar/soğukkanlılık/konsantrasyon/pozisyon/vizyon/topsuz oyun/liderlik/takım oyunu/cesaret/kararlılık/agresiflik/sezgi/çalışkanlık",
+      "state": "unverified"
+    },
+    {
+      "id": "attributes-03",
+      "system": "attributes",
+      "label": "fiziksel: hız/hızlanma/çeviklik/denge/dayanıklılık/güç/sıçrama/doğal kondisyon",
+      "state": "unverified"
+    },
+    {
+      "id": "attributes-04",
+      "system": "attributes",
+      "label": "kaleci: refleks/top tutma/hava topu/bire bir/degaj/dağıtım/alan hakimiyeti/çıkış",
+      "state": "unverified"
+    },
+    {
+      "id": "attributes-05",
+      "system": "attributes",
+      "label": "CA/PA",
+      "state": "unverified"
+    },
+    {
+      "id": "attributes-06",
+      "system": "attributes",
+      "label": "oyun alışkanlıkları",
+      "state": "unverified"
+    },
+    {
+      "id": "attributes-07",
+      "system": "attributes",
+      "label": "gizli özellikler",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-01",
+      "system": "psychology",
+      "label": "Profesyonellik/hırs/sadakat/baskı/istikrar/büyük maç/tartışmacılık/sportmenlik/sakatlık yatkınlığı/uyum",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-02",
+      "system": "psychology",
+      "label": "kişilik türleri",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-03",
+      "system": "psychology",
+      "label": "moral",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-04",
+      "system": "psychology",
+      "label": "rol ve sözleşme beklentisi",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-05",
+      "system": "psychology",
+      "label": "başarı tepkisi",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-06",
+      "system": "psychology",
+      "label": "arkadaşlık/sosyal grup/çatışma",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-07",
+      "system": "psychology",
+      "label": "menajer ilişkisi",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-08",
+      "system": "psychology",
+      "label": "transfer talebi",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-09",
+      "system": "psychology",
+      "label": "özgüven",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-10",
+      "system": "psychology",
+      "label": "görüşme/söz takibi",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-11",
+      "system": "psychology",
+      "label": "mentorluk",
+      "state": "unverified"
+    },
+    {
+      "id": "psychology-12",
+      "system": "psychology",
+      "label": "kaptan/lider",
+      "state": "unverified"
+    },
+    {
+      "id": "development-01",
+      "system": "development",
+      "label": "Yaşa bağlı fiziksel/teknik/zihinsel gelişim",
+      "state": "unverified"
+    },
+    {
+      "id": "development-02",
+      "system": "development",
+      "label": "potansiyel",
+      "state": "unverified"
+    },
+    {
+      "id": "development-03",
+      "system": "development",
+      "label": "süre",
+      "state": "unverified"
+    },
+    {
+      "id": "development-04",
+      "system": "development",
+      "label": "antrenman/ekip/tesis/profesyonellik",
+      "state": "unverified"
+    },
+    {
+      "id": "development-05",
+      "system": "development",
+      "label": "sakatlık",
+      "state": "unverified"
+    },
+    {
+      "id": "development-06",
+      "system": "development",
+      "label": "kiralık ve alt lig süresi",
+      "state": "unverified"
+    },
+    {
+      "id": "development-07",
+      "system": "development",
+      "label": "yeni mevki/rol/zayıf ayak",
+      "state": "unverified"
+    },
+    {
+      "id": "development-08",
+      "system": "development",
+      "label": "gelişim grafikleri",
+      "state": "unverified"
+    },
+    {
+      "id": "development-09",
+      "system": "development",
+      "label": "yaşlanma",
+      "state": "unverified"
+    },
+    {
+      "id": "development-10",
+      "system": "development",
+      "label": "raporlar",
+      "state": "unverified"
+    },
+    {
+      "id": "development-11",
+      "system": "development",
+      "label": "geç gelişim",
+      "state": "unverified"
+    },
+    {
+      "id": "development-12",
+      "system": "development",
+      "label": "PA belirsizliği",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-01",
+      "system": "squad",
+      "label": "En iyi XI/rotasyon/genç/form/hazır/rakibe özel/kupa/özel kadro",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-02",
+      "system": "squad",
+      "label": "otomatik yedek",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-03",
+      "system": "squad",
+      "label": "tek tuş",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-04",
+      "system": "squad",
+      "label": "her maç güncelleme",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-05",
+      "system": "squad",
+      "label": "sabitleme/dışlama",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-06",
+      "system": "squad",
+      "label": "yedek GK seçeneği",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-07",
+      "system": "squad",
+      "label": "mevki dengesi",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-08",
+      "system": "squad",
+      "label": "şablonlar",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-09",
+      "system": "squad",
+      "label": "sakat/cezalı değişimi",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-10",
+      "system": "squad",
+      "label": "kalite/form",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-11",
+      "system": "squad",
+      "label": "yıldız koruma",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-12",
+      "system": "squad",
+      "label": "seçim gerekçesi",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-13",
+      "system": "squad",
+      "label": "süre dağıtımı",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-14",
+      "system": "squad",
+      "label": "turnuva kadroları",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-15",
+      "system": "squad",
+      "label": "A/rezerv/genç takımlar",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-16",
+      "system": "squad",
+      "label": "numara",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-17",
+      "system": "squad",
+      "label": "kaptan",
+      "state": "unverified"
+    },
+    {
+      "id": "squad-18",
+      "system": "squad",
+      "label": "duran top",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-01",
+      "system": "tactics",
+      "label": "Hazır/serbest diziliş",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-02",
+      "system": "tactics",
+      "label": "sürükle-bırak",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-03",
+      "system": "tactics",
+      "label": "toplu/topsuz şekil",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-04",
+      "system": "tactics",
+      "label": "gegenpress/tiki-taka/kontra",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-05",
+      "system": "tactics",
+      "label": "mentalite",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-06",
+      "system": "tactics",
+      "label": "pas/tempo/pres/savunma ve pres çizgisi/genişlik/ofsayt/zaman geçirme/dağıtım",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-07",
+      "system": "tactics",
+      "label": "roller ve görevler",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-08",
+      "system": "tactics",
+      "label": "bireysel/rakip talimatı",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-09",
+      "system": "tactics",
+      "label": "duran toplar",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-10",
+      "system": "tactics",
+      "label": "uyum",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-11",
+      "system": "tactics",
+      "label": "şablon",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-12",
+      "system": "tactics",
+      "label": "içe/dışa aktarım",
+      "state": "unverified"
+    },
+    {
+      "id": "tactics-13",
+      "system": "tactics",
+      "label": "ekip önerisi",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-01",
+      "system": "engine",
+      "label": "Öznitelik ve rol etkisi",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-02",
+      "system": "engine",
+      "label": "pas/hareket",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-03",
+      "system": "engine",
+      "label": "geçiş",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-04",
+      "system": "engine",
+      "label": "top hakimiyeti",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-05",
+      "system": "engine",
+      "label": "pozisyon/şut/xG/xA",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-06",
+      "system": "engine",
+      "label": "kaleci",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-07",
+      "system": "engine",
+      "label": "duran top",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-08",
+      "system": "engine",
+      "label": "ev avantajı/taraftar",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-09",
+      "system": "engine",
+      "label": "kondisyon/moral",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-10",
+      "system": "engine",
+      "label": "hakem/kart/penaltı/ofsayt/VAR",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-11",
+      "system": "engine",
+      "label": "sakatlık",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-12",
+      "system": "engine",
+      "label": "ek dakika/uzatma/seri penaltı",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-13",
+      "system": "engine",
+      "label": "rakip taktik tepkisi",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-14",
+      "system": "engine",
+      "label": "skor davranışı",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-15",
+      "system": "engine",
+      "label": "sürpriz",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-16",
+      "system": "engine",
+      "label": "isteğe bağlı yeniden yükleme kuralı",
+      "state": "unverified"
+    },
+    {
+      "id": "engine-17",
+      "system": "engine",
+      "label": "dağılım testleri",
+      "state": "unverified"
+    },
+    {
+      "id": "live-01",
+      "system": "live",
+      "label": "2D",
+      "state": "unverified"
+    },
+    {
+      "id": "live-02",
+      "system": "live",
+      "label": "anlatım",
+      "state": "unverified"
+    },
+    {
+      "id": "live-03",
+      "system": "live",
+      "label": "önemli/tüm pozisyon",
+      "state": "unverified"
+    },
+    {
+      "id": "live-04",
+      "system": "live",
+      "label": "hızlı sonuç",
+      "state": "unverified"
+    },
+    {
+      "id": "live-05",
+      "system": "live",
+      "label": "hız",
+      "state": "unverified"
+    },
+    {
+      "id": "live-06",
+      "system": "live",
+      "label": "duraklat",
+      "state": "unverified"
+    },
+    {
+      "id": "live-07",
+      "system": "live",
+      "label": "devre konuşması",
+      "state": "unverified"
+    },
+    {
+      "id": "live-08",
+      "system": "live",
+      "label": "taktik ve manuel/otomatik değişiklik",
+      "state": "unverified"
+    },
+    {
+      "id": "live-09",
+      "system": "live",
+      "label": "öneri gerekçesi",
+      "state": "unverified"
+    },
+    {
+      "id": "live-10",
+      "system": "live",
+      "label": "canlı puan/istatistik",
+      "state": "unverified"
+    },
+    {
+      "id": "live-11",
+      "system": "live",
+      "label": "ısı/pas/şut haritası",
+      "state": "unverified"
+    },
+    {
+      "id": "live-12",
+      "system": "live",
+      "label": "anlık tablo/diğer skor",
+      "state": "unverified"
+    },
+    {
+      "id": "live-13",
+      "system": "live",
+      "label": "maç analizi",
+      "state": "unverified"
+    },
+    {
+      "id": "live-14",
+      "system": "live",
+      "label": "arşiv",
+      "state": "unverified"
+    },
+    {
+      "id": "live-15",
+      "system": "live",
+      "label": "tekrar",
+      "state": "unverified"
+    },
+    {
+      "id": "market-01",
+      "system": "market",
+      "label": "Arama/filtre/karşılaştırma",
+      "state": "unverified"
+    },
+    {
+      "id": "market-02",
+      "system": "market",
+      "label": "takip ve transfer listesi",
+      "state": "unverified"
+    },
+    {
+      "id": "market-03",
+      "system": "market",
+      "label": "serbest/kiralık/Bosman/ön sözleşme",
+      "state": "unverified"
+    },
+    {
+      "id": "market-04",
+      "system": "market",
+      "label": "teklifler/karşı teklif",
+      "state": "unverified"
+    },
+    {
+      "id": "market-05",
+      "system": "market",
+      "label": "kulüp rekabeti",
+      "state": "unverified"
+    },
+    {
+      "id": "market-06",
+      "system": "market",
+      "label": "oyuncu önerme",
+      "state": "unverified"
+    },
+    {
+      "id": "market-07",
+      "system": "market",
+      "label": "dedikodu",
+      "state": "unverified"
+    },
+    {
+      "id": "market-08",
+      "system": "market",
+      "label": "transfer talebi",
+      "state": "unverified"
+    },
+    {
+      "id": "market-09",
+      "system": "market",
+      "label": "son gün",
+      "state": "unverified"
+    },
+    {
+      "id": "market-10",
+      "system": "market",
+      "label": "geçmiş/rekor",
+      "state": "unverified"
+    },
+    {
+      "id": "market-11",
+      "system": "market",
+      "label": "eski kulübe dönüş",
+      "state": "unverified"
+    },
+    {
+      "id": "market-12",
+      "system": "market",
+      "label": "derbi transferi",
+      "state": "unverified"
+    },
+    {
+      "id": "market-13",
+      "system": "market",
+      "label": "başarısız yatırım",
+      "state": "unverified"
+    },
+    {
+      "id": "market-14",
+      "system": "market",
+      "label": "satılmaz oyuncu",
+      "state": "unverified"
+    },
+    {
+      "id": "market-15",
+      "system": "market",
+      "label": "zorunlu satış",
+      "state": "unverified"
+    },
+    {
+      "id": "contracts-01",
+      "system": "contracts",
+      "label": "Maaş/süre/imza/temsilci",
+      "state": "unverified"
+    },
+    {
+      "id": "contracts-02",
+      "system": "contracts",
+      "label": "rol taahhüdü",
+      "state": "unverified"
+    },
+    {
+      "id": "contracts-03",
+      "system": "contracts",
+      "label": "maç/gol/asist/gol yememe/şampiyonluk primi",
+      "state": "unverified"
+    },
+    {
+      "id": "contracts-04",
+      "system": "contracts",
+      "label": "yıllık zam",
+      "state": "unverified"
+    },
+    {
+      "id": "contracts-05",
+      "system": "contracts",
+      "label": "düşme/yükselme maddeleri",
+      "state": "unverified"
+    },
+    {
+      "id": "contracts-06",
+      "system": "contracts",
+      "label": "serbest kalma",
+      "state": "unverified"
+    },
+    {
+      "id": "contracts-07",
+      "system": "contracts",
+      "label": "uzatma opsiyonu",
+      "state": "unverified"
+    },
+    {
+      "id": "contracts-08",
+      "system": "contracts",
+      "label": "fesih/karşılıklı ayrılık",
+      "state": "unverified"
+    },
+    {
+      "id": "contracts-09",
+      "system": "contracts",
+      "label": "yenileme/ret",
+      "state": "unverified"
+    },
+    {
+      "id": "contracts-10",
+      "system": "contracts",
+      "label": "bitiş uyarısı",
+      "state": "unverified"
+    },
+    {
+      "id": "deal-clauses-01",
+      "system": "deal-clauses",
+      "label": "Peşin/taksit",
+      "state": "unverified"
+    },
+    {
+      "id": "deal-clauses-02",
+      "system": "deal-clauses",
+      "label": "satış ve kâr payı",
+      "state": "unverified"
+    },
+    {
+      "id": "deal-clauses-03",
+      "system": "deal-clauses",
+      "label": "maç/gol/milli maç/şampiyonluk maddeleri",
+      "state": "unverified"
+    },
+    {
+      "id": "deal-clauses-04",
+      "system": "deal-clauses",
+      "label": "takas ve para+takas",
+      "state": "unverified"
+    },
+    {
+      "id": "deal-clauses-05",
+      "system": "deal-clauses",
+      "label": "geri alım",
+      "state": "unverified"
+    },
+    {
+      "id": "deal-clauses-06",
+      "system": "deal-clauses",
+      "label": "kira bedeli/maaş paylaşımı",
+      "state": "unverified"
+    },
+    {
+      "id": "deal-clauses-07",
+      "system": "deal-clauses",
+      "label": "opsiyon/zorunlu satın alma",
+      "state": "unverified"
+    },
+    {
+      "id": "deal-clauses-08",
+      "system": "deal-clauses",
+      "label": "geri çağırma",
+      "state": "unverified"
+    },
+    {
+      "id": "deal-clauses-09",
+      "system": "deal-clauses",
+      "label": "sağlık kontrolü",
+      "state": "unverified"
+    },
+    {
+      "id": "deal-clauses-10",
+      "system": "deal-clauses",
+      "label": "çalışma izni/kayıt",
+      "state": "unverified"
+    },
+    {
+      "id": "deal-clauses-11",
+      "system": "deal-clauses",
+      "label": "gelecekteki yükümlülük",
+      "state": "unverified"
+    },
+    {
+      "id": "agents-01",
+      "system": "agents",
+      "label": "Kurgusal temsilci",
+      "state": "unverified"
+    },
+    {
+      "id": "agents-02",
+      "system": "agents",
+      "label": "farklı karakter",
+      "state": "unverified"
+    },
+    {
+      "id": "agents-03",
+      "system": "agents",
+      "label": "çoklu müşteri",
+      "state": "unverified"
+    },
+    {
+      "id": "agents-04",
+      "system": "agents",
+      "label": "menajer ilişkisi",
+      "state": "unverified"
+    },
+    {
+      "id": "agents-05",
+      "system": "agents",
+      "label": "komisyon",
+      "state": "unverified"
+    },
+    {
+      "id": "agents-06",
+      "system": "agents",
+      "label": "beklenti sorgulama",
+      "state": "unverified"
+    },
+    {
+      "id": "agents-07",
+      "system": "agents",
+      "label": "oyuncu önerme",
+      "state": "unverified"
+    },
+    {
+      "id": "agents-08",
+      "system": "agents",
+      "label": "piyasa etkisi",
+      "state": "unverified"
+    },
+    {
+      "id": "agents-09",
+      "system": "agents",
+      "label": "ilişki geçmişi",
+      "state": "unverified"
+    },
+    {
+      "id": "agents-10",
+      "system": "agents",
+      "label": "pazarlık sabrı/çekilme",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-01",
+      "system": "scouting",
+      "label": "İşe alma/kalite/uzmanlık",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-02",
+      "system": "scouting",
+      "label": "ülke ve bölge bilgisi",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-03",
+      "system": "scouting",
+      "label": "ülke/lig/turnuva görevi",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-04",
+      "system": "scouting",
+      "label": "mevki arama",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-05",
+      "system": "scouting",
+      "label": "genç keşfi",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-06",
+      "system": "scouting",
+      "label": "otomasyon",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-07",
+      "system": "scouting",
+      "label": "bütçe önerisi",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-08",
+      "system": "scouting",
+      "label": "gizli bilgi",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-09",
+      "system": "scouting",
+      "label": "hazırlama süresi/tarih/eskime",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-10",
+      "system": "scouting",
+      "label": "güçlü-zayıf",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-11",
+      "system": "scouting",
+      "label": "taktik uyumu",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-12",
+      "system": "scouting",
+      "label": "sağlık geçmişi",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-13",
+      "system": "scouting",
+      "label": "ücret beklentisi",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-14",
+      "system": "scouting",
+      "label": "tavsiye puanı",
+      "state": "unverified"
+    },
+    {
+      "id": "scouting-15",
+      "system": "scouting",
+      "label": "geleceğin yıldızları",
+      "state": "unverified"
+    },
+    {
+      "id": "staff-01",
+      "system": "staff",
+      "label": "Asistan/sportif direktör/antrenör/kaleci/kondisyon/altyapı/baş gözlemci/gözlemci/performans/rakip analisti/fizyoterapist/doktor/psikolojik destek",
+      "state": "unverified"
+    },
+    {
+      "id": "staff-02",
+      "system": "staff",
+      "label": "özellik/uzmanlık",
+      "state": "unverified"
+    },
+    {
+      "id": "staff-03",
+      "system": "staff",
+      "label": "işe alma/çıkarma",
+      "state": "unverified"
+    },
+    {
+      "id": "staff-04",
+      "system": "staff",
+      "label": "maaş/sözleşme",
+      "state": "unverified"
+    },
+    {
+      "id": "staff-05",
+      "system": "staff",
+      "label": "kulüpler arası transfer",
+      "state": "unverified"
+    },
+    {
+      "id": "staff-06",
+      "system": "staff",
+      "label": "lisans",
+      "state": "unverified"
+    },
+    {
+      "id": "staff-07",
+      "system": "staff",
+      "label": "gelişim",
+      "state": "unverified"
+    },
+    {
+      "id": "staff-08",
+      "system": "staff",
+      "label": "sadakat",
+      "state": "unverified"
+    },
+    {
+      "id": "staff-09",
+      "system": "staff",
+      "label": "menajeri takip",
+      "state": "unverified"
+    },
+    {
+      "id": "staff-10",
+      "system": "staff",
+      "label": "kaliteye bağlı tavsiye",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-01",
+      "system": "delegation",
+      "label": "Kadro/yedek/değişiklik",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-02",
+      "system": "delegation",
+      "label": "takım/bireysel antrenman",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-03",
+      "system": "delegation",
+      "label": "gözlem/al altyapı",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-04",
+      "system": "delegation",
+      "label": "transfer/satış/sözleşme",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-05",
+      "system": "delegation",
+      "label": "basın/hazırlık maçı",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-06",
+      "system": "delegation",
+      "label": "her görev ayrı",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-07",
+      "system": "delegation",
+      "label": "tam otomatik/onaylı",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-08",
+      "system": "delegation",
+      "label": "bütçe/yaş/mevki/maaş sınırları",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-09",
+      "system": "delegation",
+      "label": "korunan oyuncu",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-10",
+      "system": "delegation",
+      "label": "yenileme koşulu",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-11",
+      "system": "delegation",
+      "label": "işlem geçmişi",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-12",
+      "system": "delegation",
+      "label": "bildirim",
+      "state": "unverified"
+    },
+    {
+      "id": "delegation-13",
+      "system": "delegation",
+      "label": "varsayılan ve hızlı/ayrıntılı profil",
+      "state": "unverified"
+    },
+    {
+      "id": "training-health-01",
+      "system": "training-health",
+      "label": "Haftalık plan",
+      "state": "unverified"
+    },
+    {
+      "id": "training-health-02",
+      "system": "training-health",
+      "label": "takım/bireysel/mevki/rol/taktik",
+      "state": "unverified"
+    },
+    {
+      "id": "training-health-03",
+      "system": "training-health",
+      "label": "maç öncesi/sonrası",
+      "state": "unverified"
+    },
+    {
+      "id": "training-health-04",
+      "system": "training-health",
+      "label": "kamp/hazırlık",
+      "state": "unverified"
+    },
+    {
+      "id": "training-health-05",
+      "system": "training-health",
+      "label": "yoğunluk/dinlenme",
+      "state": "unverified"
+    },
+    {
+      "id": "training-health-06",
+      "system": "training-health",
+      "label": "performans/keskinlik",
+      "state": "unverified"
+    },
+    {
+      "id": "training-health-07",
+      "system": "training-health",
+      "label": "sakatlık türü/süre/tekrar",
+      "state": "unverified"
+    },
+    {
+      "id": "training-health-08",
+      "system": "training-health",
+      "label": "rehabilitasyon",
+      "state": "unverified"
+    },
+    {
+      "id": "training-health-09",
+      "system": "training-health",
+      "label": "sağlık raporu/risk",
+      "state": "unverified"
+    },
+    {
+      "id": "training-health-10",
+      "system": "training-health",
+      "label": "otomasyon",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-01",
+      "system": "academy",
+      "label": "U19 ve genç takımlar",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-02",
+      "system": "academy",
+      "label": "rezerv",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-03",
+      "system": "academy",
+      "label": "genç ligleri",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-04",
+      "system": "academy",
+      "label": "antrenör",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-05",
+      "system": "academy",
+      "label": "yıllık oyuncu alımı",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-06",
+      "system": "academy",
+      "label": "bölgesel üretim",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-07",
+      "system": "academy",
+      "label": "sözleşme",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-08",
+      "system": "academy",
+      "label": "A takıma yükseltme",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-09",
+      "system": "academy",
+      "label": "dinamik potansiyel",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-10",
+      "system": "academy",
+      "label": "tesis",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-11",
+      "system": "academy",
+      "label": "keşif",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-12",
+      "system": "academy",
+      "label": "pilot kulüp",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-13",
+      "system": "academy",
+      "label": "genç kiralık",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-14",
+      "system": "academy",
+      "label": "mezun kariyeri",
+      "state": "unverified"
+    },
+    {
+      "id": "academy-15",
+      "system": "academy",
+      "label": "tarihçe",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-01",
+      "system": "finance",
+      "label": "Muhasebe/nakit",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-02",
+      "system": "finance",
+      "label": "transfer ve maaş bütçesi/aktarım",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-03",
+      "system": "finance",
+      "label": "bilanço/nakit akış",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-04",
+      "system": "finance",
+      "label": "borç/faiz/anapara",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-05",
+      "system": "finance",
+      "label": "taksit/amortisman",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-06",
+      "system": "finance",
+      "label": "futbolcu/ekip/personel/tesis/seyahat/vergi/işletme gideri",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-07",
+      "system": "finance",
+      "label": "yayın/sponsor/maç günü/ürün/ödül/prim",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-08",
+      "system": "finance",
+      "label": "mali kurallar/yasak/ceza",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-09",
+      "system": "finance",
+      "label": "projeksiyon",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-10",
+      "system": "finance",
+      "label": "kriz/kurtuluş",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-11",
+      "system": "finance",
+      "label": "sermaye",
+      "state": "unverified"
+    },
+    {
+      "id": "finance-12",
+      "system": "finance",
+      "label": "sahiplik",
+      "state": "unverified"
+    },
+    {
+      "id": "stadium-01",
+      "system": "stadium",
+      "label": "Kapasite/talep",
+      "state": "unverified"
+    },
+    {
+      "id": "stadium-02",
+      "system": "stadium",
+      "label": "bilet/kombine fiyatı ve gerçekleşen satış",
+      "state": "unverified"
+    },
+    {
+      "id": "stadium-03",
+      "system": "stadium",
+      "label": "VIP/loca",
+      "state": "unverified"
+    },
+    {
+      "id": "stadium-04",
+      "system": "stadium",
+      "label": "bakım",
+      "state": "unverified"
+    },
+    {
+      "id": "stadium-05",
+      "system": "stadium",
+      "label": "genişletme/yeni inşaat",
+      "state": "unverified"
+    },
+    {
+      "id": "stadium-06",
+      "system": "stadium",
+      "label": "finansman/süre/gecikme",
+      "state": "unverified"
+    },
+    {
+      "id": "stadium-07",
+      "system": "stadium",
+      "label": "isim sponsorluğu",
+      "state": "unverified"
+    },
+    {
+      "id": "stadium-08",
+      "system": "stadium",
+      "label": "antrenman/altyapı/sağlık tesisleri",
+      "state": "unverified"
+    },
+    {
+      "id": "stadium-09",
+      "system": "stadium",
+      "label": "proje",
+      "state": "unverified"
+    },
+    {
+      "id": "stadium-10",
+      "system": "stadium",
+      "label": "talep ve yatırım değerlendirmesi",
+      "state": "unverified"
+    },
+    {
+      "id": "sponsors-01",
+      "system": "sponsors",
+      "label": "Göğüs/kol/sırt/stadyum/tesis/forma üreticisi",
+      "state": "unverified"
+    },
+    {
+      "id": "sponsors-02",
+      "system": "sponsors",
+      "label": "teklif/pazarlık/süre",
+      "state": "unverified"
+    },
+    {
+      "id": "sponsors-03",
+      "system": "sponsors",
+      "label": "başarı primi",
+      "state": "unverified"
+    },
+    {
+      "id": "sponsors-04",
+      "system": "sponsors",
+      "label": "itibar",
+      "state": "unverified"
+    },
+    {
+      "id": "sponsors-05",
+      "system": "sponsors",
+      "label": "forma ve ürün satışı",
+      "state": "unverified"
+    },
+    {
+      "id": "sponsors-06",
+      "system": "sponsors",
+      "label": "yıldız ticari etkisi",
+      "state": "unverified"
+    },
+    {
+      "id": "sponsors-07",
+      "system": "sponsors",
+      "label": "uluslararası taraftar",
+      "state": "unverified"
+    },
+    {
+      "id": "board-01",
+      "system": "board",
+      "label": "Başkan/yönetim",
+      "state": "unverified"
+    },
+    {
+      "id": "board-02",
+      "system": "board",
+      "label": "sezon hedefi/uzun vizyon",
+      "state": "unverified"
+    },
+    {
+      "id": "board-03",
+      "system": "board",
+      "label": "transfer/altyapı politikası",
+      "state": "unverified"
+    },
+    {
+      "id": "board-04",
+      "system": "board",
+      "label": "güven",
+      "state": "unverified"
+    },
+    {
+      "id": "board-05",
+      "system": "board",
+      "label": "mali/sportif değerlendirme",
+      "state": "unverified"
+    },
+    {
+      "id": "board-06",
+      "system": "board",
+      "label": "görüşme",
+      "state": "unverified"
+    },
+    {
+      "id": "board-07",
+      "system": "board",
+      "label": "bütçe/ekip/tesis talepleri",
+      "state": "unverified"
+    },
+    {
+      "id": "board-08",
+      "system": "board",
+      "label": "sözleşme",
+      "state": "unverified"
+    },
+    {
+      "id": "board-09",
+      "system": "board",
+      "label": "kovulma",
+      "state": "unverified"
+    },
+    {
+      "id": "board-10",
+      "system": "board",
+      "label": "yönetim ve sahiplik değişimi",
+      "state": "unverified"
+    },
+    {
+      "id": "fans-media-01",
+      "system": "fans-media",
+      "label": "Memnuniyet/beklenti/kitle",
+      "state": "unverified"
+    },
+    {
+      "id": "fans-media-02",
+      "system": "fans-media",
+      "label": "derbi/transfer tepkileri",
+      "state": "unverified"
+    },
+    {
+      "id": "fans-media-03",
+      "system": "fans-media",
+      "label": "popülerlik/efsane",
+      "state": "unverified"
+    },
+    {
+      "id": "fans-media-04",
+      "system": "fans-media",
+      "label": "protesto",
+      "state": "unverified"
+    },
+    {
+      "id": "fans-media-05",
+      "system": "fans-media",
+      "label": "sosyal medya/haber",
+      "state": "unverified"
+    },
+    {
+      "id": "fans-media-06",
+      "system": "fans-media",
+      "label": "basın toplantısı/maç öncesi-sonrası",
+      "state": "unverified"
+    },
+    {
+      "id": "fans-media-07",
+      "system": "fans-media",
+      "label": "söylenti",
+      "state": "unverified"
+    },
+    {
+      "id": "fans-media-08",
+      "system": "fans-media",
+      "label": "medya rekabeti",
+      "state": "unverified"
+    },
+    {
+      "id": "fans-media-09",
+      "system": "fans-media",
+      "label": "sezon raporu",
+      "state": "unverified"
+    },
+    {
+      "id": "fans-media-10",
+      "system": "fans-media",
+      "label": "olay haberleri",
+      "state": "unverified"
+    },
+    {
+      "id": "fans-media-11",
+      "system": "fans-media",
+      "label": "tekrar etmeyen metin",
+      "state": "unverified"
+    },
+    {
+      "id": "manager-01",
+      "system": "manager",
+      "label": "Profil/yaş/uyruk/dil/avatar/geçmiş",
+      "state": "unverified"
+    },
+    {
+      "id": "manager-02",
+      "system": "manager",
+      "label": "işsiz/alt lig",
+      "state": "unverified"
+    },
+    {
+      "id": "manager-03",
+      "system": "manager",
+      "label": "ilan/başvuru/görüşme/teklif",
+      "state": "unverified"
+    },
+    {
+      "id": "manager-04",
+      "system": "manager",
+      "label": "sözleşme/maaş/prim/tazminat",
+      "state": "unverified"
+    },
+    {
+      "id": "manager-05",
+      "system": "manager",
+      "label": "istifa/kovulma",
+      "state": "unverified"
+    },
+    {
+      "id": "manager-06",
+      "system": "manager",
+      "label": "itibar",
+      "state": "unverified"
+    },
+    {
+      "id": "manager-07",
+      "system": "manager",
+      "label": "lisans/eğitim",
+      "state": "unverified"
+    },
+    {
+      "id": "manager-08",
+      "system": "manager",
+      "label": "dil",
+      "state": "unverified"
+    },
+    {
+      "id": "manager-09",
+      "system": "manager",
+      "label": "milli takım ve çift görev",
+      "state": "unverified"
+    },
+    {
+      "id": "manager-10",
+      "system": "manager",
+      "label": "geçmiş/rekor",
+      "state": "unverified"
+    },
+    {
+      "id": "manager-11",
+      "system": "manager",
+      "label": "emeklilik/şöhret",
+      "state": "unverified"
+    },
+    {
+      "id": "personal-01",
+      "system": "personal",
+      "label": "Banka/maaş/prim/gider/vergi",
+      "state": "unverified"
+    },
+    {
+      "id": "personal-02",
+      "system": "personal",
+      "label": "birikim",
+      "state": "unverified"
+    },
+    {
+      "id": "personal-03",
+      "system": "personal",
+      "label": "ev alım-satım/kira",
+      "state": "unverified"
+    },
+    {
+      "id": "personal-04",
+      "system": "personal",
+      "label": "araç/altın/yatırım portföyü",
+      "state": "unverified"
+    },
+    {
+      "id": "personal-05",
+      "system": "personal",
+      "label": "dinamik değer/bakım",
+      "state": "unverified"
+    },
+    {
+      "id": "personal-06",
+      "system": "personal",
+      "label": "servet grafiği",
+      "state": "unverified"
+    },
+    {
+      "id": "personal-07",
+      "system": "personal",
+      "label": "emeklilik geliri",
+      "state": "unverified"
+    },
+    {
+      "id": "personal-08",
+      "system": "personal",
+      "label": "yaşam tercihleri/olaylar",
+      "state": "unverified"
+    },
+    {
+      "id": "personal-09",
+      "system": "personal",
+      "label": "kulüp hissesi/sahiplik",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-01",
+      "system": "statistics",
+      "label": "Maç/ilk XI/yedek/dakika",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-02",
+      "system": "statistics",
+      "label": "gol/asist/xG/xA",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-03",
+      "system": "statistics",
+      "label": "pas/şut/isabet/kilit pas/dribbling/top kapma/ikili mücadele",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-04",
+      "system": "statistics",
+      "label": "kurtarış/gol yememe",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-05",
+      "system": "statistics",
+      "label": "puan",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-06",
+      "system": "statistics",
+      "label": "90 dakika",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-07",
+      "system": "statistics",
+      "label": "mevki karşılaştırma",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-08",
+      "system": "statistics",
+      "label": "son 5/10",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-09",
+      "system": "statistics",
+      "label": "sezonlar",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-10",
+      "system": "statistics",
+      "label": "değer geçmişi",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-11",
+      "system": "statistics",
+      "label": "takım hücum/savunma",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-12",
+      "system": "statistics",
+      "label": "turnuva bazlı",
+      "state": "unverified"
+    },
+    {
+      "id": "statistics-13",
+      "system": "statistics",
+      "label": "filtre/sıralama",
+      "state": "unverified"
+    },
+    {
+      "id": "history-01",
+      "system": "history",
+      "label": "Geçmiş tablo/şampiyon",
+      "state": "unverified"
+    },
+    {
+      "id": "history-02",
+      "system": "history",
+      "label": "kupa müzesi",
+      "state": "unverified"
+    },
+    {
+      "id": "history-03",
+      "system": "history",
+      "label": "yılın futbolcusu/genç/kaleci/menajer",
+      "state": "unverified"
+    },
+    {
+      "id": "history-04",
+      "system": "history",
+      "label": "altın ayakkabı",
+      "state": "unverified"
+    },
+    {
+      "id": "history-05",
+      "system": "history",
+      "label": "ay ödülleri",
+      "state": "unverified"
+    },
+    {
+      "id": "history-06",
+      "system": "history",
+      "label": "hafta/sezon XI",
+      "state": "unverified"
+    },
+    {
+      "id": "history-07",
+      "system": "history",
+      "label": "kariyer gol/asist",
+      "state": "unverified"
+    },
+    {
+      "id": "history-08",
+      "system": "history",
+      "label": "transfer rekoru",
+      "state": "unverified"
+    },
+    {
+      "id": "history-09",
+      "system": "history",
+      "label": "galibiyet/yenilmezlik",
+      "state": "unverified"
+    },
+    {
+      "id": "history-10",
+      "system": "history",
+      "label": "kulüp efsaneleri",
+      "state": "unverified"
+    },
+    {
+      "id": "history-11",
+      "system": "history",
+      "label": "şöhret",
+      "state": "unverified"
+    },
+    {
+      "id": "history-12",
+      "system": "history",
+      "label": "emekli profil",
+      "state": "unverified"
+    },
+    {
+      "id": "history-13",
+      "system": "history",
+      "label": "kariyer geçmişi",
+      "state": "unverified"
+    },
+    {
+      "id": "history-14",
+      "system": "history",
+      "label": "önemli olay arşivi",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-01",
+      "system": "club-ai",
+      "label": "Kadro",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-02",
+      "system": "club-ai",
+      "label": "mevki ihtiyacı",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-03",
+      "system": "club-ai",
+      "label": "yaş/maaş",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-04",
+      "system": "club-ai",
+      "label": "genç yatırım",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-05",
+      "system": "club-ai",
+      "label": "satış/koruma",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-06",
+      "system": "club-ai",
+      "label": "sözleşme/Bosman/kiralama",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-07",
+      "system": "club-ai",
+      "label": "altyapı",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-08",
+      "system": "club-ai",
+      "label": "rotasyon/turnuva",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-09",
+      "system": "club-ai",
+      "label": "taktik uyum",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-10",
+      "system": "club-ai",
+      "label": "menajer",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-11",
+      "system": "club-ai",
+      "label": "mali kriz",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-12",
+      "system": "club-ai",
+      "label": "uzun strateji",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-13",
+      "system": "club-ai",
+      "label": "kulüp felsefesi",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-14",
+      "system": "club-ai",
+      "label": "transfer rekabeti",
+      "state": "unverified"
+    },
+    {
+      "id": "club-ai-15",
+      "system": "club-ai",
+      "label": "eşit kurallar",
+      "state": "unverified"
+    },
+    {
+      "id": "assistant-01",
+      "system": "assistant",
+      "label": "Doğal dil",
+      "state": "unverified"
+    },
+    {
+      "id": "assistant-02",
+      "system": "assistant",
+      "label": "kadro güçlü/zayıf",
+      "state": "unverified"
+    },
+    {
+      "id": "assistant-03",
+      "system": "assistant",
+      "label": "satış/transfer tavsiyesi",
+      "state": "unverified"
+    },
+    {
+      "id": "assistant-04",
+      "system": "assistant",
+      "label": "rakip taktik",
+      "state": "unverified"
+    },
+    {
+      "id": "assistant-05",
+      "system": "assistant",
+      "label": "değişiklik",
+      "state": "unverified"
+    },
+    {
+      "id": "assistant-06",
+      "system": "assistant",
+      "label": "gelişim",
+      "state": "unverified"
+    },
+    {
+      "id": "assistant-07",
+      "system": "assistant",
+      "label": "yenileme",
+      "state": "unverified"
+    },
+    {
+      "id": "assistant-08",
+      "system": "assistant",
+      "label": "haftalık/aylık rapor",
+      "state": "unverified"
+    },
+    {
+      "id": "assistant-09",
+      "system": "assistant",
+      "label": "onayla uygulama",
+      "state": "unverified"
+    },
+    {
+      "id": "assistant-10",
+      "system": "assistant",
+      "label": "gerekçe",
+      "state": "unverified"
+    },
+    {
+      "id": "assistant-11",
+      "system": "assistant",
+      "label": "gerçek oyun verileri",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-01",
+      "system": "shared",
+      "label": "Davet/oda",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-02",
+      "system": "shared",
+      "label": "ikiden fazla oyuncu",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-03",
+      "system": "shared",
+      "label": "aynı/farklı lig",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-04",
+      "system": "shared",
+      "label": "eşzamanlı yönetim",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-05",
+      "system": "shared",
+      "label": "hazır olma",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-06",
+      "system": "shared",
+      "label": "haftalar",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-07",
+      "system": "shared",
+      "label": "transfer/kiralama",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-08",
+      "system": "shared",
+      "label": "ortak tablo/kupa",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-09",
+      "system": "shared",
+      "label": "kullanıcılar arası canlı maç",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-10",
+      "system": "shared",
+      "label": "yönetici",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-11",
+      "system": "shared",
+      "label": "ayrılma/dönüş",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-12",
+      "system": "shared",
+      "label": "AI devralma",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-13",
+      "system": "shared",
+      "label": "çatışma/yeniden bağlanma",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-14",
+      "system": "shared",
+      "label": "hile güvenliği",
+      "state": "unverified"
+    },
+    {
+      "id": "shared-15",
+      "system": "shared",
+      "label": "solo mekanik eşliği",
+      "state": "unverified"
+    },
+    {
+      "id": "modes-01",
+      "system": "modes",
+      "label": "Klasik kulüp kariyeri",
+      "state": "unverified"
+    },
+    {
+      "id": "modes-02",
+      "system": "modes",
+      "label": "İşsiz başlangıç kariyeri",
+      "state": "unverified"
+    },
+    {
+      "id": "modes-03",
+      "system": "modes",
+      "label": "Gerçekçi ve sıkı kurallar",
+      "state": "unverified"
+    },
+    {
+      "id": "modes-04",
+      "system": "modes",
+      "label": "Hızlı ve otomasyonlu kariyer",
+      "state": "unverified"
+    },
+    {
+      "id": "modes-05",
+      "system": "modes",
+      "label": "Serbest özelleştirilebilir kariyer",
+      "state": "unverified"
+    },
+    {
+      "id": "modes-06",
+      "system": "modes",
+      "label": "Altyapı yetiştirme meydan okuması",
+      "state": "unverified"
+    },
+    {
+      "id": "modes-07",
+      "system": "modes",
+      "label": "Mali ve sportif krizden kulübü kurtarma",
+      "state": "unverified"
+    },
+    {
+      "id": "modes-08",
+      "system": "modes",
+      "label": "Milli takım kariyeri",
+      "state": "unverified"
+    },
+    {
+      "id": "modes-09",
+      "system": "modes",
+      "label": "Ortak çevrimiçi kariyer",
+      "state": "unverified"
+    },
+    {
+      "id": "modes-10",
+      "system": "modes",
+      "label": "Özel dünya ve kurallar",
+      "state": "unverified"
+    },
+    {
+      "id": "modes-11",
+      "system": "modes",
+      "label": "Doğrulanmış/lisanslı verilerle tarihsel kariyer",
+      "state": "unverified"
+    },
+    {
+      "id": "visual-01",
+      "system": "visual",
+      "label": "Logo/marka",
+      "state": "unverified"
+    },
+    {
+      "id": "visual-02",
+      "system": "visual",
+      "label": "palet/tipografi",
+      "state": "unverified"
+    },
+    {
+      "id": "visual-03",
+      "system": "visual",
+      "label": "koyu/açık/alternatif ve kulüp renkleri",
+      "state": "unverified"
+    },
+    {
+      "id": "visual-04",
+      "system": "visual",
+      "label": "lisanslı arma/bayrak/portre veya avatar",
+      "state": "unverified"
+    },
+    {
+      "id": "visual-05",
+      "system": "visual",
+      "label": "forma/kupa/stadyum",
+      "state": "unverified"
+    },
+    {
+      "id": "visual-06",
+      "system": "visual",
+      "label": "ikon/grafik",
+      "state": "unverified"
+    },
+    {
+      "id": "visual-07",
+      "system": "visual",
+      "label": "geçiş/başarı animasyonu",
+      "state": "unverified"
+    },
+    {
+      "id": "visual-08",
+      "system": "visual",
+      "label": "sezon sunumu",
+      "state": "unverified"
+    },
+    {
+      "id": "visual-09",
+      "system": "visual",
+      "label": "tablolar/profiller",
+      "state": "unverified"
+    },
+    {
+      "id": "visual-10",
+      "system": "visual",
+      "label": "özelleştirilebilir panel",
+      "state": "unverified"
+    },
+    {
+      "id": "ux-01",
+      "system": "ux",
+      "label": "Navigasyon/masaüstü/mobil/tablet",
+      "state": "unverified"
+    },
+    {
+      "id": "ux-02",
+      "system": "ux",
+      "label": "kısayol/evrensel arama/son bakılan/favori",
+      "state": "unverified"
+    },
+    {
+      "id": "ux-03",
+      "system": "ux",
+      "label": "geri-ileri",
+      "state": "unverified"
+    },
+    {
+      "id": "ux-04",
+      "system": "ux",
+      "label": "dış tıklama/ESC/kapat",
+      "state": "unverified"
+    },
+    {
+      "id": "ux-05",
+      "system": "ux",
+      "label": "tek silme onayı",
+      "state": "unverified"
+    },
+    {
+      "id": "ux-06",
+      "system": "ux",
+      "label": "bildirim/hata/başarı",
+      "state": "unverified"
+    },
+    {
+      "id": "ux-07",
+      "system": "ux",
+      "label": "filtre/sütun",
+      "state": "unverified"
+    },
+    {
+      "id": "ux-08",
+      "system": "ux",
+      "label": "yazı boyutu/renk körlüğü/klavye/dokunmatik",
+      "state": "unverified"
+    },
+    {
+      "id": "ux-09",
+      "system": "ux",
+      "label": "TR/EN",
+      "state": "unverified"
+    },
+    {
+      "id": "ux-10",
+      "system": "ux",
+      "label": "para/sayı",
+      "state": "unverified"
+    },
+    {
+      "id": "ux-11",
+      "system": "ux",
+      "label": "yardım/öğretici",
+      "state": "unverified"
+    },
+    {
+      "id": "dashboard-01",
+      "system": "dashboard",
+      "label": "Sonraki maç/sıra/bütçe/maaş/kondisyon/moral",
+      "state": "unverified"
+    },
+    {
+      "id": "dashboard-02",
+      "system": "dashboard",
+      "label": "sonuç/sakat/ceza",
+      "state": "unverified"
+    },
+    {
+      "id": "dashboard-03",
+      "system": "dashboard",
+      "label": "sözleşme",
+      "state": "unverified"
+    },
+    {
+      "id": "dashboard-04",
+      "system": "dashboard",
+      "label": "transfer teklifi",
+      "state": "unverified"
+    },
+    {
+      "id": "dashboard-05",
+      "system": "dashboard",
+      "label": "gözlem raporu",
+      "state": "unverified"
+    },
+    {
+      "id": "dashboard-06",
+      "system": "dashboard",
+      "label": "yönetim hedefi",
+      "state": "unverified"
+    },
+    {
+      "id": "dashboard-07",
+      "system": "dashboard",
+      "label": "haber",
+      "state": "unverified"
+    },
+    {
+      "id": "dashboard-08",
+      "system": "dashboard",
+      "label": "haftalık rapor",
+      "state": "unverified"
+    },
+    {
+      "id": "dashboard-09",
+      "system": "dashboard",
+      "label": "hızlı işlemler",
+      "state": "unverified"
+    },
+    {
+      "id": "audio-01",
+      "system": "audio",
+      "label": "Özgün/lisanslı menü müziği",
+      "state": "excluded"
+    },
+    {
+      "id": "audio-02",
+      "system": "audio",
+      "label": "etkileşim",
+      "state": "excluded"
+    },
+    {
+      "id": "audio-03",
+      "system": "audio",
+      "label": "stadyum",
+      "state": "excluded"
+    },
+    {
+      "id": "audio-04",
+      "system": "audio",
+      "label": "düdük/gol/sonuç/kupa",
+      "state": "excluded"
+    },
+    {
+      "id": "audio-05",
+      "system": "audio",
+      "label": "ayrı müzik/efekt sesleri",
+      "state": "excluded"
+    },
+    {
+      "id": "audio-06",
+      "system": "audio",
+      "label": "sessiz mod",
+      "state": "excluded"
+    },
+    {
+      "id": "saves-01",
+      "system": "saves",
+      "label": "Google/hesap",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-02",
+      "system": "saves",
+      "label": "yuvalar/adlandırma/kopya",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-03",
+      "system": "saves",
+      "label": "otomatik/manuel/sıklık",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-04",
+      "system": "saves",
+      "label": "bulut/cihaz eşitleme",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-05",
+      "system": "saves",
+      "label": "son kayıt",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-06",
+      "system": "saves",
+      "label": "offline yerel",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-07",
+      "system": "saves",
+      "label": "çatışma",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-08",
+      "system": "saves",
+      "label": "geri yükleme",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-09",
+      "system": "saves",
+      "label": "içe/dışa",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-10",
+      "system": "saves",
+      "label": "tek onay silme/tombstone",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-11",
+      "system": "saves",
+      "label": "bozuk kayıt/bütünlük",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-12",
+      "system": "saves",
+      "label": "eski sürüm",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-13",
+      "system": "saves",
+      "label": "güncelleme koruması",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-14",
+      "system": "saves",
+      "label": "sıkıştırma",
+      "state": "unverified"
+    },
+    {
+      "id": "saves-15",
+      "system": "saves",
+      "label": "yedek politikası",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-01",
+      "system": "performance",
+      "label": "Açılış/oluşturma",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-02",
+      "system": "performance",
+      "label": "büyük veri ve gerektiğinde yükleme",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-03",
+      "system": "performance",
+      "label": "indeks/arama",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-04",
+      "system": "performance",
+      "label": "simülasyon",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-05",
+      "system": "performance",
+      "label": "worker",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-06",
+      "system": "performance",
+      "label": "donma önleme",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-07",
+      "system": "performance",
+      "label": "çok hafta/tarihe kadar",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-08",
+      "system": "performance",
+      "label": "duraklama",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-09",
+      "system": "performance",
+      "label": "ilerleme",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-10",
+      "system": "performance",
+      "label": "bellek/çizim",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-11",
+      "system": "performance",
+      "label": "düşük donanım/pil",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-12",
+      "system": "performance",
+      "label": "istek/bulut maliyeti",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-13",
+      "system": "performance",
+      "label": "10/20/50 sezon",
+      "state": "unverified"
+    },
+    {
+      "id": "performance-14",
+      "system": "performance",
+      "label": "gerçek cihaz ölçümü",
+      "state": "unverified"
+    },
+    {
+      "id": "platform-01",
+      "system": "platform",
+      "label": "Chrome/Brave/Firefox/Edge/Safari",
+      "state": "unverified"
+    },
+    {
+      "id": "platform-02",
+      "system": "platform",
+      "label": "Android/iOS/Windows/macOS",
+      "state": "unverified"
+    },
+    {
+      "id": "platform-03",
+      "system": "platform",
+      "label": "PWA",
+      "state": "unverified"
+    },
+    {
+      "id": "platform-04",
+      "system": "platform",
+      "label": "ana ekran",
+      "state": "unverified"
+    },
+    {
+      "id": "platform-05",
+      "system": "platform",
+      "label": "tam ekran",
+      "state": "unverified"
+    },
+    {
+      "id": "platform-06",
+      "system": "platform",
+      "label": "çevrimdışı solo",
+      "state": "unverified"
+    },
+    {
+      "id": "platform-07",
+      "system": "platform",
+      "label": "cihaz geçişi",
+      "state": "unverified"
+    },
+    {
+      "id": "platform-08",
+      "system": "platform",
+      "label": "isteğe bağlı native",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-01",
+      "system": "security-release",
+      "label": "Hesap izolasyonu",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-02",
+      "system": "security-release",
+      "label": "Firebase kuralı",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-03",
+      "system": "security-release",
+      "label": "yetkisiz erişim",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-04",
+      "system": "security-release",
+      "label": "sunucu komut doğrulama",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-05",
+      "system": "security-release",
+      "label": "transfer/finans geçerliliği",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-06",
+      "system": "security-release",
+      "label": "XSS",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-07",
+      "system": "security-release",
+      "label": "anahtarlar",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-08",
+      "system": "security-release",
+      "label": "statik/birim/entegrasyon/tarayıcı/mobil/emülatör/uzun sezon/regresyon",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-09",
+      "system": "security-release",
+      "label": "test-canlı ayrımı",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-10",
+      "system": "security-release",
+      "label": "sürüm/not",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-11",
+      "system": "security-release",
+      "label": "canlı doğrulama/rollback",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-12",
+      "system": "security-release",
+      "label": "proje belgesi",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-13",
+      "system": "security-release",
+      "label": "hata bildirme",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-14",
+      "system": "security-release",
+      "label": "kota/maliyet",
+      "state": "unverified"
+    },
+    {
+      "id": "security-release-15",
+      "system": "security-release",
+      "label": "lisans",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-01",
+      "system": "acceptance",
+      "label": "50 sezon",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-02",
+      "system": "acceptance",
+      "label": "kayıt güvenliği",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-03",
+      "system": "acceptance",
+      "label": "sürdürülebilir ekonomi/nüfus",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-04",
+      "system": "acceptance",
+      "label": "maç dağılımı",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-05",
+      "system": "acceptance",
+      "label": "ihtiyaç odaklı AI",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-06",
+      "system": "acceptance",
+      "label": "otomatik kadro",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-07",
+      "system": "acceptance",
+      "label": "kullanım kolaylığı",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-08",
+      "system": "acceptance",
+      "label": "görsel tutarlılık",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-09",
+      "system": "acceptance",
+      "label": "mobil",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-10",
+      "system": "acceptance",
+      "label": "ortak güvenlik",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-11",
+      "system": "acceptance",
+      "label": "performans",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-12",
+      "system": "acceptance",
+      "label": "kayıt uyumluluğu",
+      "state": "unverified"
+    },
+    {
+      "id": "acceptance-13",
+      "system": "acceptance",
+      "label": "doğrulanmış yayın",
+      "state": "unverified"
+    }
+  ]
+}

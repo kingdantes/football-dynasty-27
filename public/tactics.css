@@ -488,3 +488,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-market-player-grid .fd-market-kit:after{content:"TEMSİLİ";position:absolute;bottom:1px;left:0;right:0;font-size:6px;letter-spacing:.3px;text-align:center;color:#fff;background:#0c1928b0;z-index:3}
 @media(max-width:600px){.fd-transfer-picks{grid-template-columns:1fr}.fd-transfer-picks article{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center}.fd-transfer-pick-portrait{width:48px;height:48px}.fd-transfer-picks article button{grid-column:1/-1}.fd-transfer-presets button{flex:1 1 29%;font-size:12px}}
 :root[data-fd-theme=contrast] .fd-market-kit:after{display:none}
+
+/* Completion master analysis studio. */
+.fd-dossier{margin:14px 0;min-width:0}.fd-dossier-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fd-dossier-groups section{min-width:0;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--panel)}
+.fd-dossier-groups h4{display:flex;justify-content:space-between;gap:8px;margin:0 0 10px}.fd-dossier-groups h4 strong{color:var(--accent)}
+.fd-dossier-attr{display:grid;grid-template-columns:minmax(80px,1.4fr) minmax(30px,1fr) 22px;align-items:center;gap:7px;margin:6px 0;font-size:12px}.fd-dossier-attr span{overflow-wrap:anywhere}.fd-dossier-attr progress{width:100%;height:6px;accent-color:var(--accent)}.fd-dossier-attr b{text-align:right}
+.fd-dossier-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.fd-completion-agenda{margin:12px 0}.fd-completion-agenda button{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;gap:12px;margin:6px 0;min-height:44px}.fd-completion-agenda button span{min-width:0}.fd-completion-agenda button small{display:block;white-space:normal}.fd-completion-agenda button strong{color:var(--accent)}
+#fdPortableText{display:block;width:100%;max-width:100%;font-family:monospace;resize:vertical;box-sizing:border-box;min-height:200px}
+@media(max-width:600px){.fd-dossier-groups{grid-template-columns:1fr}.fd-dossier-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
