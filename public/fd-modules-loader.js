@@ -36,6 +36,9 @@
     'fixture-difficulty.js',
     'opponent-analysis.js',
     'contract-satisfaction.js',
+    'shooting-detail.js',
+    'objective-tracker.js',
+    'value-tracker.js',
     'setpiece-depth.js',
     'youth-pathway.js',
     'media-interaction.js',
@@ -44,7 +47,10 @@
     'awards-preview.js',
     'fixture-difficulty.js',
     'opponent-analysis.js',
-    'contract-satisfaction.js'
+    'contract-satisfaction.js',
+    'shooting-detail.js',
+    'objective-tracker.js',
+    'value-tracker.js'
   ];
   let loaded = 0;
   function loadNext() {
