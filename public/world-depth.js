@@ -6,17 +6,49 @@ function fdBroadcastControlsRefresh(){const root=$('modalContent'),button=root?.
 function fdToggleAuto(){if(!fdLive||fdLive.finished)return;if(fdAutoTimer!==null)fdStopAuto();else fdAutoTimer=setInterval(fdBroadcastTick,fdAutoSpeed);fdBroadcastControlsRefresh()}
 function fdSetAutoSpeed(v){let n=Number(v);if(![350,850,1600].includes(n))return;let running=fdAutoTimer!==null;fdStopAuto();fdAutoSpeed=n;if(running)fdToggleAuto();else fdBroadcastControlsRefresh()}
 function fdPitchXY(side,i){let pos=side.slots[i],all=side.slots.map((v,j)=>v===pos?j:-1).filter(j=>j>=0),k=all.indexOf(i),spread=(k-(all.length-1)/2)*19;let row={GK:[6,50],LB:[21,13],CB:[18,50],RB:[21,87],DM:[33,50],LM:[42,13],CM:[43,50],RM:[42,87],AM:[55,50],LW:[57,13],ST:[62,50],RW:[57,87]}[pos]||[40,50];let x=row[0],y=row[1]+spread;if(side.home===false){x=100-x;y=100-y}return [x,clamp(y,7,93)]}
+// Venue visuals reflect the existing simulated commercial model, never a real capacity claim.
+function fdVenueClass(capacity){
+ return capacity>=55000?'grand':capacity>=25000?'arena':capacity>=10000?'city':'local';
+}
+function fdVenueInfo(c){
+ if(!c||!Number.isFinite(c.revenue)||c.revenue<=0)return {scene:'local',capacity:null,attendance:null,occupancy:null};
+ const state=Number.isFinite(c.fdCommercial?.capacity)&&c.fdCommercial.capacity>=1000?c.fdCommercial:fdCommercialDefaults(c);
+ const capacity=state.capacity,q=fdCommercialQuote(c,state);
+ const attendance=Number.isFinite(q.attendance)?Math.max(0,Math.min(capacity,Math.round(q.attendance))):null;
+ return {scene:fdVenueClass(capacity),capacity,attendance,occupancy:attendance===null?null:Math.round(attendance/capacity*100)};
+}
+function fdVenueBanner(m){
+ const c=club(m.sides.find(s=>s.home)?.id),v=fdVenueInfo(c),labels={local:'Yerel saha',city:'Şehir stadyumu',arena:'Büyük arena',grand:'Dev arena'};
+ return '<section class="fd-venue-banner" data-venue="'+v.scene+'" aria-label="Temsili maç günü stadyumu"><img src="assets/stadiums/'+v.scene+'.webp" alt="" width="768" height="432" decoding="async"><div class="fd-venue-info"><small>MAÇ GÜNÜ · '+labels[v.scene]+'</small><strong>'+esc(c?.stadium||c?.name||'Ev sahibi stadyumu')+'</strong><span>'+(v.capacity===null?'Kapasite tahmini yok':v.capacity.toLocaleString('tr-TR')+' kapasite · '+(v.occupancy===null?'Doluluk bilinmiyor':'%'+v.occupancy+' tahmini doluluk'))+'</span></div><small class="fd-venue-disclaimer">TEMSİLİ MİMARİ · OYUN TAHMİNİ</small></section>';
+}
 function fdMotionCoordinates(m,s,i){
- const [x,y]=fdPitchXY(s,i),v=m.visual||{x:50,y:50},p=s.players[s.line[i]],own=v.team===s.id,dir=s.home?1:-1;
- const follow=p?.pos==='GK'?0:.15,shift=p?.pos==='GK'?0:own?7:-4;
- return [8+clamp(x+dir*shift+(v.x-x)*follow,3,97)*1.04,8+clamp(y+(v.y-y)*follow,3,97)*.64];
+ const [x,y]=fdPitchXY(s,i),v=m.visual||{x:50,y:50},pos=s.slots[i],own=v.team===s.id,dir=s.home?1:-1;
+ const bx=Number.isFinite(v.x)?v.x:50,by=Number.isFinite(v.y)?v.y:50;
+ // Anchor the goalkeeper and use slot-specific movement for outfield players.
+ if(pos==='GK')return [8+clamp(x,3,97)*1.04,8+clamp(50+(by-50)*.16,32,68)*.64];
+ const defense=['CB','LB','RB'].includes(pos),wide=['LB','RB','LM','RM','LW','RW'].includes(pos);
+ const follow=defense?.10:.18,shift=own?(defense?4:8):(defense?-4:-6);
+ const forward=s.tactic==='attack'?3:s.tactic==='defense'?-3:0;
+ const phase=(m.minute||0)*.65+i*1.7+(s.home?0:Math.PI);
+ const lateral=Math.sin(phase)*1.4,depth=Math.cos(phase)*1.2;
+ return [8+clamp(x+dir*(shift+forward+depth)+(bx-x)*follow,3,97)*1.04,8+clamp(y+(by-y)*(wide?.09:.18)+lateral,3,97)*.64];
+}
+function fdVenueStands(scene,occupancy){
+ const bands=scene==='grand'?4:scene==='arena'?3:scene==='city'?2:1;
+ const fullness=Number.isFinite(occupancy)?occupancy/100:.55;
+ const rows=[];
+ for(let b=0;b<bands;b++){
+  const top=1+b*1.45,bottom=79-b*1.45;
+  for(const y of [top,bottom])rows.push('<rect x="2" y="'+(y-.45)+'" width="116" height=".9" rx=".2" fill="#355266"/><path d="M3 '+y+'H117" stroke="#a2b7c5" stroke-width=".52" stroke-dasharray=".35 .85" opacity="'+(.12+fullness*.72).toFixed(2)+'"/>');
+ }
+ return '<g aria-hidden="true">'+rows.join('')+'</g>';
 }
 function fdMotionTransform(x,y){return 'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)'}
 function fdVisualPitch(m){
- const [a,b]=m.sides,v=m.visual||{x:50,y:50,kind:'kickoff'},nodes=[];
+ const [a,b]=m.sides,v=m.visual||{x:50,y:50,kind:'kickoff'},nodes=[],venue=fdVenueInfo(club(a.id));
  for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],visible=!!p&&!p.red&&!p.injury,[x,y]=fdMotionCoordinates(m,s,i);nodes.push('<g class="fd-motion-player" data-side="'+s.id+'" data-slot="'+i+'" data-player="'+(p?id:'')+'" style="display:'+(visible?'':'none')+';transform:'+fdMotionTransform(x,y)+'"><ellipse cy="1.4" rx="2.7" ry="1.4" fill="#0007"/><circle r="2.45" fill="'+(s.home?'#f2cd59':'#8dcaff')+'" stroke="#142b24" stroke-width=".65"/><text y=".75" text-anchor="middle" fill="#10242c" font-size="2.4" font-weight="900">'+(i+1)+'</text><title>'+esc(p?.name||'Boş')+'</title></g>')});
  const x=8+v.x*1.04,y=8+v.y*.64;
- return '<div class="card fd-visual-card fd-studio-pitch" data-event="'+esc(v.kind)+'"><div class="fd-visual-head"><b>MAÇ SAHASI</b><small class="fd-motion-label">'+esc(club(v.team)?.name||'Başlama')+' · '+esc(({goal:'Gol',shot:'Şut',possession:'Oyun akışı'})[v.kind]||'Başlama')+'</small></div><svg class="fd-live-pitch" viewBox="0 0 120 80" role="img" aria-label="Canlı şematik futbol sahası"><rect width="120" height="80" fill="#142a31"/><g fill="#324a50">'+[1,3,5,75,77,79].map(y=>'<rect x="2" y="'+y+'" width="116" height=".8" rx=".3"/>').join('')+'</g><rect x="8" y="8" width="104" height="64" rx="1" fill="#236044"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(8+i*10.4)+'" y="8" width="10.4" height="64" fill="'+(i%2?'#ffffff':'#000000')+'" opacity=".045"/>').join('')+'<g fill="none" stroke="#c1ddc6" stroke-width=".35"><rect x="9" y="9" width="102" height="62"/><path d="M60 9V71 M9 20H25V60H9 M111 20H95V60H111 M9 31H15V49H9 M111 31H105V49H111 M9 35H5V45H9 M111 35H115V45H111"/><circle cx="60" cy="40" r="9"/><path d="M25 34Q31 40 25 46M95 34Q89 40 95 46"/></g>'+nodes.join('')+'<g class="fd-motion-ball" style="transform:'+fdMotionTransform(x,y)+'"><circle r="2.1" fill="none" stroke="#fff" opacity=".6" stroke-width=".35"/><circle r="1" fill="#fff" stroke="#172b22" stroke-width=".25"/></g></svg><small>Maç motorunun olaylarından türetilen şematik hareketler; fiziksel top ve oyuncu takibi değildir.</small></div>';
+ return fdVenueBanner(m)+'<div class="card fd-visual-card fd-studio-pitch" data-event="'+esc(v.kind)+'"><div class="fd-visual-head"><b>MAÇ SAHASI</b><small class="fd-motion-label">'+esc(club(v.team)?.name||'Başlama')+' · '+esc(({goal:'Gol',shot:'Şut',possession:'Oyun akışı'})[v.kind]||'Başlama')+'</small></div><svg class="fd-live-pitch" viewBox="0 0 120 80" role="img" aria-label="Canlı şematik futbol sahası"><defs><linearGradient id="fdGrass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#32794d"/><stop offset="1" stop-color="#194f36"/></linearGradient></defs><rect width="120" height="80" fill="#10232f"/>'+fdVenueStands(venue.scene,venue.occupancy)+'<rect x="8" y="8" width="104" height="64" rx="1" fill="url(#fdGrass)"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(8+i*10.4)+'" y="8" width="10.4" height="64" fill="'+(i%2?'#ffffff':'#000000')+'" opacity=".075"/>').join('')+'<g fill="none" stroke="#d0e7d3" stroke-width=".38"><rect x="9" y="9" width="102" height="62"/><path d="M60 9V71 M9 20H25V60H9 M111 20H95V60H111 M9 31H15V49H9 M111 31H105V49H111 M9 35H5V45H9 M111 35H115V45H111"/><circle cx="60" cy="40" r="9"/><path d="M25 34Q31 40 25 46M95 34Q89 40 95 46"/></g>'+nodes.join('')+'<g class="fd-motion-ball" style="transform:'+fdMotionTransform(x,y)+'"><circle r="2.1" fill="none" stroke="#fff" opacity=".6" stroke-width=".35"/><circle r="1" fill="#fff" stroke="#172b22" stroke-width=".25"/></g></svg><small>Maç motorunun olaylarından türetilen şematik hareketler; fiziksel top ve oyuncu takibi değildir.</small></div>';
 }
 function fdBroadcastReplacePanel(root,selector,html){
  const old=root.querySelector(selector);if(!old)return null;
