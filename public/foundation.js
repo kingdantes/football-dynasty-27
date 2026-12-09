@@ -1298,12 +1298,72 @@ function fdTelemetryPanel(r){
  return '<div class="card fd-telemetry-team"><h4>'+esc(club(id)?.name||'Kulüp')+'</h4><p>'+d.linked+' bağlantılı pas / '+d.completed+' tamamlanan pas · '+d.samples+' oyuncu-dakika örneği</p><h5>Yerleşim yoğunluğu → Hücum</h5>'+zoneSvg+'<small>Renk yoğunluğu, takımın en yoğun bölgesine göre ölçeklenir.</small><h5>Pas ağı · En sık 12 bağlantı</h5>'+network+(keys.length?'<div class="fd-pass-key">'+keys.map((k,i)=>'<span>'+String(i+1)+'. '+name(k)+'</span>').join('')+'</div>':'<p>Bağlantı kaydı yok.</p>')+table(['Pas veren','Pas alan (model)','Sayı'],top.map(q=>({cells:[name(q.from),name(q.to),q.count]})))+'</div>';
  }).join('')+'</div></section>';
 }
+// Replay is a schematic reconstruction of a recorded shot, not another simulation.
+function fdReplayShots(report){
+ const d=fdShotAnalytics(report);if(!d)return [];
+ return d.shots.filter(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)&&q.x>=0&&q.x<=100&&q.y>=0&&q.y<=100);
+}
+function fdReplayFrame(q,progress){
+ const p=Math.max(0,Math.min(1,Number.isFinite(progress)?progress:0)),x=8+q.x*.96,y=8+q.y*.64;
+ const result=q.goal?'goal':q.on?'on':'off',endX=result==='goal'?106:result==='on'?101:106,endY=result==='off'?(q.y<50?29:51):40;
+ const t=Math.max(0,(p-.22)/.78),curve=(result==='off'?1.8:1.1)*Math.sin(t*Math.PI);
+ return {x:x+(endX-x)*t,y:y+(endY-y)*t-curve,startX:x,startY:y,endX,endY,result};
+}
+let fdReplayView={root:null,shots:[],index:0,progress:0,raf:0,last:null,running:false};
+function fdReplayStop(){
+ const v=fdReplayView;if(v.raf)cancelAnimationFrame(v.raf);v.raf=0;v.running=false;v.last=null;
+ if(v.root?.isConnected){const b=v.root.querySelector('.fd-replay-play');if(b)b.textContent=v.progress>=1?'Tekrar oynat':'Oynat'}
+}
+function fdReplayPaint(){
+ const v=fdReplayView,root=v.root,q=v.shots[v.index];if(!root?.isConnected||!q)return;
+ const f=fdReplayFrame(q,v.progress),ball=root.querySelector('.fd-replay-ball'),shooter=root.querySelector('.fd-replay-shooter'),trail=root.querySelector('.fd-replay-trail');
+ ball.setAttribute('cx',f.x.toFixed(2));ball.setAttribute('cy',f.y.toFixed(2));
+ shooter.setAttribute('transform','translate('+f.startX.toFixed(2)+' '+f.startY.toFixed(2)+')');
+ trail.setAttribute('d','M'+f.startX+' '+f.startY+'L'+f.x+' '+f.y);
+ root.querySelector('.fd-replay-range').value=String(Math.round(v.progress*100));
+ root.querySelector('.fd-replay-progress').textContent=Math.round(v.progress*100)+'%';
+ root.querySelector('.fd-replay-status').textContent=v.progress>=1?(q.goal?'GOL':q.on?'İSABETLİ ŞUT · GOL DEĞİL':'İSABETSİZ ŞUT'):v.progress<.22?'Şut konumu':'Topun temsili hareketi';
+ root.dataset.result=f.result;
+}
+function fdReplaySelect(index){
+ const v=fdReplayView;if(!v.root?.isConnected||!Number.isInteger(index)||index<0||index>=v.shots.length)return;
+ fdReplayStop();v.index=index;v.progress=0;
+ const q=v.shots[index],root=v.root,clubName=club(q.team)?.name||'Kulüp';
+ root.querySelector('.fd-replay-select').value=String(index);
+ root.querySelector('.fd-replay-title').textContent=q.minute+'′ · '+(q.player||'—')+' · '+clubName;
+ root.querySelector('.fd-replay-meta').textContent=({open:'Akan oyun',penalty:'Penaltı',corner:'Korner',freekick:'Frikik'})[q.kind]||'Şut';
+ root.querySelector('.fd-replay-meta').textContent+=' · '+q.xg.toFixed(2)+' xG'+(q.creator?' · Hazırlayan: '+q.creator:'');
+ root.querySelector('.fd-replay-prev').disabled=index===0;root.querySelector('.fd-replay-next').disabled=index===v.shots.length-1;
+ fdReplayPaint();root.querySelector('.fd-replay-play').textContent='Oynat';
+}
+function fdReplaySeek(value){const v=fdReplayView;if(!v.root?.isConnected)return;fdReplayStop();v.progress=Math.max(0,Math.min(1,Number(value)/100||0));fdReplayPaint();v.root.querySelector('.fd-replay-play').textContent=v.progress>=1?'Tekrar oynat':'Oynat'}
+function fdReplayTick(now){
+ const v=fdReplayView;if(!v.running||!v.root?.isConnected||document.hidden||$('modal')?.classList.contains('hidden')){fdReplayStop();return}
+ if(v.last!==null)v.progress=Math.min(1,v.progress+Math.min(100,Math.max(0,now-v.last))/2600);v.last=now;fdReplayPaint();
+ if(v.progress>=1){fdReplayStop();return}v.raf=requestAnimationFrame(fdReplayTick);
+}
+function fdReplayToggle(){
+ const v=fdReplayView;if(!v.root?.isConnected||!v.shots.length)return;
+ if(v.running){fdReplayStop();return}
+ if(v.progress>=1)v.progress=0;
+ if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){fdReplaySeek(100);return}
+ v.running=true;v.last=null;v.root.querySelector('.fd-replay-play').textContent='Duraklat';fdReplayPaint();v.raf=requestAnimationFrame(fdReplayTick);
+}
+function fdReplayPanel(report){
+ const shots=fdReplayShots(report);if(!shots.length)return '<section class="card"><h3>Pozisyon tekrarları</h3><p>Geçerli konumlu şut kaydı bulunmuyor.</p></section>';
+ return '<section class="card fd-replay"><div class="fd-elite-eyebrow">POZİSYON STÜDYOSU · TEMSİLİ</div><h3>Pozisyon tekrarları</h3><label>Kaydedilen şut <select class="fd-replay-select" onchange="fdReplaySelect(Number(this.value))">'+shots.map((q,i)=>'<option value="'+i+'">'+q.minute+'′ · '+esc(q.player||'—')+' · '+(q.goal?'Gol':q.on?'İsabetli':'İsabetsiz')+'</option>').join('')+'</select></label><h4 class="fd-replay-title"></h4><p class="fd-replay-meta"></p><svg viewBox="0 0 114 80" class="fd-replay-pitch" role="img" aria-label="Şutun temsili hareketi, hücum yönü sağa"><rect width="114" height="80" rx="3" fill="#122a31"/><rect x="8" y="8" width="96" height="64" fill="#286443"/>'+Array.from({length:8},(_,i)=>'<rect x="'+(8+i*12)+'" y="8" width="12" height="64" fill="#fff" opacity="'+(i%2?.045:0)+'"/>').join('')+'<g fill="none" stroke="#dbe9de" stroke-width=".4"><rect x="8" y="8" width="96" height="64"/><path d="M56 8V72 M104 20H88V60H104 M104 31H98V49H104 M104 35H110V45H104 M8 20H24V60H8 M8 31H14V49H8"/><circle cx="56" cy="40" r="8"/></g><path class="fd-replay-trail" stroke="#e9d685" stroke-width=".75" fill="none" stroke-dasharray="1.2 .8"/><g class="fd-replay-shooter"><circle r="3" fill="#8bd6c6" stroke="#132c31" stroke-width=".55"/></g><circle class="fd-replay-ball" r="1.25" fill="#fff" stroke="#142b24" stroke-width=".3"/></svg><div class="fd-replay-status" aria-live="polite"></div><div class="fd-replay-controls"><button class="fd-replay-prev" onclick="fdReplaySelect(fdReplayView.index-1)">Önceki</button><button class="primary fd-replay-play" onclick="fdReplayToggle()">Oynat</button><button class="fd-replay-next" onclick="fdReplaySelect(fdReplayView.index+1)">Sonraki</button></div><label class="fd-replay-scrub">Gösterim ilerlemesi <input class="fd-replay-range" type="range" min="0" max="100" value="0" oninput="fdReplaySeek(this.value)"><span class="fd-replay-progress">0%</span></label><p class="muted">Kayıttaki dakika, oyuncu, şut sonucu ve xG korunur. Topun yolu ve bitiş noktası temsili olarak çizilir; pozisyonun gerçek hareket kaydı değildir. Maç yeniden simüle edilmez.</p></section>';
+}
+function fdReplayMount(report){
+ fdReplayStop();const root=$('modalContent')?.querySelector('.fd-replay');
+ fdReplayView={root,shots:fdReplayShots(report),index:0,progress:0,raf:0,last:null,running:false};
+ if(root)fdReplaySelect(0);
+}
 function fdMatchShootoutPanel(r){
  const q=r?.shootout;if(!q)return '';
  return '<section class="card"><h3>Seri penaltılar · '+q.scores.join(' – ')+'</h3><p>Kazanan: '+esc(club(q.winner)?.name||'Kulüp')+(q.capped?' · Simülasyon güvenlik sınırıyla belirlendi.':q.administrative?' · Yeterli uygun oyuncu yok.':'')+'</p>'+table(['Tur','Kulüp','Oyuncu','Sonuç'],q.kicks.map(k=>({cells:[k.round,esc(club(k.side)?.name||'—'),esc(k.name),k.goal?'Gol':'Kaçtı']})))+'</section>';
 }
 const fdAdvancedReportBefore=fdMatchReport;
-fdMatchReport=function(i){fdAdvancedReportBefore(i);const r=S.fdMatchReports?.[i];if(r)$('modalContent').insertAdjacentHTML('beforeend',fdMatchShotPanel(r)+fdMatchShootoutPanel(r)+fdTelemetryPanel(r))};
+fdMatchReport=function(i){fdReplayStop();fdAdvancedReportBefore(i);const r=S.fdMatchReports?.[i];if(r){$('modalContent').insertAdjacentHTML('beforeend',fdReplayPanel(r)+fdMatchShotPanel(r)+fdMatchShootoutPanel(r)+fdTelemetryPanel(r));fdReplayMount(r)}};
 const fdAdvancedProfileBefore=playerProfile;
 playerProfile=function(id){fdAdvancedProfileBefore(id);const p=playerById(id);if(!p||!S||S.fdShared)return;
  $('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Gelişmiş maç performansı</h3><p>xG '+(p.fdXg||0).toFixed(2)+' · xA '+(p.fdXa||0).toFixed(2)+' · Maç puanı '+(p.fdRatingGames?(p.fdRatingSum/p.fdRatingGames).toFixed(2):'—')+'</p><small>Bu sürümde oynanan maçların birikimi; xA şutu hazırlayan oyuncuya yazılan şutun gol olasılığıdır. Eski maçlara dönük tahmin yapılmaz.</small></div>')};
