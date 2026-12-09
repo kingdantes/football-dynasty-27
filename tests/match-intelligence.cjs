@@ -321,3 +321,16 @@ assert(run('(()=>{const p=fdRecruitFinancialPlan(economyFixture(),3e7,2e6,0,0),q
 assert(run('fdRecruitPlanBonus({mode:"growth"},{ability:70,potential:92,age:21},{baseline:65,missing:0})>fdRecruitPlanBonus({mode:"growth"},{ability:70,potential:72,age:29},{baseline:65,missing:0})'));
 console.log('World AI financial strategy: optional scope, solvency, wages, commitments and youth preference passed');
 assert(run('(()=>{const p=fdRecruitFinancialPlan(economyFixture({budget:0}),3e7,2e6);return p.feeLimit===0&&fdRecruitPlanAllows(p,0,1000)&&!fdRecruitPlanAllows(p,100,1000)})()'));
+
+// Contract-aware seller pricing: no mutation, monotonic expiry, bounded premiums, legacy/shared opt-out.
+run(slice(correctionSrc,'function fdMarketPricingActive(','const fdLegacyAsking='));
+run('function pricePlayer(extra={}){return {id:1,club:1,ability:84,potential:90,value:20000000,contract:3,age:23,fdSeasonExposure:.75,...extra}};function priceClub(extra={}){return {quality:77,revenue:100000000,cash:50000000,debt:30000000,stats:{p:0},...extra}}');
+assert(run('fdMarketPricingActive({worldVersion:5,fdMarketPricing:1})&&!fdMarketPricingActive({worldVersion:5,fdMarketPricing:1,fdShared:true})&&!fdMarketPricingActive({worldVersion:5})'));
+assert(run('fdSellerQuote(pricePlayer({club:0}),priceClub(),1).fee===0'));
+assert(run('fdSellerQuote(pricePlayer({contract:4}),priceClub(),1).fee>fdSellerQuote(pricePlayer({contract:1}),priceClub(),40).fee'));
+assert(run('(()=>{const p=pricePlayer({contract:1}),c=priceClub();let last=Infinity;for(let w=1;w<=52;w++){const q=fdSellerQuote(p,c,w);if(q.fee>last)return false;last=q.fee}return true})()'));
+assert(run('fdSellerQuote(pricePlayer({fdSeasonExposure:.95}),priceClub(),1).fee>fdSellerQuote(pricePlayer({fdSeasonExposure:.05}),priceClub(),1).fee'));
+assert(run('fdSellerQuote(pricePlayer(),priceClub({debt:180000000,cash:1000000}),1).fee<fdSellerQuote(pricePlayer(),priceClub(),1).fee'));
+assert(run('(()=>{const p=pricePlayer(),c=priceClub(),before=JSON.stringify([p,c]);const a=fdSellerQuote(p,c,1),b=fdSellerQuote(p,c,1);return JSON.stringify(a)===JSON.stringify(b)&&JSON.stringify([p,c])===before&&p.value===20000000})()'));
+assert(run('(()=>{for(const contract of [0,1,2,3,5,10])for(const ability of [28,55,95])for(const debt of [0,3e8]){const p=pricePlayer({contract,ability,potential:98}),q=fdSellerQuote(p,priceClub({debt}),1);if(!Number.isFinite(q.fee)||q.fee<p.value*.38||q.fee>p.value*1.60)return false}return true})()'));
+console.log('Contract-aware market: scope, expiry, importance, distress, deterministic bounded quotes and free agents passed');
