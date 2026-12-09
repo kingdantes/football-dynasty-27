@@ -18,9 +18,24 @@ for(const c of realClubs)for(const p of c.players){
  const pair=nativePool.get(nat);pair[0].add(words[0]);pair[1].add(words[words.length-1]);
 }
 const regionRep={Türkiye:70,İngiltere:94,İspanya:92,Almanya:87,İtalya:88,Fransa:83,Portekiz:76,Hollanda:74,Brezilya:79,Arjantin:75,Belçika:69,İskoçya:66,ABD:63,Japonya:64};
-function normalized(s){return String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function normalized(s){return String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').replace(/[^a-z0-9]/g,'')}
+function fdClubNameKey(s){
+ const words=String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').split(/[^a-z0-9]+/).filter(Boolean);
+ // Remove only conventional organizational tokens at the edges, never meaningful city/team words.
+ const affix=/^(fc|afc|cf|sc|ac|as|fk|sk|sv|ssc|club)$/;
+ while(words.length>1&&affix.test(words[0]))words.shift();
+ while(words.length>1&&affix.test(words.at(-1)))words.pop();
+ return words.join('');
+}
+function fdKnownClubPrior(c,defs=originalDefs){
+ const pool=defs.filter(d=>d[1]===c.country&&d[2]===c.tier),names=[c.name,c.officialName,c.key].filter(Boolean);
+ const exact=pool.filter(d=>names.some(n=>normalized(n)===normalized(d[0])));
+ if(exact.length===1)return exact[0];if(exact.length>1)return null;
+ const keys=new Set(names.map(fdClubNameKey).filter(k=>k.length>=4)),matches=pool.filter(d=>keys.has(fdClubNameKey(d[0])));
+ return matches.length===1?matches[0]:null;
+}
 function estimateClub(c){
-  let known=originalDefs.find(d=>d[1]===c.country&&normalized(d[0])===normalized(c.name));
+  let known=fdKnownClubPrior(c);
   if(known)return [c.name,c.country,c.tier,...known.slice(3)];
   let top=regionRep[c.country]||48, q=clamp(top-8-(c.tier-1)*13,33,85);
   return [c.name,c.country,c.tier,q,q,Math.max(3,Math.round(12*Math.pow(q/45,4)*(c.tier===1?1:.6)))];
@@ -122,7 +137,7 @@ const previousBuildClub=buildClub;
 buildClub=function(d,i){
  const c=previousBuildClub(d,i), r=realClubs[i];
  c.facilities=facilities(c);
- if(window.fdCreatingReal&&r){c.sourceKey=r.key;c.sourceLeague=r.league;c.stadium=r.stadium;c.city=r.city;c.initialCoach=r.coach;c.sourceURL=r.source;c.crestURL=r.logo;c.crestLicense=r.logoLicense;c.sourceCoachCandidates=r.coachCandidates;}
+ if(window.fdCreatingReal&&r){c.fdClubPrior=fdKnownClubPrior(r)?'matched-model':'league-model';c.sourceKey=r.key;c.sourceLeague=r.league;c.stadium=r.stadium;c.city=r.city;c.initialCoach=r.coach;c.sourceURL=r.source;c.crestURL=r.logo;c.crestLicense=r.logoLicense;c.sourceCoachCandidates=r.coachCandidates;}
  return c;
 };
 const previousSeed=seedRoster;
@@ -203,10 +218,36 @@ const oldWorld=world;
 world=function(){return oldWorld()+sourceCatalog()};
 const oldFinance=finance;
 finance=function(){const c=me();if(!c)return oldFinance();return oldFinance()+'<div class="card"><h3>Kulüp bilgileri</h3><p>'+esc(c.stadium||'Stadyum bilgisi yok')+' · '+esc(c.city||'')+'</p><p>Kaynak başlangıç teknik direktörü: '+esc(c.initialCoach||'Bilinmiyor')+'</p><p>'+crest(c)+'</p>'+facilityPanel(c)+'</div>'};
+// Read-only player dossier. No re-rating, no additional save fields.
+function fdProfileAttributeRows(p,group){
+ return (attrGroups[group]||[]).map(name=>{const raw=p.attrs?.[name],value=typeof raw==='number'&&Number.isFinite(raw)&&raw>=1&&raw<=20?raw:null;return {name,value}});
+}
+function fdProfileKeyAttributes(p){
+ const groups=p.pos==='GK'?['Kalecilik','Zihinsel','Fiziksel']:['Teknik','Zihinsel','Fiziksel'];
+ const keys=fdAttributeRoles[p.pos]?.[0]||[],all=groups.flatMap(g=>fdProfileAttributeRows(p,g));
+ return all.filter(r=>r.value!==null&&keys.includes(r.name)).sort((a,b)=>b.value-a.value||a.name.localeCompare(b.name,'tr')).slice(0,4);
+}
+function fdProfileAttributeDesk(p){
+ const groups=Object.keys(attrGroups).filter(g=>g!=='Kalecilik'||p.pos==='GK'),key=fdProfileKeyAttributes(p),c=club(p.club);
+ const row=r=>'<div class="fd-attribute-row"><span>'+esc(r.name)+'</span><div class="fd-attribute-track" aria-hidden="true"><span style="width:'+(r.value===null?0:r.value*5)+'%"></span></div><b class="'+(r.value===null?'muted':r.value>=16?'good':r.value<=7?'warn':'')+'">'+(r.value??'—')+'</b></div>';
+ return '<section class="fd-attribute-desk" aria-label="Futbolcu özellikleri"><div class="fd-dossier-top"><div><div class="fd-elite-eyebrow">OYUNCU ANALİZİ</div><h3>Özellik profili</h3><small>1–20 oyun puanları · ölçülmüş gerçek performans değildir</small></div>'+(c?'<div class="fd-dossier-crest">'+fdVisualEmblem(c)+'</div>':'')+'</div>'+
+ '<div class="fd-dossier-highlights">'+key.map(r=>'<div><small>'+esc(r.name)+'</small><strong>'+r.value+'<small>/20</small></strong></div>').join('')+'</div>'+
+ '<div class="fd-dossier-groups">'+groups.map(g=>'<section class="fd-dossier-group card"><h3>'+esc(g)+'</h3>'+fdProfileAttributeRows(p,g).map(row).join('')+'</section>').join('')+'</div></section>';
+}
+function fdUpgradeProfileAttributes(el,p){
+ // Only replace the original direct-child attribute tables, never other extensions.
+ if(!el?.querySelectorAll)return;
+ const headings=Array.from(el.querySelectorAll(':scope > h3')).filter(n=>Object.hasOwn(attrGroups,n.textContent.trim())&&n.nextElementSibling?.classList.contains('tablewrap'));
+ if(!headings.length)return;
+ headings[0].insertAdjacentHTML('beforebegin',fdProfileAttributeDesk(p));
+ for(const h of headings){h.nextElementSibling.remove();h.remove()}
+}
 const oldPlayerProfile=playerProfile;
 playerProfile=function(id){
- oldPlayerProfile(id);let p=S.players.find(x=>x.id===id);if(!p||p.dataSource!=='real-source')return;
- const el=$('modalContent'),notice=el.querySelector('.notice');
+ oldPlayerProfile(id);let p=playerById(id);if(!p)return;
+ const el=$('modalContent');fdUpgradeProfileAttributes(el,p);
+ if(p.dataSource!=='real-source')return;
+ const notice=el.querySelector('.notice');
  if(notice)notice.innerHTML='Gerçek kaynak oyuncusu · <a target="_blank" rel="noopener noreferrer" href="'+safeLink(p.sourceURL)+'">Kaynak kaydı</a>. Yetenek, potansiyel, kişilik, maaş, değer, kesin mevki, kilo ve ayak simülasyon tahminidir. '+(!p.birthDate?'Doğum tarihi bilinmiyor; yaş tahmini. ':'')+(!p.heightVerified?'Boy tahmini. ':'')+'Diller simülasyon tahminidir; doğrulanmış dil bilgisi değildir.';
  const e=p.fdPriorLeague;
  el.insertAdjacentHTML('beforeend','<div class="card"><h3>Özelliklerin veri dayanağı</h3><p>'+ (p.fdAttributeModel===2?'Küresel mevki modeli v2 · 1–20 puanlar oyun tahminidir.':'Önceki kariyer modeli · mevcut gelişim korunuyor.')+'</p><p>Mevki: '+(p.fdPositionSource==='source-specific'?'Kaynakta ayrıntılı':p.fdPositionSource==='role-estimate'?'Geniş kaynak rolünden tahmin':'Önceki/özel kaynak düzeltmesi')+'</p>'+(e?'<p>2025/26 aynı kulüpte kaynak lig kaydı: '+e.apps+' maç · '+(e.goals??'bilinmiyor')+' gol · '+(e.assists??'bilinmiyor')+' asist. '+(e.apps>=8?'Sınırlı performans kalibrasyonunda kullanıldı.':'Örneklem düşük; gol/asist kalibrasyonu yapılmadı.')+'</p>':'<p>Eşleşen geçmiş lig kaydı yok; mevki ve kulüp gücü tahmini kullanılıyor.</p>')+'</div>');
