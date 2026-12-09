@@ -415,3 +415,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-pass-key{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:10px;overflow-wrap:anywhere;margin:7px 0}
 .fd-telemetry-team>small{display:block;line-height:1.4;color:var(--mut)}
 @media(max-width:700px){.fd-telemetry-grid{grid-template-columns:1fr}}
+
+/* Shot replay studio: controls are local to the report; no match simulation. */
+.fd-replay{min-width:0;margin:12px 0}
+.fd-replay label{display:block;font-size:12px}
+.fd-replay-select{display:block;max-width:100%;width:100%;margin:5px 0 10px}
+.fd-replay-title{margin:10px 0 3px;overflow-wrap:anywhere}
+.fd-replay-meta{font-size:12px;line-height:1.5;margin:0 0 8px;overflow-wrap:anywhere}
+.fd-replay-pitch{display:block;width:100%;height:auto;max-height:340px;border-radius:6px}
+.fd-replay-status{font-size:12px;min-height:25px;font-weight:800;text-align:center;padding:7px;color:var(--text)}
+.fd-replay[data-result=goal] .fd-replay-status{color:var(--accent)}
+.fd-replay-controls{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:7px}
+.fd-replay-controls button{min-height:42px;min-width:0;white-space:normal}
+.fd-replay .fd-replay-scrub{display:grid;grid-template-columns:auto minmax(0,1fr) 34px;align-items:center;gap:8px;margin:12px 0}
+.fd-replay-range{width:100%;min-width:0;margin:0}
+.fd-replay-progress{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:400px){.fd-replay .fd-replay-scrub{grid-template-columns:minmax(0,1fr) 34px}.fd-replay-scrub input{grid-column:1}.fd-replay-progress{grid-column:2}}
