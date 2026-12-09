@@ -102,7 +102,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await cards.first().scrollIntoViewIfNeeded();await page.screenshot({path:'ui-previews/13-player-cards-mobile.png',animations:'disabled'});
  await page.setViewportSize({width:1280,height:900});
  await page.locator('.fd-slot-main').first().click();
- assert.equal(await page.locator('.fd-pos-grid .fd-pos').count(),12);
+ assert.equal(await page.locator('.fd-pos-grid:visible .fd-pos').count(),12);
  assert(await page.locator('.fd-slot.poor').count()>0);
  const target=page.locator('.fd-slot').filter({has:page.locator('.fd-slot-main small').filter({hasText:'Doğal'})}).last();
  // Select a bench outfield player and place them into their best available slot.
@@ -115,8 +115,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  const profileBefore=await page.evaluate(()=>JSON.stringify(S));
  await page.locator('.fd-info').first().click();
  assert(await page.getByRole('heading',{name:'Özellik profili',exact:true}).isVisible());
- assert(await page.locator('.fd-attribute-row').count()>=28);
- assert(await page.locator('.fd-dossier-highlights>div').count()<=4);
+ assert(await page.evaluate(()=>{const p=playerById(S.lineup[0]),n=document.querySelectorAll('#modalContent .fd-dossier-attr').length;return n>0&&n===fdDossierGroups(p,attrGroups).reduce((a,g)=>a+g.attrs.length,0)}));
+ assert.equal(await page.locator('#modalContent .fd-dossier-metrics .fd-metric').count(),6);
  assert.equal(await page.evaluate(()=>JSON.stringify(S)),profileBefore);
  assert(await page.locator('.fd-player-hero[data-role][data-tier]').isVisible());
  assert(await page.locator('.fd-player-hero .fd-avatar-art').isVisible());
@@ -124,14 +124,20 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  fs.mkdirSync('ui-previews',{recursive:true});
  await page.screenshot({path:'ui-previews/09-player-dossier-desktop.png',animations:'disabled'});
  await page.setViewportSize({width:390,height:844});
- assert(await page.locator('.fd-attribute-desk').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+ assert(await page.locator('#modalContent .fd-dossier-groups').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
  await page.screenshot({path:'ui-previews/09-player-dossier-mobile.png',animations:'disabled'});
  await page.setViewportSize({width:1280,height:900});
  assert(await page.getByText('Sağlık ve maç uygunluğu',{exact:true}).isVisible());
- assert(await page.getByText('Performans verileri',{exact:true}).isVisible());
+ assert(await page.getByRole('heading',{name:'Sezon performansı',exact:true}).isVisible());
  await page.locator('#modalContent h2').first().click();assert(await page.locator('#modal').isVisible());
  await page.mouse.click(2,2);await page.locator('#modal').waitFor({state:'hidden'});
  await page.locator('.fd-info').first().click();await page.keyboard.press('Escape');await page.locator('#modal').waitFor({state:'hidden'});
+ await page.evaluate(()=>{window.__renewBefore=JSON.stringify(S);fdRenewDialog(roster(me().id)[0].id)});
+ assert(await page.locator('#fdRenewPreview').isVisible());
+ await page.locator('#fdRenewWage').fill('1');
+ assert(await page.locator('#fdRenewSubmit').isDisabled());
+ assert(await page.evaluate(()=>JSON.stringify(S)===__renewBefore));
+ await page.evaluate(()=>closeModal());
  // Isolate negotiation UI from the full transfer market: opening and rejecting must not move players.
  await page.evaluate(()=>{const p=roster(me().id).find(p=>p.pos!=='GK'),b=S.clubs.find(c=>c.id!==me().id);window.__saleTest={id:p.id,buyer:b.id,club:p.club};window.__saleOptions=fdSaleOptions;fdSaleOptions=()=>[{buyer:b.id,fee:100000,wage:800,interest:80,missing:2,gain:10,years:3}];fdSaleNegotiate(p.id,b.id)});
  await page.locator('#fdSaleCounter').fill('999999999');await page.getByRole('button',{name:'Karşı teklif gönder',exact:true}).click();assert((await page.locator('#fdSaleCounterResult').textContent()).includes('kabul etmiyor'));assert.equal(await page.evaluate(()=>playerById(__saleTest.id).club),await page.evaluate(()=>__saleTest.club));

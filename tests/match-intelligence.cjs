@@ -509,3 +509,9 @@ assert(run('(()=>{const c={ban:1},team=[{injury:2,fdBan:1,contract:1}],before=JS
 
 run(analyticsSource.slice(analyticsSource.indexOf('function fdCompletionItems(')));
 assert(run('fdCompletionItems([{id:"audio",scope:["a","b"]},{id:"squad",scope:["c"]}]).map(x=>x.id+":"+x.state).join(",")==="audio-01:excluded,audio-02:excluded,squad-01:unverified"'));
+
+const renewalSource=fs.readFileSync('public/contracts.js','utf8');
+run(slice(renewalSource,'function fdRenewEvaluation(','function fdRenewCurrent('));
+assert(run('(()=>{const p={id:1,club:1,wage:1000,morale:80},c={id:1,revenue:100000},before=JSON.stringify([p,c]),q=fdRenewEvaluation(p,c,1500,3,50000,4000,false);return q.ok&&q.delta===6000&&q.total===54000&&Math.abs(q.headroom-10000)<.001&&JSON.stringify([p,c])===before})()'));
+assert(run('(()=>{const p={club:1,wage:1000,morale:40},c={id:1,revenue:100000};return !fdRenewEvaluation(p,c,1299,3,50000,0,false).ok&&fdRenewEvaluation(p,c,1300,3,50000,0,false).ok&&!fdRenewEvaluation(p,c,1300,3,67000,0,false).ok&&!fdRenewEvaluation(p,c,1300,3,50000,0,true).ok&&!fdRenewEvaluation(p,{...c,ban:1},1300,3,50000,0,false).ok&&!fdRenewEvaluation(p,c,NaN,3,50000,0,false).ok&&!fdRenewEvaluation(p,c,1300,6,50000,0,false).ok})()'));
+console.log('Renewal preview: matching payroll limit, reservations, low morale, bans, encumbrances, invalid terms and read-only calculation passed');
