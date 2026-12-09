@@ -28,3 +28,6 @@ The live match controls expose a local-only experimental dialog, starting a sepa
 
 ### Rendering cadence regression
 Avoid allocating simulation snapshots when no fixed step occurs. Numeric epsilon prevents floating-point undercount of elapsed steps. Regression checks 4,200 frame intervals at 30/60/120 Hz input cadences and 1/5/10/20× speeds; exact expected ticks, interpolation, bounded catch-up and immutable snapshots. This is a synthetic timing test, not measured browser/device frame rate.
+
+### Follow camera and recorded position replays
+Damped, clamped full-pitch/ball-follow camera; motion direction glyphs derived from actor velocity. Capture bounded fixed-step snapshots of real engine events, retain at most 12 clips with up to 8 s pre-roll and 3 s post-roll, prioritize goal/save over related shots, replay without stepping the simulation or mutating career state. Playback is latest-clip only; highlight-only viewing and replay selection are not implemented. Source timing and replay invariants tested; browser/device validation pending.
