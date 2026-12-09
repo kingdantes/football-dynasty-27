@@ -1,6 +1,5 @@
 'use strict';
-// Auto-loader for all Football Dynasty simulation modules
-// Include this once in index.html to activate the modular systems
+// Loads all simulation modules then the integration layer
 
 (function() {
   const modules = [
@@ -18,13 +17,24 @@
     'game-modes.js',
     'scouting-network.js',
     'stadium-sponsors.js',
-    'statistics-center.js'
+    'statistics-center.js',
+    'fd-integration.js'
   ];
-  modules.forEach(src => {
+  let loaded = 0;
+  function loadNext() {
+    if (loaded >= modules.length) {
+      console.log('[FD] All modules + integration loaded');
+      return;
+    }
     const s = document.createElement('script');
-    s.src = src;
-    s.async = false;
+    s.src = modules[loaded++];
+    s.onload = loadNext;
+    s.onerror = loadNext;
     document.head.appendChild(s);
-  });
-  console.log('[FD] Simulation modules loader active');
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', loadNext);
+  } else {
+    loadNext();
+  }
 })();
