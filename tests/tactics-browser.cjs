@@ -17,6 +17,10 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.route('https://fd-art.test/assets/stadiums/**',route=>{
   const file=route.request().url().split('/').pop();return venues.some(x=>x+'.webp'===file)?route.fulfill({path:'public/assets/stadiums/'+file,contentType:'image/webp'}):route.abort();
  });
+ const moments=['goal','shot','signing','champion'];
+ await page.route('https://fd-art.test/assets/moments/**',route=>{
+  const file=route.request().url().split('/').pop();return moments.some(x=>x+'.webp'===file)?route.fulfill({path:'public/assets/moments/'+file,contentType:'image/webp'}):route.abort();
+ });
  await page.setContent(html.replace('<head>','<head><base href="https://fd-art.test/">'));
  await page.addStyleTag({path:'public/tactics.css'});
  for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js','public/foundation.js'])await page.addScriptTag({path:p});
@@ -26,6 +30,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(portraits.every(Boolean),'All 12 avatar images must decode');
  const stadiumArt=await page.evaluate(async names=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===768&&img.naturalHeight>=430);img.onerror=()=>resolve(false);img.src='assets/stadiums/'+name+'.webp'}))),venues);
  assert(stadiumArt.every(Boolean),'All four fictional stadium assets must decode');
+ const momentArt=await page.evaluate(async names=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===640&&img.naturalHeight>=359);img.onerror=()=>resolve(false);img.src='assets/moments/'+name+'.webp'}))),moments);
+ assert(momentArt.every(Boolean),'All four original moment images must decode');
  fs.mkdirSync('ui-previews',{recursive:true});
  await page.screenshot({path:'ui-previews/10-cinematic-login.png',animations:'disabled'});
  await page.evaluate(()=>{document.getElementById('cloudgate').classList.add('hidden');document.getElementById('app').classList.remove('hidden');gameCloud.load(null)});
@@ -115,6 +121,15 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>{for(let i=0;i<8&&!fdLeagueFixtureNow(me());i++)advance(1)});
  await page.getByRole('button',{name:'Maç merkezi',exact:true}).click();await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
  assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.locator('.fd-live-pitch circle').count()>10);
+ assert.equal(await page.locator('.fd-match-moment .fd-moment').getAttribute('data-moment'),'neutral');
+ // Render a controlled event fixture without changing the actual match or career.
+ await page.evaluate(()=>{const pitch=document.querySelector('.fd-live-pitch'),before=JSON.stringify(fdLive),side=fdLive.sides[1],m={...fdLive,minute:12,events:[{kind:'goal',minute:12,team:side.id,player:'Test goal'}],visual:{kind:'goal',team:side.id}};fdMomentRefresh($('modalContent'),m);if(pitch!==document.querySelector('.fd-live-pitch')||JSON.stringify(fdLive)!==before)throw Error('Moment altered match state or pitch')});
+ assert.equal(await page.locator('.fd-match-moment .fd-moment').getAttribute('data-moment'),'goal');
+ assert(await page.locator('.fd-match-moment').getByText('Test goal',{exact:false}).isVisible());
+ assert((await page.locator('.fd-match-moment .fd-moment').evaluate(n=>getComputedStyle(n).backgroundImage)).includes('goal.webp'));
+ await page.screenshot({path:'ui-previews/16-goal-moment-fixture.png',animations:'disabled'});
+ await page.evaluate(()=>fdMomentRefresh($('modalContent'),fdLive));
+ assert.equal(await page.locator('.fd-match-moment .fd-moment').getAttribute('data-moment'),'neutral');
  const venue=page.locator('.fd-venue-banner');
  assert(await venue.isVisible());
  assert.equal(await venue.getAttribute('data-venue'),await page.evaluate(()=>fdVenueInfo(club(fdLive.sides.find(s=>s.home).id)).scene));
