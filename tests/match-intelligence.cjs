@@ -334,3 +334,11 @@ assert(run('fdSellerQuote(pricePlayer(),priceClub({debt:180000000,cash:1000000})
 assert(run('(()=>{const p=pricePlayer(),c=priceClub(),before=JSON.stringify([p,c]);const a=fdSellerQuote(p,c,1),b=fdSellerQuote(p,c,1);return JSON.stringify(a)===JSON.stringify(b)&&JSON.stringify([p,c])===before&&p.value===20000000})()'));
 assert(run('(()=>{for(const contract of [0,1,2,3,5,10])for(const ability of [28,55,95])for(const debt of [0,3e8]){const p=pricePlayer({contract,ability,potential:98}),q=fdSellerQuote(p,priceClub({debt}),1);if(!Number.isFinite(q.fee)||q.fee<p.value*.38||q.fee>p.value*1.60)return false}return true})()'));
 console.log('Contract-aware market: scope, expiry, importance, distress, deterministic bounded quotes and free agents passed');
+run(slice(studioSrc,'function fdPitchXY(','function fdMotionTransform('));
+assert(run('[1000,9999,10000,24999,25000,54999,55000,100000].map(fdVenueClass).join(",")==="local,local,city,city,arena,arena,grand,grand"'));
+assert(run('(()=>{const c=economyFixture(),before=JSON.stringify(c),v=fdVenueInfo(c);return v.capacity>=1000&&v.attendance<=v.capacity&&v.occupancy>=0&&v.occupancy<=100&&before===JSON.stringify(c)})()'));
+assert(run('(()=>{const c=economyFixture();c.fdCommercial=fdCommercialDefaults(c);c.fdCommercial.capacity=55000;return fdVenueInfo(c).scene==="grand"&&fdVenueInfo(c).capacity===55000})()'));
+assert(run('fdVenueInfo(null).capacity===null'));
+assert(run('(()=>{const s={id:1,home:true,slots:["GK","CB","CM","ST"],tactic:"balanced"},a=fdMotionCoordinates({minute:10,visual:{team:1,x:0,y:0}},s,0),b=fdMotionCoordinates({minute:10,visual:{team:2,x:100,y:100}},s,0);return a[0]===b[0]&&a[1]<b[1]})()'));
+assert(run('(()=>{for(const home of [true,false])for(const tactic of ["attack","balanced","defense"])for(const pos of ["GK","CB","LB","RB","DM","CM","AM","LM","RM","LW","RW","ST"])for(const x of [0,50,100])for(const y of [0,50,100]){const s={id:1,home,tactic,slots:[pos]},m={minute:27,visual:{team:1,x,y}},a=fdMotionCoordinates(m,s,0),b=fdMotionCoordinates(m,s,0);if(a[0]<8||a[0]>112||a[1]<8||a[1]>72||JSON.stringify(a)!==JSON.stringify(b))return false}return true})()'));
+console.log('Stadium class boundaries, read-only estimates, expansion and deterministic role motion passed');
