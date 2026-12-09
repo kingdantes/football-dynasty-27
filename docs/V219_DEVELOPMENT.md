@@ -139,3 +139,6 @@ Add a user-controlled fast simulation to the next period boundary. Every physics
 
 ### Period-clock report correctness
 Preserve absolute elapsed seconds for replay and independent period/minute/addedMinute for career events and shots. Correct 45/90/105 breaks, keep extra-time stoppage in its actual period, render 45+2 etc. Legacy reports without addedMinute remain unchanged. Source engine and career tests passed; browser and full-world CI still require confirmation. No deployment.
+
+### Live fixture receipt safeguards
+Revalidate current year/week, exact fixture and cup round, manager retirement and absence of another pending result before advancing. Pending is cleared only after writer success; if advance returns without consuming it, surface a warning (strict CI throws). Tests execute actual finish and pending-consumer functions against a minimal scheduler, including duplicate save, stale fixtures, retirement, missing consumption and writer failure. Not transactional rollback: a failed weekly advancement may have already modified other career state; full browser and world validation remain required. No deployment.
