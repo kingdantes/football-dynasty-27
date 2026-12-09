@@ -17,7 +17,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Check hosting files
@@ -39,6 +39,9 @@ jobs:
           node --check public/contracts.js
           node --check public/competitions.js
           node --check public/save-codec.js
+          node --check public/spatial-engine.js
+          node --check public/spatial-view.js
+          node --check public/spatial-career.js
           node --check public/match-engine.js
           node --check public/club-life.js
           node --check public/national.js
@@ -48,6 +51,9 @@ jobs:
           node --check public/foundation.js
           node tests/foundation.cjs
           node tests/match-intelligence.cjs
+          node tests/spatial-engine.cjs
+          node tests/spatial-view.cjs
+          node tests/spatial-career.cjs
           node tests/shared-room.cjs
           node tests/world-smoke.cjs
       - name: Verify browser interactions
@@ -72,7 +78,13 @@ jobs:
                cmp -s public/index.html /tmp/fd-live-index.html &&
                cmp -s public/career-hub.js /tmp/fd-live-hub.js &&
                curl --fail --silent --show-error --location --compressed --max-time 30 "https://football-dynasty-27.web.app/tactics.css?release=$GITHUB_SHA" -o /tmp/fd-live-style.css &&
-               cmp -s public/tactics.css /tmp/fd-live-style.css; then
+               cmp -s public/tactics.css /tmp/fd-live-style.css &&
+               curl --fail --silent --show-error --location --compressed --max-time 30 "https://football-dynasty-27.web.app/spatial-engine.js?release=$GITHUB_SHA" -o /tmp/fd-live-spatial-engine.js &&
+               cmp -s public/spatial-engine.js /tmp/fd-live-spatial-engine.js &&
+               curl --fail --silent --show-error --location --compressed --max-time 30 "https://football-dynasty-27.web.app/spatial-view.js?release=$GITHUB_SHA" -o /tmp/fd-live-spatial-view.js &&
+               cmp -s public/spatial-view.js /tmp/fd-live-spatial-view.js &&
+               curl --fail --silent --show-error --location --compressed --max-time 30 "https://football-dynasty-27.web.app/spatial-career.js?release=$GITHUB_SHA" -o /tmp/fd-live-spatial-career.js &&
+               cmp -s public/spatial-career.js /tmp/fd-live-spatial-career.js; then
               echo "Public HTML and hub script match this release"
               exit 0
             fi
