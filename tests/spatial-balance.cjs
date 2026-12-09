@@ -7,8 +7,8 @@ const scenarios=[['equal',13,13,'normal','mixed'],['smallGap',15,12,'normal','mi
 for(const [name,a,b,press,build] of scenarios)for(const seed of [7,42,219]){
  const g=F.create([team(1,true,a,press,build),team(2,false,b)],seed,{addedTime:true});
  while(!g.finished&&g.tick<33000){F.step(g);if(g.halfTime)F.resume(g)}
- assert(g.finished);assert(g.stats.every(q=>q.completed<=q.passes&&q.onTarget<=q.shots));
+ assert(g.finished);for(let team=0;team<2;team++){const q=g.stats[team],p=F.performanceReport(g,team);assert(q.assists<=q.goals&&q.keyPasses<=q.shots&&q.throughCompleted<=q.throughBalls&&q.xa<=q.xg+1e-7);for(const k of ['assists','keyPasses','throughBalls','throughCompleted','cutbacks'])assert.equal(p.reduce((n,r)=>n+r[k],0),q[k]);assert(Math.abs(p.reduce((n,r)=>n+r.xa,0)-q.xa)<1e-7)}assert(g.stats.every(q=>q.completed<=q.passes&&q.onTarget<=q.shots));
  rows.push({name,seed,score:g.score,addedMinutes:(g.tick-F.FULL)/300,stats:g.stats});
 }
 const sum=k=>rows.reduce((n,r)=>n+r.stats.reduce((m,q)=>m+q[k],0),0);
-console.log(JSON.stringify({matches:rows.length,goals:sum('goals'),xg:sum('xg'),bigChances:sum('bigChances'),shots:sum('shots'),onTarget:sum('onTarget'),passes:sum('passes'),completed:sum('completed'),passRate:sum('completed')/sum('passes'),fouls:sum('fouls'),yellows:sum('yellows'),reds:sum('reds'),penalties:sum('penalties'),corners:sum('corners'),addedMinutes:rows.map(r=>r.addedMinutes),results:rows.map(r=>({name:r.name,seed:r.seed,score:r.score}))},null,2));
+console.log(JSON.stringify({matches:rows.length,goals:sum('goals'),assists:sum('assists'),keyPasses:sum('keyPasses'),xa:sum('xa'),throughBalls:sum('throughBalls'),throughCompleted:sum('throughCompleted'),cutbacks:sum('cutbacks'),xg:sum('xg'),bigChances:sum('bigChances'),shots:sum('shots'),onTarget:sum('onTarget'),passes:sum('passes'),completed:sum('completed'),passRate:sum('completed')/sum('passes'),fouls:sum('fouls'),yellows:sum('yellows'),reds:sum('reds'),penalties:sum('penalties'),corners:sum('corners'),addedMinutes:rows.map(r=>r.addedMinutes),results:rows.map(r=>({name:r.name,seed:r.seed,score:r.score}))},null,2));
