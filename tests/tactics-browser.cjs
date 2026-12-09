@@ -86,6 +86,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:/Dengeli Esnek başlangıç/}).click();
  await page.evaluate(()=>go('squad'));
  assert.equal(await page.locator('.fd-strategy-card').count(),3);
+ await page.evaluate(()=>{window.__allStrategyBefore=JSON.stringify(S)});
+ await page.getByRole('button',{name:'Tüm stratejileri karşılaştır',exact:true}).click();
+ assert.equal(await page.locator('.fd-strategy-card').count(),await page.evaluate(()=>Object.keys(modes).length));
+ assert(await page.evaluate(()=>{const c=me(),current=choose(c,S.mode,S.formation,true),rows=fdLineupPreviews(c,current,true);return rows.every(r=>JSON.stringify(r.line)===JSON.stringify(choose(c,r.mode,S.formation,true,true)))&&JSON.stringify(S)===__allStrategyBefore}));
+ await page.getByRole('button',{name:'Temel üç stratejiyi göster',exact:true}).click();
+ assert.equal(await page.locator('.fd-strategy-card').count(),3);
+
  await page.evaluate(()=>{window.__formationCompareBefore=JSON.stringify(S)});
  await page.getByRole('button',{name:'Dizilişleri karşılaştır',exact:true}).click();
  assert.equal(await page.locator('#fdFormationCompare tbody tr').count(),await page.evaluate(()=>Object.keys(formationMap).length));

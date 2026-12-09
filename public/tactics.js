@@ -233,10 +233,13 @@ function fdLineupPreviewSummary(line,bench,current,find,slots,compatible){
  const old=new Set(current.filter(id=>id!=null));
  return {filled:players.length,ability:avg('ability'),fitness:avg('fitness'),age:avg('age'),young:players.filter(p=>p.age<=21).length,changed:players.filter(p=>!old.has(p.id)).length,natural:starters.filter(q=>q.p&&compatible(q.pos,q.p)>=.99).length,starters,bench:bench.map(find).filter(Boolean)};
 }
-function fdLineupPreviews(c,current){
+let fdLineupCompareAll=false;
+function fdToggleLineupCompare(){fdLineupCompareAll=!fdLineupCompareAll;render()}
+function fdLineupPreviews(c,current,all=false){
  if(!c||!S||S.fdShared||c.id!==S.manager.club)return [];
  const slots=formationMap[S.formation]||POS;
- return ['best','rotation','young'].map(mode=>{
+ const keys=all?Object.keys(modes):['best','rotation','young'];
+ return keys.map(mode=>{
   const line=choose(c,mode,S.formation,true,true),bench=chooseBench(c,line,mode);
   return {mode,line,bench,...fdLineupPreviewSummary(line,bench,current,playerById,slots,fit),benchIds:bench};
  });
@@ -255,7 +258,7 @@ function fdFormationComparePanel(c,current){
  return '<section class="card" id="fdFormationCompare"><h3>Diziliş karşılaştırması</h3><p class="muted">Mevcut kadro stratejisiyle bütün dizilişleri hesaplar. Sıralama önce dolu mevki, sonra doğal mevki ve yetenek ortalamasına göredir. Maç sonucu tahmini değildir.</p><button type="button" aria-expanded="'+fdFormationCompareOpen+'" onclick="fdToggleFormationCompare()">'+(fdFormationCompareOpen?'Karşılaştırmayı gizle':'Dizilişleri karşılaştır')+'</button>'+(fdFormationCompareOpen?table(['Diziliş','Hazır','Doğal mevki','Yetenek','Kondisyon','Yeni oyuncu','İşlem'],fdFormationCompareRows(c,current).map(r=>({cells:[esc(r.formation)+(r.formation===S.formation?' · Mevcut':''),r.filled+'/11',r.natural+'/11',r.ability??'—',r.fitness==null?'—':r.fitness+'%',r.changed,r.formation===S.formation?'Mevcut':'<button type="button" onclick="setFormation(\''+r.formation+'\')">Dizilişi uygula</button>']}))):'')+'</section>';
 }
 function fdLineupPreviewPanel(c,current){
- const rows=fdLineupPreviews(c,current);if(!rows.length)return '';
+ const rows=fdLineupPreviews(c,current,fdLineupCompareAll);if(!rows.length)return '';
  const n=v=>v==null?'—':String(v).replace('.',',');
- return '<section class="card fd-strategy-preview"><div class="fd-kicker">AKILLI KADRO</div><h3>Üç kadroyu karşılaştır</h3><p class="muted">Bunlar gerçek seçim motorunun ön izlemeleridir. Sabitlenen oyuncular, kadro dışı kararları, sakatlık ve cezalar korunur. Stratejiyi uygularsan manuel mevki seçimleri varsa onayla temizlenir; genç stratejisi yaş sınırı değil, öncelik uygular.</p><div class="fd-strategy-grid">'+rows.map(r=>'<article class="fd-strategy-card"><h4>'+esc(modes[r.mode])+(S.mode===r.mode?' · Mevcut':'')+'</h4><div class="fd-strategy-metrics"><div><small>Yetenek</small><strong>'+n(r.ability)+'</strong></div><div><small>Kondisyon</small><strong>'+n(r.fitness)+'%</strong></div><div><small>Yaş</small><strong>'+n(r.age)+'</strong></div><div><small>Yeni ilk 11 oyuncusu</small><strong>'+r.changed+'</strong></div></div><p>'+r.filled+'/11 hazır · '+r.natural+' doğal mevki · '+r.young+' U21</p><details><summary>İlk 11 ve yedekleri gör</summary><ol>'+r.starters.map(q=>'<li>'+esc(q.pos)+' · '+(q.p?esc(q.p.name):'Boş')+'</li>').join('')+'</ol><p><b>Yedekler:</b> '+(r.bench.length?r.bench.map(p=>esc(p.name)).join(', '):'Yok')+'</p></details><button type="button" onclick="setMode(\''+r.mode+'\')">Bu stratejiyi uygula</button></article>').join('')+'</div></section>';
+ return '<section class="card fd-strategy-preview"><div class="fd-kicker">AKILLI KADRO</div><h3>'+ (fdLineupCompareAll?'Tüm kadro stratejileri':'Üç kadroyu karşılaştır')+'</h3><button type="button" aria-expanded="'+fdLineupCompareAll+'" onclick="fdToggleLineupCompare()">'+(fdLineupCompareAll?'Temel üç stratejiyi göster':'Tüm stratejileri karşılaştır')+'</button><p class="muted">Bunlar gerçek seçim motorunun ön izlemeleridir. Sabitlenen oyuncular, kadro dışı kararları, sakatlık ve cezalar korunur. Stratejiyi uygularsan manuel mevki seçimleri varsa onayla temizlenir; genç stratejisi yaş sınırı değil, öncelik uygular.</p><div class="fd-strategy-grid">'+rows.map(r=>'<article class="fd-strategy-card"><h4>'+esc(modes[r.mode])+(S.mode===r.mode?' · Mevcut':'')+'</h4><div class="fd-strategy-metrics"><div><small>Yetenek</small><strong>'+n(r.ability)+'</strong></div><div><small>Kondisyon</small><strong>'+n(r.fitness)+'%</strong></div><div><small>Yaş</small><strong>'+n(r.age)+'</strong></div><div><small>Yeni ilk 11 oyuncusu</small><strong>'+r.changed+'</strong></div></div><p>'+r.filled+'/11 hazır · '+r.natural+' doğal mevki · '+r.young+' U21</p><details><summary>İlk 11 ve yedekleri gör</summary><ol>'+r.starters.map(q=>'<li>'+esc(q.pos)+' · '+(q.p?esc(q.p.name):'Boş')+'</li>').join('')+'</ol><p><b>Yedekler:</b> '+(r.bench.length?r.bench.map(p=>esc(p.name)).join(', '):'Yok')+'</p></details><button type="button" onclick="setMode(\''+r.mode+'\')">Bu stratejiyi uygula</button></article>').join('')+'</div></section>';
 }
