@@ -231,8 +231,14 @@ function fdStudioParticipantRows(s,other,view='pitch',order='position'){
 }
 function fdStudioRisk(r){return r.red?'Kırmızı kart':r.injury?'Sakatlık':!r.id?'Boş':r.fitness<60?'Kritik kondisyon':r.yellow?'Sarı kart':r.fitness<75?'Yorgun':'Hazır'}
 function fdStudioShare(a,b){return a+b>0?Math.round(a/(a+b)*100):50}
-let fdStudioView={match:null,events:0,filter:'all',squadView:'pitch',squadSort:'position'};
-function fdStudioSync(m){if(fdStudioView.match!==m){fdStudioView.match=m;fdStudioView.filter='all';fdStudioView.squadView='pitch';fdStudioView.squadSort='position';fdAutoPauseNotice=''}fdStudioView.events=m.events.length}
+function fdStudioRate(success,attempts){return Number.isFinite(success)&&Number.isFinite(attempts)&&attempts>0&&success>=0&&success<=attempts?Math.round(success/attempts*100):null}
+function fdStudioAdvanced(s){
+ const count=k=>Number.isFinite(s[k])&&s[k]>=0?s[k]:0;
+ return {passes:count('passes'),completed:count('completed'),tackles:count('tackles'),saves:count('saves'),passRate:fdStudioRate(count('completed'),count('passes')),shotRate:fdStudioRate(count('onTarget'),count('shots'))};
+}
+let fdStudioView={match:null,events:0,filter:'all',squadView:'pitch',squadSort:'position',advanced:false};
+function fdStudioSetAdvanced(el){if(el.isConnected&&fdLive)fdStudioView.advanced=el.open}
+function fdStudioSync(m){if(fdStudioView.match!==m){fdStudioView.match=m;fdStudioView.filter='all';fdStudioView.squadView='pitch';fdStudioView.squadSort='position';fdStudioView.advanced=false;fdAutoPauseNotice=''}fdStudioView.events=m.events.length}
 function fdStudioHighlight(){
  const m=fdLive;if(!m||m.finished)return;fdStopAuto();
  const from=m.events.length,end=fdStudioNextBoundary(m.minute);
@@ -270,8 +276,11 @@ function fdCoachDuel(m){
  return '<section class="fd-coach-duel" aria-label="Anlık taktik analizi"><h4>Teknik direktör düellosu</h4>'+m.sides.map(s=>{const p=fdCoachSnapshot(s),label=k=>labels[k]||'Normal';return '<div class="fd-coach-duel-side"><b>'+esc(s.name)+(s.mine?' · Sen':' · AI')+'</b><div class="fd-coach-duel-chips"><span class="fd-coach-shape">'+esc(s.formation||'—')+'</span><span>'+esc(fdPhilosophyName(s))+'</span><span>'+label(p.tactic)+'</span><span>Pres: '+label(p.press)+'</span><span>Tempo: '+label(p.tempo)+'</span><span>Genişlik: '+label(p.width)+'</span><span>Hat: '+label(p.line)+'</span><span>Pas: '+label(p.build)+'</span></div><small>'+esc(s.mine?'Senin mevcut talimatların':s.fdCoachReason? s.fdCoachLastChange+'′ · '+s.fdCoachReason:'Son karar kaydı yok')+'</small></div>'}).join('')+'</section>';
 }
 function fdStudioStats(m){
- const [a,b]=m.sides,colors=fdLivePalette(m),rows=[['Topa sahip olma',a.possession,b.possession,true],['Şut',a.shots,b.shots],['İsabetli şut',a.onTarget,b.onTarget],['xG',a.xg,b.xg,false,true],['Korner',a.corners,b.corners],['Faul',a.fouls,b.fouls]];
- return '<section class="card fd-studio-stats" style="--fd-home:'+colors.home+';--fd-away:'+colors.away+'"><h3>Maç dengesi</h3><div class="fd-studio-stat-head"><b>'+esc(a.name)+'</b><b>'+esc(b.name)+'</b></div>'+rows.map(([name,x,y,pct,decimal])=>{const share=fdStudioShare(x,y),shown=v=>decimal?v.toFixed(2):String(v);return '<div class="fd-studio-stat"><div><b>'+(pct?share+'%':shown(x))+'</b><small>'+name+'</small><b>'+(pct?100-share+'%':shown(y))+'</b></div><div class="fd-studio-stat-bar"><span style="width:'+share+'%"></span><span style="width:'+(100-share)+'%"></span></div></div>'}).join('')+fdCoachDuel(m)+'</section>';
+ const [a,b]=m.sides,colors=fdLivePalette(m),aa=fdStudioAdvanced(a),bb=fdStudioAdvanced(b),rows=[['Topa sahip olma',a.possession,b.possession,true],['Şut',a.shots,b.shots],['İsabetli şut',a.onTarget,b.onTarget],['xG',a.xg,b.xg,false,true],['Korner',a.corners,b.corners],['Faul',a.fouls,b.fouls]];
+ const rate=v=>v===null?'—':v+'%';
+ const extra=[['Pas',aa.passes,bb.passes],['Başarılı pas',aa.completed,bb.completed],['Pas isabeti',rate(aa.passRate),rate(bb.passRate)],['Şut isabeti',rate(aa.shotRate),rate(bb.shotRate)],['Top kapma',aa.tackles,bb.tackles],['Kurtarış',aa.saves,bb.saves]];
+ const advanced='<details class="fd-studio-advanced" '+(fdStudioView.advanced?'open':'')+' ontoggle="fdStudioSetAdvanced(this)"><summary>Ayrıntılı maç istatistikleri</summary><small class="muted">Oyun motorunda kaydedilen olaylar. Deneme yoksa isabet oranı hesaplanmaz.</small>'+table(['İstatistik',esc(a.name),esc(b.name)],extra.map(row=>({cells:row})))+'</details>';
+ return '<section class="card fd-studio-stats" style="--fd-home:'+colors.home+';--fd-away:'+colors.away+'"><h3>Maç dengesi</h3><div class="fd-studio-stat-head"><b>'+esc(a.name)+'</b><b>'+esc(b.name)+'</b></div>'+rows.map(([name,x,y,pct,decimal])=>{const share=fdStudioShare(x,y),shown=v=>decimal?v.toFixed(2):String(v);return '<div class="fd-studio-stat"><div><b>'+(pct?share+'%':shown(x))+'</b><small>'+name+'</small><b>'+(pct?100-share+'%':shown(y))+'</b></div><div class="fd-studio-stat-bar"><span style="width:'+share+'%"></span><span style="width:'+(100-share)+'%"></span></div></div>'}).join('')+advanced+fdCoachDuel(m)+'</section>';
 }
 function fdStudioControls(m){return m.finished?'':'<div class="fd-studio-controls"><button onclick="fdStudioHighlight()">Sonraki önemli olay · en çok 15 dk</button></div>'}
 const fdStudioRenderBefore=fdLiveRender;

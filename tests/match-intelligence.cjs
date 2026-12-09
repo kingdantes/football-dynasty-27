@@ -249,6 +249,9 @@ assert(run('(()=>{const m={sides:[{id:1,mine:true},{id:2}],events:[{minute:3,kin
 
 assert(run('fdStudioRisk({id:1,fitness:50,yellow:1})==="Kritik kondisyon"&&fdStudioRisk({id:1,fitness:90,red:true})==="Kırmızı kart"'));
 assert(run('fdStudioShare(0,0)===50&&fdStudioShare(3,1)===75'));
+assert(run('fdStudioRate(0,0)===null&&fdStudioRate(0,4)===0&&fdStudioRate(3,4)===75&&fdStudioRate(5,4)===null&&fdStudioRate(-1,5)===null'));
+assert(run('(()=>{const s={passes:10,completed:7,shots:5,onTarget:2,tackles:3,saves:4},before=JSON.stringify(s),q=fdStudioAdvanced(s);return q.passRate===70&&q.shotRate===40&&q.tackles===3&&q.saves===4&&JSON.stringify(s)===before&&fdStudioAdvanced({}).passRate===null})()'));
+
 assert(run('(()=>{const s={line:[1,null],slots:["ST","CB"],goals:1,players:{1:{id:1,name:"A",pos:"ST",fitness:65,minutes:60,used:true},2:{id:2,name:"B",pos:"ST",fitness:100,minutes:0},3:{id:3,name:"C",pos:"CB",fitness:45,minutes:30,used:true}}},o={goals:0},raw=JSON.stringify(s),all=fdStudioParticipantRows(s,o,"all","fitness");return all.map(r=>r.id).join(",")==="3,1,2"&&fdStudioParticipantRows(s,o,"pitch").length===2&&fdStudioParticipantRows(s,o,"bench")[0].id===2&&fdStudioParticipantRows(s,o,"off")[0].id===3&&fdStudioParticipantRows(s,o,"rating").length===2&&fdStudioParticipantRows(s,o,"all","rating").at(-1).id===2&&JSON.stringify(s)===raw})()'));
 
 console.log('Match Studio: highlight boundaries, event filter, live status and comparison bars passed');
