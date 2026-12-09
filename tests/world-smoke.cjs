@@ -25,7 +25,10 @@ assert(stats.clubs>=50);assert(stats.players>=2000);assert(stats.leagues>=5);ass
 // A greedy first slot would steal the optimal player for the second slot.
 assert.deepEqual(JSON.parse(run('JSON.stringify(fdAssignment([[10,9],[10,0]]))')),[1,0]);
 assert.equal(run('fit("ST",{pos:"ST"})'),1);assert.equal(run('fit("GK",{pos:"ST"})'),0);
-assert(run('new Set(S.lineup).size===11'));
+assert(run('new Set(S.lineup).size===11'));const gsXI=JSON.parse(run('JSON.stringify((()=>{const gs=S.clubs.find(c=>fdIdentityKey(c.name).startsWith("galatasaray")||fdIdentityKey(c.sourceKey).startsWith("galatasaray"));if(!gs)return {error:"Galatasaray missing",matching:S.clubs.filter(c=>/galatasaray/i.test(c.name+" "+c.sourceKey)).map(c=>({name:c.name,key:c.sourceKey}))};const team=roster(gs.id),p=team.find(p=>fdVerifiedPosition(p.name,p.sourceKey,p.birthDate)?.pos==="ST"),q=team.find(p=>fdVerifiedPosition(p.name,p.sourceKey,p.birthDate)?.pos==="RB"),lineup=choose(gs,"best","4-3-3",false),st=playerById(lineup[formationMap["4-3-3"].indexOf("ST")]);return {club:gs.name,osimhen:p?{id:p.id,name:p.name,pos:p.pos,ability:p.ability,key:p.sourceKey}:null,sallai:q?{id:q.id,name:q.name,pos:q.pos,ability:q.ability,key:q.sourceKey}:null,st:st?{id:st.id,name:st.name,pos:st.pos,ability:st.ability}:null,roster:team.map(p=>({name:p.name,key:p.sourceKey,pos:p.pos,ability:p.ability,sourcePosition:p.sourcePosition})),ok:!!p&&!!q&&p.pos==="ST"&&q.pos==="RB"&&st?.id===p.id}})())'));
+console.log('Galatasaray source identity and XI audit',JSON.stringify(gsXI));
+assert(gsXI.ok,'Galatasaray initial XI must place Osimhen at ST rather than Sallai');
+
 assert(run('chooseBench(me(),S.lineup,"best").every(id=>playerById(id).pos!=="GK")'));
 run('page="squad";render()');assert(get('app').innerHTML.includes('fd-pitch'));
 run('page="staff";render()');assert(get('app').innerHTML.includes('Asistan menajer'));
