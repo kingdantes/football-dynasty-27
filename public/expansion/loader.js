@@ -14,7 +14,9 @@
     'crisis-and-board.js',
     'national-and-awards.js',
     'legends-and-history.js',
-    'integration-hooks.js'''
+    'integration-hooks.js',
+    'staff-and-press.js',
+    'automation-rules.js''''
   ];
   let i = 0;
   function next() {
