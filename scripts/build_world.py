@@ -105,6 +105,15 @@ out=pathlib.Path('public/world-data.js')
 out.write_text('window.FD_WORLD='+json.dumps(data,ensure_ascii=False,default=str,separators=(',',':')).replace('</','<\\/')+';\n',encoding='utf8')
 report=dict(countries=len({x['countryCode'] for x in leagues}),leagues=len(leagues),playableLeagues=len(active),playableCountries=len({x['countryCode'] for x in active}),clubs=sum(len(x['clubs']) for x in leagues),playableClubs=sum(len(x['clubs']) for x in active),playablePlayers=active_players,playersWithPriorLeague=sum(bool(p['priorLeague']) for l in active for c in l['clubs'] for p in c['players']),priorLeagueCoverageByLeague={l['code']:sum(bool(p['priorLeague']) for c in l['clubs'] for p in c['players']) for l in active},excluded=[dict(code=x['code'],reasons=x['reasons']) for x in leagues if not x['playable']],ambiguousIdentities=sum(len(v)>1 for v in locations.values()))
 pathlib.Path('world-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
+# Metadata-only candidates, never bundled in the published world payload.
+candidates=[]
+for l in active:
+    for c in l['clubs']:
+        for p in c['players']:
+            raw=profiles.get(p['key'],{})
+            if photo_status(raw)=='missing_license' and qid(p['key']):
+                candidates.append(dict(qid=p['key'],name=p['name'],country=l['country'],url=s(raw.get('photo_url'))))
+pathlib.Path('photo-candidates.json').write_text(json.dumps(candidates,ensure_ascii=False),encoding='utf8')
 report['photoCoverageReasons']=dict(C.Counter(photo_status(profiles.get(p['key'],{})) if qid(p['key']) else 'missing_identity' for l in active for c in l['clubs'] for p in c['players']))
 report['photoLicenseLabels']=dict(C.Counter(s(profiles.get(p['key'],{}).get('photo_license')) for l in active for c in l['clubs'] for p in c['players'] if profiles.get(p['key'],{}).get('photo_license')).most_common(12))
 report['playersWithLicensedPhoto']=sum(bool((p.get('profile') or {}).get('photo')) for l in active for c in l['clubs'] for p in c['players'])

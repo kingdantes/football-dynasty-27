@@ -71,6 +71,30 @@ jobs:
           path: public/world-data.js
           if-no-files-found: error
           retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v220-portrait-candidates
+          path: photo-candidates.json
+          if-no-files-found: error
+          retention-days: 2
+  portraits:
+    name: Commons portrait metadata pilot (non-blocking)
+    needs: dataset
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: v220-portrait-candidates
+      - name: Check up to 120 candidates without downloading photos
+        run: python scripts/probe_portraits.py photo-candidates.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: v220-portrait-pilot
+          path: portrait-pilot.json
+          if-no-files-found: error
+          retention-days: 7
   world:
     name: Full world and career regression
     needs: dataset
