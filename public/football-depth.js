@@ -62,7 +62,7 @@ function fdRoleMinute(m,attack,defend){
   let accuracy=clamp(.65+(passer.passing-10)*.012+(style==='short'?.07:style==='direct'?-.08:0),.45,.95);attack.passes+=attempts;passer.passes=(passer.passes||0)+attempts;
   for(let i=0;i<attempts;i++)if(Math.random()<accuracy){attack.completed++;passer.completed=(passer.completed||0)+1}
  }
- if(opponents.length&&Math.random()<.27+(tack==='hard'?.07:tack==='easy'?-.05:0)){defend.tackles++;let t=fdWeighted(opponents,p=>fdRoleEffect(defend,p,'defend')*(p.tackling||10));t.tackles=(t.tackles||0)+1}
+ if(opponents.length&&Math.random()<.27+(tack==='hard'?.07:tack==='easy'?-.05:0)){defend.tackles++;let t=fdWeighted(opponents,p=>fdRoleEffect(defend,p,'defend')*(p.tackling||10)*(m.telemetry?fdPressDecision(p):1));t.tackles=(t.tackles||0)+1}
  if(!m.fdChain?.turnover&&Math.random()<.025+(line==='high'?.035:line==='deep'?-.01:0)){attack.offsides++;if(m.interactive)fdEvent(m,attack,'offside',null,'Ofsayt');return true}return false;
 }
 function fdRoleChance(s){let active=fdActive(s);return active.length?active.reduce((n,p)=>n+fdRoleEffect(s,p,'create'),0)/active.length:0}
