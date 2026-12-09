@@ -82,9 +82,9 @@ const FDSpatialView=(()=>{
   l.toggle.textContent=s.halfTime?'İkinci yarıyı başlat':l.playing?'Duraklat':'Oynat';l.toggle.disabled=s.finished;
   l.stats.textContent='Şut '+s.stats.map(q=>q.shots).join(' – ')+' | Pas '+s.stats.map(q=>q.passes).join(' – ')+' | Faul '+s.stats.map(q=>q.fouls).join(' – ');
   syncArchive(l);syncSubs(l);l.replayButton.disabled=!l.rec.clips.length||!!l.replay;l.replayButton.textContent='Tekrar izle ('+l.rec.clips.length+')';
-  syncPerformance(l);syncAnalysis(l);const e=s.events.at(-1);if(e)l.event.textContent=(labels[e.type]||e.type)+' · '+(e.player==null?'':l.labels.get(e.team+':'+e.player)||'');
+  syncPerformance(l);syncAnalysis(l);const e=s.events.at(-1);if(e?.type==='coach')l.event.textContent=e.reason;else if(e)l.event.textContent=(labels[e.type]||e.type)+' · '+(e.player==null?'':l.labels.get(e.team+':'+e.player)||'');
  }
- const labels={substitution:'Oyuncu değişikliği',tactic:'Taktik değişti',goal:'Gol',pass:'Pas',receive:'Top kontrolü',interception:'Pas arası',shot:'Şut',save:'Kurtarış',claim:'Kaleci topu aldı',block:'Blok',tackle:'Top kapma',foul:'Faul',yellow:'Sarı kart',red:'Kırmızı kart',penalty:'Penaltı',freeKick:'Serbest vuruş',throw:'Taç',corner:'Korner',goalKick:'Aut',offside:'Ofsayt',kickoff:'Başlama',halfTime:'Devre arası',fullTime:'Maç sonu',restart:'Oyun başladı',recover:'Top kazanıldı'};
+ const labels={turnover:'Top el değiştirdi',coach:'Rakip teknik direktör kararı',substitution:'Oyuncu değişikliği',tactic:'Taktik değişti',goal:'Gol',pass:'Pas',receive:'Top kontrolü',interception:'Pas arası',shot:'Şut',save:'Kurtarış',claim:'Kaleci topu aldı',block:'Blok',tackle:'Top kapma',foul:'Faul',yellow:'Sarı kart',red:'Kırmızı kart',penalty:'Penaltı',freeKick:'Serbest vuruş',throw:'Taç',corner:'Korner',goalKick:'Aut',offside:'Ofsayt',kickoff:'Başlama',halfTime:'Devre arası',fullTime:'Maç sonu',restart:'Oyun başladı',recover:'Top kazanıldı'};
  function syncPerformance(l){
   if(!l.performance||!l.performance.open)return;
   const key=Math.floor(l.state.tick/25)+'|'+l.state.replaced.length+'|'+l.state.dismissed.length;if(l.performanceKey===key)return;l.performanceKey=key;

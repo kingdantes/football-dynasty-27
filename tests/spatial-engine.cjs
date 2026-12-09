@@ -72,3 +72,11 @@ assert(at(back,'WB').x>at(back,'FB').x+5);assert(Math.abs(at(wing,'IF').y-34)<Ma
 assert(at(back,'FB','attack').x>at(back,'FB','defend').x);assert(F.roleShape(back,false,ball,{line:'deep',width:'normal'}).x<F.roleShape(back,false,ball,normal).x);
 assert(F.roleProfile({...striker,role:'AF'})[5]>F.roleProfile({...striker,role:'F9'})[5]);
 console.log('Spatial roles: wing-back overlap, inverted winger, false nine, pressing forward, duties and deep line passed');
+
+const transitionGame=F.create(input,44),runner=transitionGame.players.find(p=>p.team===0&&p.pos==='ST'),backRunner=transitionGame.players.find(p=>p.team===1&&p.pos==='CB');transitionGame.tick=200;transitionGame.transition={team:0,tick:200,kind:'turnover',origin:55};
+assert.equal(F.transitionPhase(transitionGame,0),'counter');assert.equal(F.transitionPhase(transitionGame,1),'recover');
+assert(F.transitionShape(transitionGame,runner,{x:60,y:34},true).x>60);assert(F.transitionShape(transitionGame,backRunner,{x:80,y:34},false).x>80);
+transitionGame.tick=241;assert.equal(F.transitionPhase(transitionGame,0),'settled');
+const coach=F.create(input,5);coach.teams[1].autoTactics=true;coach.tick=21000;coach.score=[2,0];assert(F.coachAdapt(coach,1));assert.equal(coach.teams[1].tempo,'high');assert(!F.coachAdapt(coach,1));assert(!F.coachAdapt(coach,0));assert.equal(coach.coachLog.length,1);
+const pressGame=F.create(input,4),ballCarrier=pressGame.players.find(p=>p.team===0&&p.pos==='ST');ballCarrier.x=50;ballCarrier.y=34;pressGame.ball.x=50;pressGame.ball.y=34;pressGame.teams[1].press='high';pressGame.transition={team:0,tick:0,kind:'turnover'};const rivals=pressGame.players.filter(p=>p.team===1&&p.pos!=='GK');rivals.slice(0,3).forEach((p,i)=>{p.x=51+i;p.y=34+i});const press=F.pressers(pressGame,ballCarrier);assert(press.size>=2);const selected=[...press].map(k=>pressGame.players.find(p=>p.key===k));const destinations=selected.map(p=>F.pressTarget(pressGame,p,ballCarrier,press));assert(destinations.some((q,i)=>i&&Math.hypot(q.x-destinations[0].x,q.y-destinations[0].y)>.1));
+console.log('Spatial team behavior: turnover transitions, differentiated pressing lanes and autonomous opponent adaptation passed');

@@ -55,3 +55,6 @@ Acceleration affects speed, decision skill changes decision cadence, passing/com
 
 ### Role and duty behavior
 Sixteen role profiles mapped to the existing tactical catalogue, with depth, width/inward movement, defensive recovery, press priority, passing risk, shooting preference and workload. Separate keeper/sweeper positioning; fullback/wingback, winger/inverted winger and false-nine/advanced/pressing forward distinctions. Existing deep-line setting maps to the physical engine's low line. Controlled shape tests and prior engine regressions passed. Roles remain experimental and career integration disabled.
+
+### Coordinated team transitions and opponent tactics
+Track actual possession changes; eight-second bounded transition phase accelerates counter-support targets and defensive recovery shapes without teleporting. Primary pressure pursues the carrier, secondary pressure closes passing lanes; high counterpress can use up to three nearby fit outfield players. Opponent-only tactical adaptation every five minutes from score, player count, fatigue, passing and shots; one validated adjustment per review, with bounded reason log. Source regressions passed. Broad tactical balance and browser validation remain open; no production changes.
