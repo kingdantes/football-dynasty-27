@@ -437,7 +437,7 @@ function fdApplyMatch(m,a,b){
 }
 function fdLeagueFixtureNow(c){if(!c||S.deferForeign===S.year&&c.country!=='Türkiye')return null;let f=fixtures(c.tier,c.country),idx=matchIndex(S.week,f.length);return f[idx]?.find(x=>x.includes(c.id))||null}
 // Development-only session switch. Never serialized and never enabled by default.
-let fdSpatialCareerEnabled=false,fdSpatialCupContext=false;
+let fdSpatialCareerEnabled=false,fdSpatialCupContext=false,fdSpatialCupIdentity=null;
 function fdSpatialCareerSetEnabled(value){fdSpatialCareerEnabled=value===true;return fdSpatialCareerEnabled}
 function fdSpatialLeagueResult(m){
  if(!fdSpatialCareerEnabled||S.fdShared||S.worldVersion!==5||(fdCompetitionContext!=='league'&&!fdSpatialCupContext)||m.interactive||m.minute!==0||m.finished||!m.sides.some(s=>s.mine)||typeof FDSpatialCareer==='undefined'||typeof FDSpatial==='undefined')return null;
@@ -446,13 +446,15 @@ function fdSpatialLeagueResult(m){
   return FDSpatialCareer.simulate(m,FDSpatial,seed,{autoManager:true,knockout:fdSpatialCupContext});
  }catch(error){console.warn('Spatial league trial rejected; original match engine retained',error);return null}
 }
+function fdPendingMatches(m,a,b,year,week,identity){return !!m&&m.year===year&&m.week===week&&m.a===a&&m.b===b&&(m.cupId?!!identity&&m.cupId===identity.id&&m.cupRound===identity.round:!identity)}
 function fdMatchBase(a,b){
  let m=fdPendingMatch;
- if(m&&m.year===S.year&&m.week===S.week&&m.a===a.id&&m.b===b.id){fdPendingMatch=null;fdApplyMatch(m,a,b);return}
+ if(fdPendingMatches(m,a.id,b.id,S.year,S.week,fdSpatialCupIdentity)){fdPendingMatch=null;fdApplyMatch(m,a,b);return}
  const fresh=fdCreateMatch(a,b),result=fdSpatialLeagueResult(fresh)||fdRunMatch(fresh);fdApplyMatch(result,a,b);
 }
 function fdSpatialLiveCurrent(m,career){
  if(fdLive!==m||S!==career||m.year!==S.year||m.week!==S.week||S.fdShared||S.worldVersion!==5)return false;
+ if(m.cupId){const cup=fdSpatialCupFixture(m.cupId);return !!cup&&cup.round===m.cupRound&&cup.pair[0]===m.a&&cup.pair[1]===m.b}
  const f=fdLeagueFixtureNow(me());return !!f&&f[0]===m.a&&f[1]===m.b
 }
 function fdSpatialOpenLive(m){
@@ -463,10 +465,15 @@ function fdSpatialOpenLive(m){
 }
 function fdLiveStart(){
  let c=me(),f=fdLeagueFixtureNow(c);if(!f||S.manager.retired||fdLive)return;
+ fdLiveStartFixture(f,null);
+}
+function fdLiveCupStart(id){if(!fdSpatialCareerEnabled||S.fdShared||S.worldVersion!==5||S.manager.retired||fdLive)return;const cup=fdSpatialCupFixture(id);if(cup)fdLiveStartFixture(cup.pair,cup)}
+function fdLiveStartFixture(f,cup){
  const a=club(f[0]),b=club(f[1]),pool=roster(a.id).concat(roster(b.id)),original=pool.map(p=>[p,p.fitness,p.injury]),recovery={};
- try{for(let p of pool){p.fitness=clamp(p.fitness+rnd(8,15),0,100);p.injury=Math.max(0,p.injury-1);recovery[p.id]=[p.fitness,p.injury]}fdLive=fdCreateMatch(a,b,true);fdLive.recovery=recovery}
- finally{for(let [p,fitness,injury] of original){p.fitness=fitness;p.injury=injury}}
- if(!fdSpatialOpenLive(fdLive))fdLiveRender();
+ const priorContext=fdCompetitionContext;if(cup)fdCompetitionContext=cup.name;
+ try{for(let p of pool){p.fitness=clamp(p.fitness+rnd(8,15),0,100);p.injury=Math.max(0,p.injury-1);recovery[p.id]=[p.fitness,p.injury]}fdLive=fdCreateMatch(a,b,true);fdLive.recovery=recovery;if(cup){fdLive.cupId=cup.id;fdLive.cupRound=cup.round}}
+ finally{fdCompetitionContext=priorContext;for(let [p,fitness,injury] of original){p.fitness=fitness;p.injury=injury}}
+ if(!fdSpatialOpenLive(fdLive)){if(cup){fdLive=null;alert('Fiziksel kupa maçı açılamadı. Haftayı normal şekilde ilerletebilirsin.');return}fdLiveRender()}
 }
 function fdLiveSubChoices(s,slot){
  if(!Number.isInteger(slot)||slot<0||slot>=s.slots.length)return [];
