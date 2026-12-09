@@ -285,3 +285,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 :root[data-fd-theme=contrast] .fd-card-showcase{background:#11151b;border-color:#687789}
 :root[data-fd-theme=contrast] .fd-card-score>strong,:root[data-fd-theme=contrast] .fd-player-hero[data-role] .fd-player-rating strong{color:#fff}
 @media(max-width:400px){.fd-card-showcase{min-height:94px}.fd-card-score>strong{font-size:29px}.fd-card-showcase .fd-player-kit{height:54px}}
+
+.fd-card-showcase[data-tier=development],.fd-collectible[data-tier=development] .fd-card-score>strong,.fd-collectible[data-tier=unknown] .fd-card-score>strong,.fd-player-hero[data-tier=development] .fd-player-rating strong,.fd-player-hero[data-tier=unknown] .fd-player-rating strong{color:#dbe7f3}
