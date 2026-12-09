@@ -28,11 +28,11 @@ const FDSpatial=(()=>{
   kickoff(s,0,false);return s
  }
  function owner(s){return s.players.find(p=>p.key===s.ball.owner)||null}
- function take(s,p){s.ball.owner=p.key;s.ball.flight=null;s.ball.vx=0;s.ball.vy=0;s.ball.x=p.x;s.ball.y=p.y;s.possessedSince=s.tick;s.decisionTick=s.tick+2}
+ function take(s,p){s.ball.owner=p.key;s.ball.flight=null;s.ball.vx=0;s.ball.vy=0;s.ball.x=p.x;s.ball.y=p.y;s.possessedSince=s.tick;s.decisionTick=s.tick+4}
  function kickoff(s,team,record=true){
   for(const p of s.players){p.x=p.team===0?Math.min(p.ax,W/2-1):Math.max(p.ax,W/2+1);p.y=p.ay;p.vx=0;p.vy=0}
   const p=s.players.filter(p=>p.team===team).sort((a,b)=>Number(a.pos==='GK')-Number(b.pos==='GK')||dist(a,{x:W/2,y:H/2})-dist(b,{x:W/2,y:H/2}))[0];
-  p.x=W/2;p.y=H/2;take(s,p);s.restart=null;if(record)emit(s,'kickoff',p);
+  p.x=W/2;p.y=H/2;s.lastPass=null;take(s,p);s.restart=null;if(record)emit(s,'kickoff',p);
  }
  function pressers(s,carrier){
   if(!carrier)return new Set();
@@ -42,7 +42,7 @@ const FDSpatial=(()=>{
  }
  function target(s,p,carrier,press){
   const b=s.ball,t=s.teams[p.team],own=carrier?.team===p.team,dir=p.dir,wide=['LB','RB','LM','RM','LW','RW'].includes(p.pos),back=['CB','LB','RB','DM'].includes(p.pos);
-  if(p.pos==='GK'){const gx=dir===1?3:W-3;return {x:gx+dir*clamp((dir===1?b.x:W-b.x)*.035,0,3),y:clamp(H/2+(b.y-H/2)*.23,H/2-6,H/2+6)}}
+  if(p.pos==='GK'){const gx=dir===1?3:W-3,x=gx+dir*clamp((dir===1?b.x:W-b.x)*.025,0,2);let y=clamp(H/2+(b.y-H/2)*.25,H/2-5,H/2+5);const f=b.flight;if(f?.kind==='shot'&&f.team!==p.team&&b.vx*dir<0){const time=(x-b.x)/b.vx;if(time>=0&&time<2){const projected=b.y+b.vy*time;y=clamp(projected,H/2-4.5,H/2+4.5)}}return {x,y}}
   if(carrier?.key===p.key){const near=s.players.filter(q=>q.team!==p.team).sort((a,b)=>dist(a,p)-dist(b,p))[0];const evade=near&&dist(p,near)<5?(p.y>=near.y?1:-1)*4:0;return {x:clamp(p.x+dir*(back?5:9),1,W-1),y:clamp(p.y+evade,2,H-2)}}
   if(s.ball.flight?.kind==='pass'&&s.ball.flight.receiver===p.key)return {x:s.ball.flight.tx,y:s.ball.flight.ty};
   if(press.has(p.key))return {x:b.x,y:b.y};
@@ -79,7 +79,7 @@ const FDSpatial=(()=>{
   const opponents=s.players.filter(q=>q.team!==p.team),dir=p.dir,style=s.teams[p.team].build;
   return s.players.filter(q=>q.team===p.team&&q.key!==p.key).map(q=>{
    const tx=clamp(q.x+q.vx*.55,1,W-1),ty=clamp(q.y+q.vy*.55,1,H-1),d=dist(p,{x:tx,y:ty}),lane=Math.min(20,...opponents.map(r=>segmentDistance(r,p,{x:tx,y:ty}))),space=Math.min(20,...opponents.map(r=>dist(r,{x:tx,y:ty}))),forward=(tx-p.x)*dir;
-   const score=forward*(style==='direct'?1.1:.65)+lane*2+space*.8-d*(style==='short'?.55:.28)+q.control*.35+(q.pos==='GK'?-13:0);
+   const score=forward*(style==='direct'?1.2:.85)+lane*2+space*.8-d*(style==='short'?.55:.28)+q.control*.35+(q.pos==='GK'?-13:0)-(s.lastPass?.to===p.key&&s.lastPass.from===q.key&&s.tick-s.lastPass.tick<25?12:0);
    return {q,tx,ty,d,lane,score,offside:offside(s,p,q,tx)};
   }).filter(q=>q.d>=3&&q.d<=(style==='direct'?52:38)&&!q.offside).sort((a,b)=>b.score-a.score||a.q.id-b.q.id)
  }
@@ -94,7 +94,7 @@ const FDSpatial=(()=>{
   const quality=clamp(.18+p.finishing*.025+(24-distance)*.012-Math.max(0,4-near)*.045,.12,.83);
   if(p.pos!=='GK'&&distance<24&&rand(s)<quality*.40){
    // Aim is chosen before the flight; only crossing the goal line scores.
-   const spread=3+(20-p.finishing)*.26+(near<3?2:0),ty=H/2+(rand(s)*2-1)*spread;
+   const spread=6.5+(20-p.finishing)*.45+distance*.14+Math.max(0,5-near)*.65,ty=H/2+(rand(s)*2-1)*spread;
    kick(s,p,g.x+(p.dir===1?1:-1),ty,'shot');return
   }
   if(best&&(near<5||s.tick-s.possessedSince>10||best.score>15||p.pos==='GK')){
@@ -126,9 +126,9 @@ const FDSpatial=(()=>{
   hits.sort((a,b)=>a.t-b.t||a.p.id-b.p.id);
   const hit=hits.find(h=>!boundary||h.t<=boundary.t);
   if(hit){const p=hit.p;
-   if(f.kind==='pass'&&p.team===f.team){s.stats[f.team].completed++;emit(s,'receive',p,{from:f.from})}
-   else if(f.kind==='pass'){s.stats[p.team].interceptions++;emit(s,'interception',p,{from:f.from})}
-   else if(f.kind==='shot'){if(p.pos==='GK'){s.stats[p.team].saves++;s.stats[f.team].onTarget++;emit(s,'save',p)}else emit(s,'block',p)}else emit(s,'recover',p);
+   if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&p.team===f.team){s.stats[f.team].completed++;s.lastPass={from:f.from,to:p.key,tick:s.tick};emit(s,'receive',p,{from:f.from})}
+   else if(f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass'){s.stats[p.team].interceptions++;emit(s,'interception',p,{from:f.from})}
+   else if(f.kind==='shot'){if(p.pos==='GK'){const goalX=f.team===0?W:0,projected=b.vx?b.y+b.vy*(goalX-b.x)/b.vx:Infinity;if(Math.abs(projected-H/2)<=GOAL/2){s.stats[p.team].saves++;s.stats[f.team].onTarget++;emit(s,'save',p)}else emit(s,'claim',p)}else emit(s,'block',p)}else emit(s,'recover',p);
    take(s,p);return
   }
   if(boundary){b.x=boundary.x;b.y=boundary.y;const goal=boundary.axis==='x'&&Math.abs(boundary.y-H/2)<=GOAL/2,scorer=s.players.find(p=>p.key===f.from);
@@ -139,7 +139,7 @@ const FDSpatial=(()=>{
   b.x=next.x;b.y=next.y;f.remaining-=DT;
   if(f.remaining<=0){// Loose ball is recovered only by physical proximity.
    b.vx*=.45;b.vy*=.45;f.remaining=DT;
-   const nearest=s.players.slice().sort((p,q)=>dist(p,b)-dist(q,b)||p.id-q.id)[0];if(nearest&&dist(nearest,b)<=1.4){if(f.kind==='pass'&&nearest.team===f.team){s.stats[f.team].completed++;emit(s,'receive',nearest,{from:f.from})}else if(f.kind==='pass'){s.stats[nearest.team].interceptions++;emit(s,'interception',nearest,{from:f.from})}take(s,nearest)}else{b.flight={...f,kind:'loose',remaining:DT};if(Math.hypot(b.vx,b.vy)<.15){b.vx=0;b.vy=0}}}
+   const nearest=s.players.slice().sort((p,q)=>dist(p,b)-dist(q,b)||p.id-q.id)[0];if(nearest&&dist(nearest,b)<=1.4){if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&nearest.team===f.team){s.stats[f.team].completed++;s.lastPass={from:f.from,to:nearest.key,tick:s.tick};emit(s,'receive',nearest,{from:f.from})}else if(f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass'){s.stats[nearest.team].interceptions++;emit(s,'interception',nearest,{from:f.from})}take(s,nearest)}else{b.flight={...f,originalKind:f.originalKind||f.kind,kind:'loose',remaining:DT};if(Math.hypot(b.vx,b.vy)<.15){b.vx=0;b.vy=0}}}
  }
  function step(s){
   s.tick++;if(s.restart){restart(s);return s}

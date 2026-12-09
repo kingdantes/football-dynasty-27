@@ -10,3 +10,6 @@ Single development branch develop-v219. No version label change or production re
 - Source tests and browser snapshot isolation checks. Balance, laws (offside whistle, fouls, cards, set pieces), match clock, renderer and live career result integration remain incomplete. Do not ship this as a finished match engine.
 
 Next: robust possession/loose-ball handling, calibrate rates over many seeded matches, tactical comparisons, connect experimental render snapshot in a sandbox, then integrate real outcome accounting after equivalence and long-career tests.
+
+### Initial calibration
+Reduce instant return passes and immediate repeated decisions; shot spread now responds to distance, pressure, and finishing. Goalkeepers react to projected shot trajectories, saves count only for on-target flights, and loose-pass identity remains intact. Six 10-minute seeded trials are an exploratory smoke sample, not a release-quality balance study. Full 90-minute calibration, laws, and live integration remain open.
