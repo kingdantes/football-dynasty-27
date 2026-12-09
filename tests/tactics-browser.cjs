@@ -86,6 +86,12 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:/Dengeli Esnek başlangıç/}).click();
  await page.evaluate(()=>go('squad'));
  assert.equal(await page.locator('.fd-strategy-card').count(),3);
+ await page.evaluate(()=>{window.__formationCompareBefore=JSON.stringify(S)});
+ await page.getByRole('button',{name:'Dizilişleri karşılaştır',exact:true}).click();
+ assert.equal(await page.locator('#fdFormationCompare tbody tr').count(),await page.evaluate(()=>Object.keys(formationMap).length));
+ assert(await page.evaluate(()=>{const c=me(),rows=fdFormationCompareRows(c,choose(c,S.mode,S.formation,true));return rows.every(r=>r.line.join(',')===choose(c,S.mode,r.formation,true,true).join(','))&&JSON.stringify(S)===__formationCompareBefore}));
+ await page.getByRole('button',{name:'Karşılaştırmayı gizle',exact:true}).click();
+
  assert(await page.evaluate(()=>{const c=me(),before=JSON.stringify(S),rows=fdLineupPreviews(c,choose(c,S.mode,S.formation,true));return rows.length===3&&rows.every(r=>r.line.length===11&&new Set(r.line.filter(Boolean)).size===r.line.filter(Boolean).length&&r.benchIds.every(id=>!r.line.includes(id))&&JSON.stringify(r.line)===JSON.stringify(choose(c,r.mode,S.formation,true,true)))&&JSON.stringify(S)===before}));
 
  assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'locker');
