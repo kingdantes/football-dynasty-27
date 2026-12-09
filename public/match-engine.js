@@ -12,7 +12,7 @@ function fdMatchSide(c,home){
  let instructions=mine?{...fdInstructions()}:{press:'normal',tempo:'normal',width:'normal'};
  return {id:c.id,name:c.name,home,mine,formation,slots:slots.slice(),line:line.slice(),bench:bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?S.tactic:fdCoach(c).tactic||'balanced',instructions,staff:mine?(fdStaff(c).find(x=>x.role==='assistant')?.rating||50):fdCoach(c).rating};
 }
-function fdCreateMatch(a,b,interactive=false){return {a:a.id,b:b.id,year:S.year,week:S.week,minute:0,interactive,ref:fdReferee(a,b),sides:[fdMatchSide(a,true),fdMatchSide(b,false)],events:[],shotLog:!S.fdShared&&[a.id,b.id].includes(S.manager.club)?[]:null,finished:false}}
+function fdCreateMatch(a,b,interactive=false){return {telemetry:!S.fdShared&&S.worldVersion===5&&[a.id,b.id].includes(S.manager.club)?{version:1,teams:{}}:null,a:a.id,b:b.id,year:S.year,week:S.week,minute:0,interactive,ref:fdReferee(a,b),sides:[fdMatchSide(a,true),fdMatchSide(b,false)],events:[],shotLog:!S.fdShared&&[a.id,b.id].includes(S.manager.club)?[]:null,finished:false}}
 function fdActive(s){return s.line.map(id=>s.players[id]).filter(p=>p&&!p.red&&!p.injury)}
 function fdPower(s){
  let total=0;for(let i=0;i<s.line.length;i++){let p=s.players[s.line[i]];if(!p||p.red||p.injury)continue;total+=p.ability*(.56+.44*fit(s.slots[i],p))*(.72+.0028*p.fitness)*(.91+.001*p.morale)}
@@ -206,12 +206,47 @@ function fdTacticalEdge(a,b){
  if(a.line==='deep'&&a.build==='direct'&&a.tempo==='high'&&b.tactic==='attack'){chance+=.012;quality+=.006}
  return {possession:cap(possession,.035),chance:cap(chance,.035),quality:cap(quality,.015)};
 }
+// Compact telemetry only for new solo matches involving the managed club.
+function fdTelemetryTeam(m,s){
+ if(!m.telemetry)return null;
+ return m.telemetry.teams[s.id]||(m.telemetry.teams[s.id]={nodes:{},edges:{},zones:Array(24).fill(0),samples:0,completed:0,unlinked:0});
+}
+function fdTelemetryPass(m,s,passer,active,index){
+ const t=fdTelemetryTeam(m,s);if(!t)return;
+ t.completed++;
+ const origin=s.line.indexOf(passer.id),[x,y]=fdPitchXY(s,origin),direct=s.team?.build==='direct';
+ const candidates=active.filter(p=>p.id!==passer.id).map(p=>{
+  const [px,py]=fdPitchXY(s,s.line.indexOf(p.id)),distance=Math.hypot(px-x,py-y),forward=(px-x)*(s.home?1:-1);
+  return {p,w:Math.max(1,direct?18+forward*.35-distance*.08:28-distance*.32)};
+ });
+ if(!candidates.length){t.unlinked++;return}
+ // Recipient is a deterministic model allocation, not a physical ball trajectory.
+ let hash=Math.imul((m.minute||0)+1,16777619)^Math.imul(passer.id,31)^Math.imul(index+1,2654435761)^s.id;
+ hash=Math.imul(hash^(hash>>>16),0x45d9f3b);hash^=hash>>>16;
+ let roll=(hash>>>0)/4294967296*candidates.reduce((n,q)=>n+q.w,0),receiver=candidates[candidates.length-1].p;
+ for(const q of candidates){roll-=q.w;if(roll<0){receiver=q.p;break}}
+ for(const p of [passer,receiver])if(!t.nodes[p.id])t.nodes[p.id]={name:p.name,pos:p.pos};
+ const key=passer.id+':'+receiver.id;t.edges[key]=(t.edges[key]||0)+1;
+}
+function fdTelemetryZones(m,attack){
+ if(!m.telemetry)return;
+ for(const s of m.sides){
+  const t=fdTelemetryTeam(m,s);
+  for(let i=0;i<s.line.length;i++){
+   const p=s.players[s.line[i]];if(!p||p.red||p.injury)continue;
+   // Same formation-coordinate model for live and auto; not live physical tracking.
+   const [x,y]=fdPitchXY(s,i),nx=s.home?x:100-x,ny=s.home?y:100-y;
+   const col=Math.max(0,Math.min(5,Math.floor(nx/100*6))),row=Math.max(0,Math.min(3,Math.floor(ny/100*4)));
+   t.zones[row*6+col]++;t.samples++;
+  }
+ }
+}
 function fdMinute(m){
  if(m.finished)return;m.minute++;for(let s of m.sides)s.clock=m.minute;let [a,b]=m.sides;if(!S.fdShared){fdScoreAdjust(m,a,b);fdScoreAdjust(m,b,a)}let ap=fdPower(a),bp=fdPower(b);
  for(let s of m.sides)for(let p of fdActive(s)){p.minutes++;p.fitness=clamp(p.fitness-(s.instructions.press==='high'?.27:s.instructions.press==='low'?.13:.20)-(s.instructions.tempo==='high'?.055:0)-.12*(fdRoleEffect(s,p,'work')-1),20,100)}
  const advanced=!S.fdShared&&S.worldVersion===5,pa=advanced?fdTacticalProfile(a):null,pb=advanced?fdTacticalProfile(b):null,ea=advanced?fdTacticalEdge(pa,pb):null,eb=advanced?fdTacticalEdge(pb,pa):null;
  const share=clamp(.5+(ea?ea.possession-eb.possession:0)+(ap-bp)*.006+(a.home?.025:0)+(a.instructions.press==='high'?.02:0)-(b.instructions.press==='high'?.02:0),.24,.76);
- let attack=Math.random()<share?a:b,defend=attack===a?b:a;attack.possession++;let offside=fdRoleMinute(m,attack,defend);if(m.interactive){const progress=attack.home?1:-1;m.visual={team:attack.id,x:clamp(50+progress*(9+Math.random()*24),5,95),y:12+Math.random()*76,kind:'possession'}}
+ let attack=Math.random()<share?a:b,defend=attack===a?b:a;attack.possession++;fdTelemetryZones(m,attack);let offside=fdRoleMinute(m,attack,defend);if(m.interactive){const progress=attack.home?1:-1;m.visual={team:attack.id,x:clamp(50+progress*(9+Math.random()*24),5,95),y:12+Math.random()*76,kind:'possession'}}
  let aa=attack===a?ap:bp,dd=attack===a?bp:ap;
  const edge=attack===a?ea:eb;
  let chance=clamp(.23+(edge?.chance||0)+(aa-dd)*.0025+(attack.tactic==='attack'?.045:attack.tactic==='defense'?-.04:0)+(attack.instructions.tempo==='high'?.035:attack.instructions.tempo==='low'?-.025:0)+(attack.instructions.width==='high'?.012:0)+(fdRoleChance(attack)-1)*.03-(fdRoleDefense(defend)-1)*.03+(attack.team?.build==='direct'?.015:0),.07,.46);
