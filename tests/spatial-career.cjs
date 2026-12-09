@@ -69,7 +69,7 @@ console.log('Spatial opt-in league integration: real result application, points,
 }
 const cupSource=fs.readFileSync('public/competitions.js','utf8');
 const cupRun=new Function('fixture', 'C','F','assert',`
- const a={id:1,stats:{p:7,pts:11}},b={id:2,stats:{p:7,pts:8}},S={week:8,last:[],fdMatchReports:[]};let fdCompetitionContext='league',fdSpatialCupContext=false,fdExactResult=null;
+ const a={id:1,stats:{p:7,pts:11}},b={id:2,stats:{p:7,pts:8}},S={week:8,last:[],fdMatchReports:[]};let fdCompetitionContext='league',fdSpatialCupContext=false,fdSpatialCupIdentity=null,fdExactResult=null;
  function fdShootout(){throw Error('Physical shootout must never be rerolled')}
  function play(a,b){assert(fdSpatialCupContext);a.stats.p++;b.stats.p++;S.last.unshift({a:1,b:2,g1:1,g2:1});fdExactResult={a:1,b:2,knockoutWinner:2,extraTime:true,shootout:{winner:2,scores:[3,4],kicks:[]}};S.fdMatchReports.unshift({a:1,b:2,week:8})}
  `+slice(cupSource,'function fdCupMatch(','// Single source of truth')+`
@@ -77,3 +77,24 @@ const cupRun=new Function('fixture', 'C','F','assert',`
  `);
 cupRun(fixture,C,F,assert);
 console.log('Spatial cup progression: original shootout winner, restored league table and report passed');
+
+{
+ const m=fixture();m.interactive=true;m.cupId='dom-Test';m.cupRound=2;
+ const engine={...F,fromMatch:(match,seed,options)=>F.create(match.sides.map(squad),seed,options)};
+ const session=C.liveSession(m,engine);assert(session.state.knockout);
+ const s=session.state;for(const length of [F.HALF,F.HALF,4500,4500]){s.tick=s.clock.start+length-1;F.step(s);if(!s.shootout)assert(F.resume(s))}
+ while(!s.finished&&s.shootout.kicks.length<120)assert(F.shootoutKick(s));
+ const result=session.finish(()=>true);assert.equal(result.cupId,m.cupId);assert.equal(result.cupRound,2);assert.equal(result.minute,120);assert(result.shootout);
+ const matches=new Function(slice(matchSource,'function fdPendingMatches(','function fdMatchBase(')+';return fdPendingMatches;')();
+ assert(!matches(result,1,2,2027,8,null));assert(!matches(result,1,2,2027,8,{id:m.cupId,round:1}));assert(matches(result,1,2,2027,8,{id:m.cupId,round:2}));assert(!matches(result,1,2,2027,9,{id:m.cupId,round:2}));
+ assert(matches(fixture(),1,2,2027,8,null));assert(!matches(fixture(),1,2,2027,8,{id:m.cupId,round:2}));
+}
+const eligibility=new Function('assert',`
+ const fdCupWeeks=[8],fdContWeeks=[8];let blocked=new Set();const club=id=>({id}),me=()=>club(1),fdLeagueFixtureNow=c=>blocked.has(c.id)?[c.id,99]:null;
+ const prior={id:'earlier',name:'Earlier',kind:'domestic',round:0,teams:[1,3]},comp={id:'cup',name:'Cup',kind:'continental',round:1,teams:[1,2]};
+ const S={year:2027,week:8,manager:{club:1},fdCups:{year:2027,competitions:[comp]}};
+ `+slice(cupSource,'function fdCupDraw(','function fdCupRound(')+`
+ assert.equal(fdSpatialCupFixture('cup').round,2);blocked.add(2);assert.equal(fdSpatialCupFixture('cup'),null);blocked.clear();
+ S.fdCups.competitions.unshift(prior);assert.equal(fdSpatialCupFixture('cup'),null);S.fdCups.competitions.shift();S.week=7;assert.equal(fdSpatialCupFixture('cup'),null);
+ `);eligibility(assert);
+console.log('Spatial live cup: knockout session, pending identity and earlier fixture safety passed');
