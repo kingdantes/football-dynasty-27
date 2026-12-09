@@ -8,7 +8,7 @@ fdReady=function(p){return fdReadyV08(p)&&!(p.fdBan>0)};
 function fdMatchSide(c,home){
  let mine=c.id===S.manager.club,formation=mine?S.formation:'4-3-3',slots=formationMap[formation]||POS;
  let line=choose(c,mine?S.mode:'best',formation,mine),bench=chooseBench(c,line,mine?S.mode:'best').map(playerById).filter(Boolean);
- let players={};for(let p of line.map(playerById).filter(Boolean).concat(bench))players[p.id]={id:p.id,name:p.name,pos:p.pos,fdSecondary:p.fdSecondary?{...p.fdSecondary}:undefined,ability:p.ability,fitness:p.fitness,form:p.form,morale:p.morale,finishing:p.attrs?.Bitiricilik||10,passing:p.attrs?.Pas||10,setpiece:p.attrs?.['Duran top']||10,heading:p.attrs?.['Kafa vuruşu']||10,tackling:p.attrs?.['Top kapma']||10,minutes:0,goals:0,assists:0,yellow:0,red:0,injury:0,started:line.includes(p.id),used:line.includes(p.id)};
+ let players={};for(let p of line.map(playerById).filter(Boolean).concat(bench))players[p.id]={id:p.id,name:p.name,pos:p.pos,fdSecondary:p.fdSecondary?{...p.fdSecondary}:undefined,ability:p.ability,fitness:p.fitness,form:p.form,morale:p.morale,finishing:p.attrs?.Bitiricilik||10,passing:p.attrs?.Pas||10,decision:p.attrs?.['Karar alma'],vision:p.attrs?.['Oyun görüşü'],control:p.attrs?.['İlk kontrol'],composure:p.attrs?.Soğukkanlılık,anticipation:p.attrs?.Öngörü,positioning:p.attrs?.['Pozisyon alma'],dribbling:p.attrs?.['Top sürme'],acceleration:p.attrs?.Hızlanma,workrate:p.attrs?.Çalışkanlık,setpiece:p.attrs?.['Duran top']||10,heading:p.attrs?.['Kafa vuruşu']||10,tackling:p.attrs?.['Top kapma']||10,minutes:0,goals:0,assists:0,yellow:0,red:0,injury:0,started:line.includes(p.id),used:line.includes(p.id)};
  let instructions=mine?{...fdInstructions()}:{press:'normal',tempo:'normal',width:'normal'};
  return {id:c.id,name:c.name,home,mine,formation,slots:slots.slice(),line:line.slice(),bench:bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?S.tactic:fdCoach(c).tactic||'balanced',instructions,staff:mine?(fdStaff(c).find(x=>x.role==='assistant')?.rating||50):fdCoach(c).rating};
 }
@@ -211,13 +211,29 @@ function fdTelemetryTeam(m,s){
  if(!m.telemetry)return null;
  return m.telemetry.teams[s.id]||(m.telemetry.teams[s.id]={nodes:{},edges:{},zones:Array(24).fill(0),samples:0,completed:0,unlinked:0});
 }
+// Attribute effects are centered on 10; missing/invalid estimates remain neutral.
+function fdDecisionAttr(p,k){const v=p?.[k];return Number.isFinite(v)&&v>=1&&v<=20?v:10}
+function fdPassDecision(p,style){
+ const a=k=>fdDecisionAttr(p,k)-10;
+ const extra=clamp(a('decision')*.003+a('vision')*(style==='direct'?.004:.002)+a('control')*.002,-.055,.055);
+ return clamp(.65+a('passing')*.012+(style==='short'?.07:style==='direct'?-.08:0)+extra,.45,.95);
+}
+function fdReceiverDecision(p,passer,forward){
+ const a=k=>fdDecisionAttr(p,k)-10,vision=fdDecisionAttr(passer,'vision')-10;
+ return clamp(1+a('control')*.018+a('anticipation')*.012+a('positioning')*.009+(forward>10?vision*.012+a('acceleration')*.006:0),.65,1.4);
+}
+function fdShotDecision(p){
+ const a=k=>fdDecisionAttr(p,k)-10;
+ return {frequency:clamp(1+a('decision')*.008+a('positioning')*.009+a('anticipation')*.006,.8,1.22),quality:clamp(a('composure')*.0015+a('control')*.0008,-.018,.018)};
+}
+function fdPressDecision(p){return clamp(1+(fdDecisionAttr(p,'workrate')-10)*.024+(fdDecisionAttr(p,'anticipation')-10)*.012,.65,1.4)}
 function fdTelemetryPass(m,s,passer,active,index){
  const t=fdTelemetryTeam(m,s);if(!t)return;
  t.completed++;
  const origin=s.line.indexOf(passer.id),[x,y]=fdPitchXY(s,origin),direct=s.team?.build==='direct';
  const candidates=active.filter(p=>p.id!==passer.id).map(p=>{
   const [px,py]=fdPitchXY(s,s.line.indexOf(p.id)),distance=Math.hypot(px-x,py-y),forward=(px-x)*(s.home?1:-1);
-  return {p,w:Math.max(1,direct?18+forward*.35-distance*.08:28-distance*.32)};
+  return {p,w:Math.max(1,(direct?18+forward*.35-distance*.08:28-distance*.32)*fdReceiverDecision(p,passer,forward))};
  });
  if(!candidates.length){t.unlinked++;return}
  // Recipient is a deterministic model allocation, not a physical ball trajectory.
@@ -235,7 +251,7 @@ function fdChainPasses(m,s,active,first,budget,random=Math.random){
  const limit=Math.min(Math.max(0,budget),style==='short'?4:style==='direct'?2:3);
  for(let i=0;i<limit&&active.length>1;i++){
   chain.attempts++;s.passes=(s.passes||0)+1;carrier.passes=(carrier.passes||0)+1;
-  const accuracy=clamp(.65+((carrier.passing??10)-10)*.012+(style==='short'?.07:style==='direct'?-.08:0),.45,.95);
+  const accuracy=fdPassDecision(carrier,style);
   if(random()>=accuracy){chain.turnover=true;break}
   const receiver=fdTelemetryPass(m,s,carrier,active,i);if(!receiver){chain.turnover=true;break}
   s.completed=(s.completed||0)+1;carrier.completed=(carrier.completed||0)+1;
@@ -287,9 +303,10 @@ function fdMinute(m){
  const edge=attack===a?ea:eb;
  let chance=clamp(.23+(edge?.chance||0)+(aa-dd)*.0025+(attack.tactic==='attack'?.045:attack.tactic==='defense'?-.04:0)+(attack.instructions.tempo==='high'?.035:attack.instructions.tempo==='low'?-.025:0)+(attack.instructions.width==='high'?.012:0)+(fdRoleChance(attack)-1)*.03-(fdRoleDefense(defend)-1)*.03+(attack.team?.build==='direct'?.015:0),.07,.46);
  const ready=chain?(!chain.turnover&&chain.completed>0&&attack.players[chain.carrier]?.pos!=='GK'):true;
- if(!offside&&ready&&Math.random()<(chain?Math.min(.55,chance*1.10):chance)){
+ const individual=chain?fdShotDecision(attack.players[chain.carrier]):{frequency:1,quality:0};
+ if(!offside&&ready&&Math.random()<(chain?Math.min(.55,chance*1.10*individual.frequency):chance)){
   let attackers=fdActive(attack).filter(p=>p.pos!=='GK'),shooter=chain?attack.players[chain.carrier]:fdWeighted(attackers,p=>(['ST','LW','RW','AM'].includes(p.pos)?3:1)*(p.finishing+5)*fdRoleEffect(attack,p,'shot'));if(shooter){attack.shots++;shooter.shots=(shooter.shots||0)+1;if(m.interactive){m.visual={team:attack.id,x:attack.home?83:17,y:28+Math.random()*44,kind:'shot'};if(chain){const loc=fdChainShotLocation(attack,chain);m.visual={team:attack.id,x:attack.home?loc.x:100-loc.x,y:attack.home?loc.y:100-loc.y,kind:'shot',carrier:shooter.id}}}
-   let keeper=fdActive(defend).find(p=>p.pos==='GK'),quality=clamp(.075+(edge?.quality||0)+(shooter.finishing-10)*.006+(aa-dd)*.0016+(keeper?-(keeper.ability-55)*.0007:.12)+Math.random()*.075,.025,.45);
+   let keeper=fdActive(defend).find(p=>p.pos==='GK'),quality=clamp(.075+(edge?.quality||0)+individual.quality+(shooter.finishing-10)*.006+(aa-dd)*.0016+(keeper?-(keeper.ability-55)*.0007:.12)+Math.random()*.075,.025,.45);
    attack.xg+=quality;const creator=!S.fdShared?attack.players[attack.fdLastPasser]:null;const chanceCreator=creator&&creator.id!==shooter.id&&creator.pos!=='GK'&&!creator.red&&!creator.injury?creator:null;let goal=Math.random()<quality;
    let on=goal||Math.random()<.31;if(on){attack.onTarget++;shooter.onTarget=(shooter.onTarget||0)+1}if(on&&!goal&&keeper){defend.saves++;keeper.saves=(keeper.saves||0)+1}if(!S.fdShared)fdRecordShot(m,attack,shooter,chanceCreator,'open',quality,on,goal);
    if(goal){if(m.interactive)m.visual={team:attack.id,x:attack.home?98:2,y:50,kind:'goal'};attack.goals++;shooter.goals++;let assist=S.fdShared?fdWeighted(attackers.filter(p=>p.id!==shooter.id),p=>(p.passing+2)*fdRoleEffect(attack,p,'create')):chanceCreator;let credited=assist&&Math.random()<.78;if(credited)assist.assists++;fdEvent(m,attack,'goal',shooter,credited?('Asist: '+assist.name):'');}
