@@ -24,6 +24,7 @@ function fdWatchFrame(now){
  if(!fdLive||fdLive.finished||document.hidden){fdStopAuto();fdBroadcastControlsRefresh();return}
  if(fdWatchSample===null){fdWatchSample=now;fdWatchFrames=0}
  else{fdWatchFrames++;const elapsed=now-fdWatchSample,rate=fdWatchFrameRate(fdWatchFrames,elapsed);if(rate!==null){fdWatchFps=rate;fdWatchSample=now;fdWatchFrames=0;fdWatchMeter()}}
+ fdSceneUpdateCarrier(now);
  if(fdWatchDue===null)fdWatchDue=fdWatchDeadline(now,fdWatchDelay);
  if(now>=fdWatchDue){fdBroadcastTick();if(fdAutoTimer===null)return;fdWatchDue=fdWatchDeadline(performance.now(),fdWatchDelay)}
  fdAutoTimer=requestAnimationFrame(fdWatchFrame);
@@ -123,7 +124,7 @@ function fdMomentRefresh(root,m){
 function fdLivePalette(m){return fdMatchPalette(club(m.sides[0].id)||m.sides[0],club(m.sides[1].id)||m.sides[1])}
 function fdVisualStatus(m,v){const s=m.sides.find(q=>q.id===v.team),p=s?.players?.[v.carrier];return (s?.name||'Başlama')+' · '+(({goal:'Gol',shot:'Şut',possession:'Oyun akışı',turnover:'Top kaybı'})[v.kind]||'Başlama')+(p?' · '+p.name:'')}
 // View-only broadcast controls. No simulation updates or new random draws.
-let fdCameraView='wide',fdPitchNames='carrier',fdFlightAnimation=null,fdFlightKey=null,fdActorAnimations=[];
+let fdCameraView='wide',fdPitchNames='carrier',fdFlightAnimation=null,fdFlightKey=null,fdActorAnimations=[],fdScenePlayback=null;
 function fdCameraBox(mode,v){
  if(mode!=='focus')return '0 0 120 80';
  const x=8+clamp(Number.isFinite(v?.x)?v.x:50,0,100)*1.04,y=8+clamp(Number.isFinite(v?.y)?v.y:50,0,100)*.64;
@@ -141,6 +142,7 @@ function fdCameraControls(){
 function fdSetCamera(v){if(!['wide','focus'].includes(v)||!fdLive)return;fdCameraView=v;const pitch=$('modalContent').querySelector('.fd-live-pitch');if(pitch)pitch.setAttribute('viewBox',fdCameraBox(v,fdLive.visual))}
 function fdSetPitchNames(v){if(!['carrier','all','none'].includes(v)||!fdLive)return;fdPitchNames=v;const stage=$('modalContent').querySelector('.fd-studio-pitch');if(stage)stage.dataset.names=v}
 function fdStopFlight(freeze=false){
+ fdScenePlayback=null;
  const all=[fdFlightAnimation,...fdActorAnimations].filter(Boolean);
  const positions=freeze?all.map(a=>({node:a.effect?.target,point:fdScenePoint(a.effect?.target)})):[];
  for(const a of all)a.cancel();fdFlightAnimation=null;fdActorAnimations=[];
@@ -195,7 +197,7 @@ function fdActionPlan(m,d){
   add(target,.95);
  }else if(v.kind==='turnover'){outcome='turnover'}
  add(target,1);
- return {team,ball,actors,keeper,outcome,target};
+ return {team,ball,actors,keeper,outcome,target,useChain};
 }
 function fdActionKeyframes(samples){
  return samples.map(q=>({transform:fdMotionTransform(...q.p),offset:q.t}));
@@ -230,7 +232,7 @@ function fdSceneTimeline(rows,ballStart,plan,d,delay){
  const active=rows.filter(r=>r&&valid(r.at)&&valid(r.anchor)),byKey=new Map(active.map(r=>[r.key,r]));
  const at=new Map(active.map(r=>[r.key,r.at.slice()])),tracks=new Map(active.map(r=>[r.key,[{p:r.at.slice(),t:0}]])),ball=[{p:ballStart.slice(),t:0}];
  const team=plan?.team??d?.team??null,keyFor=id=>active.find(r=>r.team===team&&r.id===id)?.key;
- const chainIds=(d?.team===team&&Array.isArray(d?.ids)?d.ids:[]).map(keyFor).filter(Boolean);
+ const chainIds=(plan?.useChain!==false&&d?.team===team&&Array.isArray(d?.ids)?d.ids:[]).map(keyFor).filter(Boolean);
  const actual=plan?.actors||[],lastKey=actual.length?keyFor(actual.at(-1).id):null;
  const isShot=!!plan&&['goal','save','miss','target'].includes(plan.outcome);
  const ids=(chainIds.length?chainIds:lastKey?[lastKey]:[]).slice(0,5);
@@ -253,7 +255,7 @@ function fdSceneTimeline(rows,ballStart,plan,d,delay){
  for(const phase of phases){
   if(phase.t<=prev)continue;
   const dt=(phase.t-prev)*seconds,prior=ball.at(-1).p,carrier=phase.carrier,receiver=phase.receiver;
-  const pressers=active.filter(r=>r.team!==team&&r.pos!=='GK').map(r=>({key:r.key,d:Math.hypot(at.get(r.key)[0]-prior[0],at.get(r.key)[1]-prior[1]),press:r.press})).sort((a,b)=>a.d-b.d);
+  const pressers=active.filter(r=>team!=null&&r.team!==team&&r.pos!=='GK').map(r=>({key:r.key,d:Math.hypot(at.get(r.key)[0]-prior[0],at.get(r.key)[1]-prior[1]),press:r.press})).sort((a,b)=>a.d-b.d);
   const pressKeys=pressers.slice(0,pressers[0]?.press==='high'?2:1).map(r=>r.key);
   const k=phase.kind==='shot'&&plan?.keeper?active.find(r=>r.team===plan.keeper.team&&r.id===plan.keeper.id):null;
   for(const row of active){
@@ -269,6 +271,18 @@ function fdSceneTimeline(rows,ballStart,plan,d,delay){
   prev=phase.t;
  }
  return {ball,tracks:Array.from(tracks,([key,points])=>({key,points})),seconds};
+}
+function fdSceneCarrierAt(scene,t){
+ if(!scene?.ball?.length||!Number.isFinite(t))return null;
+ const q=scene.ball.find((p,i)=>i>0&&t<p.t);
+ if(q)return q.kind==='carry'?q.carrier:null;
+ const last=scene.ball.at(-1);return last.kind==='carry'||last.kind==='pass'||last.kind==='receive'?last.carrier:null;
+}
+function fdSceneUpdateCarrier(now){
+ const s=fdScenePlayback;if(!s||!s.pitch.isConnected)return;
+ const t=Math.max(0,Math.min(1,(now-s.start)/s.duration)),key=fdSceneCarrierAt(s.scene,t);
+ if(s.carrier===key)return;s.carrier=key;
+ for(const n of s.nodes)n.dataset.carrier=String(n.dataset.side+':'+n.dataset.player===key);
 }
 function fdScenePoint(node){
  if(!node)return null;
@@ -305,6 +319,7 @@ function fdBroadcastSequence(pitch,m,animate=false){
     const a=n.animate(fdActionKeyframes(points),{duration,easing:'linear',fill:'none'});if(Number.isFinite(clock))a.startTime=clock;return a;
    };
    fdFlightAnimation=animateTrack(ball,scene.ball);
+   fdScenePlayback={pitch,nodes,scene,duration,start:Number.isFinite(clock)?clock:performance.now(),carrier:undefined};fdSceneUpdateCarrier(fdScenePlayback.start);
    for(const track of scene.tracks){const n=nodes.find(q=>q.dataset.side+':'+q.dataset.player===track.key);if(n&&typeof n.animate==='function')fdActorAnimations.push(animateTrack(n,track.points))}
   }
  }
