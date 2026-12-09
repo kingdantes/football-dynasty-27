@@ -200,3 +200,13 @@ const xgame=F.create(input,29),xp=xgame.players.find(p=>p.team===0&&p.pos==='ST'
  const shooter=g.players.find(p=>p.team===1&&p.pos==='ST');F.kick(g,shooter,0,34,'shot',null,'ground',0,'penalty');assert.equal(g.ball.flight.setPiece,'penalty');
  console.log('Goalkeeping: specialist attribute mapping, reach, handling, fatigue-independent fallback and set-piece metadata passed');
 }
+
+{
+ const q=JSON.parse(JSON.stringify(input)),p=q[0].players.find(p=>p.pos==='ST');p.passing=16;p.finishing=16;p.acceleration=16;
+ const normal=F.create(q,8),a=normal.players.find(x=>x.id===p.id);p.familiarity=.35;p.naturalPos='CB';const unfamiliar=F.create(q,8),b=unfamiliar.players.find(x=>x.id===p.id);
+ assert.equal(b.naturalPos,'CB');assert.equal(b.familiarity,.35);assert(b.finishing<a.finishing&&b.passing<a.passing);assert.equal(b.acceleration,a.acceleration);assert.equal(F.speed(a),F.speed(b));
+ assert.equal(F.positionFit({pos:'ST',positionFits:{AM:.85}},'AM'),.85);assert.equal(F.positionFit({pos:'ST'},'GK'),0);
+ const base=F.roleShape(a,true,normal.ball,{line:'normal',width:'normal',mentality:'balanced'}),attack=F.roleShape(a,true,normal.ball,{line:'normal',width:'normal',mentality:'attack'}),defense=F.roleShape(a,true,normal.ball,{line:'normal',width:'normal',mentality:'defense'});assert(attack.x>base.x&&base.x>defense.x);
+ assert(F.setTactic(normal,0,'mentality','attack'));assert.equal(normal.teams[0].mentality,'attack');assert(!F.setTactic(normal,0,'mentality','invalid'));
+ console.log('Position fit: natural slot, secondary familiarity, technical penalty, preserved speed and mentality shape passed');
+}
