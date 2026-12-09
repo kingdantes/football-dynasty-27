@@ -367,3 +367,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-coach-duel-side small{color:var(--mut);line-height:1.4;margin-top:7px}
 .fd-coach-duel-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .fd-coach-duel-chips span{border:1px solid var(--line);border-radius:4px;padding:3px 5px;font-size:10px;color:var(--text)}
+
+/* Tactical philosophy presets are shortcuts to actual editable instructions. */
+.fd-philosophy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0}
+.fd-philosophy-option{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;min-height:76px;padding:10px 12px;background:var(--surface);white-space:normal}
+.fd-philosophy-option strong{font-size:14px}.fd-philosophy-option small{line-height:1.4;font-size:11px;color:var(--mut)}
+.fd-philosophy-option.active{border-color:var(--accent);box-shadow:inset 0 2px 0 var(--accent)}
+@media(max-width:400px){.fd-philosophy-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fd-philosophy-option{padding:8px;min-width:0}}
