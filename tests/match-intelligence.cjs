@@ -633,3 +633,11 @@ assert(run('(()=>{const team=[{id:1,club:1,pos:"GK"},{id:2,club:1,pos:"ST"},{id:
 assert(run('(()=>{const s={line:[1,2,3],players:{1:{id:1,pos:"ST",red:1},2:{id:2,pos:"CM",leadership:12,finishing:11},3:{id:3,pos:"ST",leadership:18,finishing:19}},captain:1,priorities:{captain:[1,2,3],penalty:[1,2,3]}};return fdMatchCaptain(s).id===2&&fdSetPiecePlayer(s,"penalty").id===2})()'));
 assert(run('(()=>{const r=fdRolePlanRows(["GK","ST"],"press",{SK:{pos:["GK"]},PF:{pos:["ST"]}},{GK:"GK",ST:"AF"});return r[0].role==="SK"&&r[1].role==="PF"&&r[1].duty==="attack"&&fdRolePlanRows(["ST"],"bad",{}, {})===null})()'));
 console.log('Tactical role plans and active captain/set-piece succession passed');
+
+
+run(slice(tactic,'function fdDepthPairCoverage(','function fdDepthWorkspace('));
+assert(run('(()=>{const ps={1:{id:1,pos:"CB"},2:{id:2,pos:"ST"}},slots=["GK","CB","CB","ST"],before=JSON.stringify(ps),r=fdDepthPairCoverage(slots,[1,1,2],id=>ps[id],fit);return r.total===3&&r.covered===2&&r.pairs[0].shared&&r.uncovered.join(",")==="0"&&JSON.stringify(ps)===before})()'));
+assert(run('(()=>{const t=[{id:1,pos:"CB"},{id:2,pos:"CB"},{id:3,pos:"ST"},{id:4,pos:"ST",injury:1}],s=["CB","CB","ST"],raw=JSON.stringify(t),a=fdDepthAlternate(s,t,[1],p=>!p.injury,fit,()=>1,fdAssignment);return a.filter(Boolean).length===2&&new Set(a.filter(Boolean).map(q=>q.id)).size===2&&a.filter(Boolean).every(q=>[2,3].includes(q.id))&&JSON.stringify(t)===raw})()'));
+assert(run('(()=>{const t=[{id:1,pos:"CB"},{id:2,pos:"CB",injury:1},{id:3,pos:"ST"}],r=fdDepthNeeds(["CB","CB","ST"],t,p=>!p.injury,fit);return r[0].pos==="CB"&&r[0].immediate===1&&r[0].deficit===3&&r[0].unavailable===1&&r[1].immediate===0})()'));
+assert(run('fdDepthPairCoverage(["CB","ST"],[],()=>null,fit).covered===0&&fdDepthAlternate(["CB","ST"],[],[],()=>true,fit,()=>0,fdAssignment).every(x=>x===null)'));
+console.log('Squad planning: duplicate bench prevention, pair conflicts, distinct reserve XI, unavailable players and empty pools passed');

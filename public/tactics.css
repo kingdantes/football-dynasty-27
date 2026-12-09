@@ -526,3 +526,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #fdBoardReviewDesk details,.fd-season-review-row{margin:12px 0;padding:10px;border:1px solid var(--line,#344454);border-radius:10px}#fdBoardReviewDesk summary,.fd-season-review-row summary{cursor:pointer;overflow-wrap:anywhere}.fd-season-review-row .cards{margin:12px 0}#fdStaffContractDesk .cards{margin-bottom:10px}#fdStaffRenewForm{display:grid;gap:8px}#fdStaffRenewForm input[type=number],#fdStaffRenewForm select{width:100%}
 
 .fd-priority-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.fd-priority-form{display:grid;gap:8px;padding:12px;border:1px solid var(--line,#344454);border-radius:10px;min-width:0}.fd-priority-form h4{margin:0}.fd-priority-form select{width:100%;min-width:0}.fd-priority-form label{display:grid;gap:3px}#fdRolePlans .toolbar{flex-wrap:wrap}@media(max-width:600px){.fd-priority-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Squad planning workspace */
+.fd-depth-workspace details{margin:12px 0;border:1px solid var(--line);border-radius:10px;padding:12px;background:rgba(127,150,170,.055)}
+.fd-depth-workspace summary{cursor:pointer;padding:4px 0;color:var(--text)}
+.fd-depth-workspace .tablewrap{margin-top:10px}
+.fd-depth-meter{height:9px;border-radius:12px;background:var(--line);overflow:hidden;margin:10px 0}
+.fd-depth-meter span{display:block;height:100%;background:var(--accent);border-radius:12px}
+@media(max-width:720px){.fd-depth-workspace details{padding:9px}.fd-depth-workspace .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.fd-depth-workspace .metric{font-size:20px}}

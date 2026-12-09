@@ -123,6 +123,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.evaluate(()=>{const c=me(),rows=fdFormationCompareRows(c,choose(c,S.mode,S.formation,true));return rows.every(r=>r.line.join(',')===choose(c,S.mode,r.formation,true,true).join(','))&&JSON.stringify(S)===__formationCompareBefore}));
  await page.getByRole('button',{name:'Karşılaştırmayı gizle',exact:true}).click();
  assert(await page.locator('#fdBenchCoverage').isVisible());
+ assert(await page.locator('#fdDepthWorkspace').isVisible());
+ await page.locator('#fdDepthAlternate summary').click();
+ assert.equal(await page.locator('#fdDepthAlternate tbody tr').count(),11);
+ await page.locator('#fdDepthRecruit summary').click();
+ assert.equal(await page.locator('#fdDepthRecruit tbody tr').count(),await page.evaluate(()=>new Set(formationMap[S.formation]).size));
+ assert(await page.evaluate(()=>{const c=me(),slots=formationMap[S.formation],line=choose(c,S.mode,S.formation,true),team=roster(c.id),raw=JSON.stringify(S),alt=fdDepthAlternate(slots,team,line,p=>fdReady(p)&&!p.fdBan,fit,(p,pos)=>fdGrade(p,pos,'best'),fdAssignment),ids=alt.filter(Boolean).map(q=>q.id);return alt.length===11&&new Set(ids).size===ids.length&&ids.every(id=>!line.includes(id))&&JSON.stringify(S)===raw}));
+
  assert.equal(await page.locator('#fdBenchCoverage tbody tr').count(),await page.evaluate(()=>new Set(formationMap[S.formation]).size));
  assert(await page.evaluate(()=>{const c=me(),line=choose(c,S.mode,S.formation,true),bench=chooseBench(c,line,S.mode),raw=JSON.stringify(S),rows=fdBenchCoverage(formationMap[S.formation],bench,playerById,fit);return rows.every(r=>!r.best||bench.includes(r.best.p.id))&&JSON.stringify(S)===raw}));
 
