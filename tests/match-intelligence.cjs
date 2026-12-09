@@ -412,3 +412,12 @@ assert(run('(()=>{let n=0;for(const shape of Object.keys(formationMap))for(const
 assert(run('(()=>{const a=prepFixture("4-3-3",65,80,"balanced",12),b=prepFixture("4-3-3",65,80,"gegen",12);delete a.players[11];return fdPrepRecommendations(a,b).length===0&&fdPrepSummary(a).count===10})()'));
 assert(run('(()=>{const a=prepFixture("4-3-3",65,80,"balanced",12);return fdPrepSummary(a).danger.every(p=>p.pos!=="GK")&&fdPrepSummary(a).fit===100})()'));
 console.log('Opposition preparation: 1890 synthetic ranked reports, incomplete XI handling and read-only checks passed');
+
+// Historical shot aggregation: stable order, exact interval boundaries, no invented old data.
+const analyticsSource=fs.readFileSync('public/foundation.js','utf8');
+run(slice(analyticsSource,'function fdShotAnalytics(','function fdShotTimeline('));
+assert(run('fdShotAnalytics({a:1,b:2,detail:{shots:null}})===null'));
+assert(run('(()=>{const d=fdShotAnalytics({a:1,b:2,detail:{shots:[]}});return d.series.every(s=>s.points.length===91&&s.total===0&&s.intervals.length===6)&&!d.partial})()'));
+assert(run('(()=>{const r={a:1,b:2,detail:{shots:[{minute:90,team:2,xg:.5,on:true,goal:true},{minute:16,team:1,xg:.2},{minute:15,team:1,xg:.3,on:true},{minute:45,team:2,xg:.1},{minute:46,team:2,xg:.1},{minute:1,team:1,xg:.1}]}};const before=JSON.stringify(r),d=fdShotAnalytics(r),a=d.series[0],b=d.series[1];return JSON.stringify(r)===before&&Math.abs(a.total-.6)<1e-9&&Math.abs(b.total-.7)<1e-9&&a.intervals[0].shots===2&&a.intervals[1].shots===1&&b.intervals[2].shots===1&&b.intervals[3].shots===1&&b.intervals[5].goals===1&&a.points[15]===a.intervals[0].xg&&b.points[90]===b.total})()'));
+assert(run('(()=>{const d=fdShotAnalytics({a:1,b:2,detail:{shots:[{minute:0,team:1,xg:.2},{minute:91,team:1,xg:.2},{minute:5,team:99,xg:.2},{minute:5,team:1,xg:NaN},{minute:5,team:1,xg:1.2},{minute:5,team:2,xg:.1}],shotsTruncated:true}});return d.partial&&d.skipped===5&&d.shots.length===1&&d.series[1].total===.1})()'));
+console.log('Historical analytics: missing/empty data, interval boundaries, invalid records and read-only totals passed');
