@@ -289,8 +289,8 @@ function fdRecruitFinancialPlan(c,payroll,staff=0,loan=0,installments=0){
  const mode=pressure?'cautious':growth?'growth':'balanced';
  // Preserve existing statutory game limit and a buffer for recurring expenses.
  const wageHeadroom=Math.max(0,Math.min(revenue*.70-payroll,q.net*(mode==='growth'?.75:mode==='balanced'?.55:.30)));
- const cashHeadroom=Math.max(0,Math.min(c.budget,c.cash-q.reserve));
- return {mode,q,revenue,wageHeadroom,cashHeadroom,feeLimit:Math.min(cashHeadroom,revenue*(mode==='growth'?.18:mode==='balanced'?.10:.035))};
+ const cashHeadroom=Math.max(0,c.cash-q.reserve);
+ return {mode,q,revenue,wageHeadroom,cashHeadroom,feeLimit:Math.max(0,Math.min(c.budget,cashHeadroom,revenue*(mode==='growth'?.18:mode==='balanced'?.10:.035)))};
 }
 function fdRecruitPlanAllows(plan,fee,wage){
  if(!Number.isFinite(fee)||!Number.isFinite(wage)||fee<0||wage<800)return false;
