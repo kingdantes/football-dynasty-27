@@ -137,6 +137,12 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.setViewportSize({width:1280,height:900});
  await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
  assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.locator('.fd-live-pitch circle').count()>10);
+ await page.evaluate(()=>{window.__cameraPitch=document.querySelector('.fd-live-pitch');window.__cameraState=JSON.stringify(fdLive)});
+ await page.getByLabel('Maç kamerası',{exact:true}).selectOption('focus');assert(await page.evaluate(()=>document.querySelector('.fd-live-pitch')===__cameraPitch&&__cameraPitch.getAttribute('viewBox')===fdCameraBox('focus',fdLive.visual)&&JSON.stringify(fdLive)===__cameraState));
+ await page.getByLabel('Saha oyuncu isimleri',{exact:true}).selectOption('all');assert.equal(await page.locator('.fd-studio-pitch').getAttribute('data-names'),'all');assert.equal(await page.locator('.fd-pitch-name').count(),22);
+ await page.getByLabel('Maç kamerası',{exact:true}).selectOption('wide');await page.getByLabel('Saha oyuncu isimleri',{exact:true}).selectOption('carrier');
+ assert(await page.evaluate(()=>{const pitch=__cameraPitch,m={...fdLive,minute:12,fdChain:{team:fdLive.sides[0].id,display:{minute:12,points:[[20,20],[45,50],[70,40]],names:['A','B','C']}}};fdBroadcastSequence(pitch,m,false);const valid=pitch.querySelector('.fd-chain-trail').getAttribute('d').startsWith('M')&&document.querySelector('.fd-chain-caption').textContent.includes('A → B → C')&&!fdFlightAnimation;fdBroadcastSequence(pitch,fdLive,false);return valid&&JSON.stringify(fdLive)===__cameraState&&pitch===document.querySelector('.fd-live-pitch')}));
+
  assert.equal(await page.locator('.fd-team-legend span').count(),2);
  assert(await page.evaluate(()=>{const w=fdWeatherScene(fdLive),p=document.querySelector('.fd-studio-pitch'),v=document.querySelector('.fd-venue-banner');return p.dataset.weather===w.sky&&v.dataset.weather===w.sky&&p.dataset.light===w.light&&v.dataset.light===w.light&&!!p.querySelector('.fd-weather-rain')===(w.sky==='rain')}));
  await page.emulateMedia({reducedMotion:'reduce'});
