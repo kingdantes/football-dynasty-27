@@ -45,6 +45,9 @@
     'home-away-form.js',
     'squad-depth.js',
     'injury-list.js',
+    'budget-tracker.js',
+    'match-readiness.js',
+    'youth-preview.js',
     'setpiece-depth.js',
     'youth-pathway.js',
     'media-interaction.js',
@@ -62,7 +65,10 @@
     'season-summary.js',
     'home-away-form.js',
     'squad-depth.js',
-    'injury-list.js'
+    'injury-list.js',
+    'budget-tracker.js',
+    'match-readiness.js',
+    'youth-preview.js'
   ];
   let loaded = 0;
   function loadNext() {
