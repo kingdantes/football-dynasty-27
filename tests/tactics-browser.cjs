@@ -11,7 +11,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.locator('#managerName').fill('Tarayıcı test');
  await page.getByRole('button',{name:'Kariyere başla',exact:true}).click();
  await page.getByRole('button',{name:'Kadro & taktik',exact:true}).click();
- assert.equal(await page.locator('.fd-slot').count(),11);
+ assert.equal(await page.locator('.fd-slot').count(),11);assert(await page.locator('.fd-roster-grid').isVisible());await page.evaluate(()=>fdRosterChoose('start'));assert.equal(await page.locator('.fd-roster-player').count(),11);await page.evaluate(()=>fdRosterChoose('bench'));assert(await page.evaluate(()=>document.querySelectorAll('.fd-roster-player').length===chooseBench(me(),choose(me(),S.mode,S.formation,true),S.mode).length));await page.getByRole('button',{name:'Kadro tablosu',exact:true}).click();assert(await page.locator('.fd-roster-desk table').isVisible());await page.evaluate(()=>{fdRosterViewSet('cards');fdRosterReset()});
  await page.locator('.fd-slot-main').first().click();
  assert.equal(await page.locator('.fd-pos-grid .fd-pos').count(),12);
  assert(await page.locator('.fd-slot.poor').count()>0);
