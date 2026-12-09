@@ -179,3 +179,12 @@ const xgame=F.create(input,29),xp=xgame.players.find(p=>p.team===0&&p.pos==='ST'
  game.ball={x:85,y:34,vx:24,vy:4,flight:{kind:'shot',team:0,launchTick:100}};game.tick=101;const early=F.keeperTarget(game,keeper,null);game.tick=106;const late=F.keeperTarget(game,keeper,null);assert.equal(early.y,34);assert(late.y>early.y);
  console.log('Spatial defence: reserved centre-back, zonal coverage, sweeper depth, angle and reaction delay passed');
 }
+
+{
+ const defender={tackling:12,yellow:0,fitness:90},carrier={dribbling:12};
+ for(const [style,factor] of [['easy',.12],['normal',.18],['hard',.45]]){
+  const open=F.contactFoulRisk(defender,carrier,style,false),box=F.contactFoulRisk(defender,carrier,style,true);assert(Math.abs(box/open-factor)<1e-9);
+  assert(F.contactFoulRisk({...defender,yellow:1},carrier,style,true)<box);
+ }
+ console.log('Discipline: calibrated box challenge risk, style and booked-player reduction passed');
+}
