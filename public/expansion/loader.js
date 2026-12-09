@@ -13,7 +13,8 @@
     'swaps-and-clauses.js',
     'crisis-and-board.js',
     'national-and-awards.js',
-    'legends-and-history.js''
+    'legends-and-history.js',
+    'integration-hooks.js'''
   ];
   let i = 0;
   function next() {
