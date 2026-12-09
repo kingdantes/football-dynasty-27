@@ -675,3 +675,19 @@ assert(run('(()=>{const t={type:"permanent",role:"starter",years:3,fee:100000,de
 console.log('Negotiation drafts: isolated copies, bounded slots, exact weighted seller amount and no mutation passed');
 
 require('./recovery-insights.cjs');
+
+run(slice(fs.readFileSync('public/index.html','utf8'),'function fdSectionSearchRows(','function fdSectionRows('));
+assert(run('(()=>{const rows=[{title:"İlk 11 ve kadro"},{title:"Sözleşme takvimi"},{title:"Rakip analizi"},{title:"İç saha performansı"}],raw=JSON.stringify(rows);return fdSectionSearchRows(rows,"ilk kadro").length===1&&fdSectionSearchRows(rows,"sozlesme")[0].title==="Sözleşme takvimi"&&fdSectionSearchRows(rows,"ic saha").length===1&&fdSectionSearchRows(rows,"olmayan").length===0&&fdSectionSearchRows(rows,"").length===4&&JSON.stringify(rows)===raw})()'));
+console.log('Workspace section search: Turkish accent/case normalization, multiword filtering and immutable input passed');
+
+run(slice(fs.readFileSync('public/index.html','utf8'),'function fdSectionRows(','function fdSectionIndexRefresh('));
+assert(run('fdSectionRows(null).length===0&&fdSectionRows({}).length===0&&fdSectionRows({children:[]}).length===0&&fdSectionRows({children:[],querySelector(){}}).length===0'));
+console.log('Section directory tolerates DOM-free simulation harnesses');
+
+assert(run('(()=>{const rows=[{slot:0,out:1,outName:"A",gain:20,priority:30,reasons:["Yorgunluk"]},{slot:1,out:2,outName:"B",gain:19,priority:29,reasons:["Yorgunluk"]}],choices=[[{id:3,name:"C",gain:20,fit:100},{id:4,name:"D",gain:17,fit:100}],[{id:3,name:"C",gain:19,fit:100}]],raw=JSON.stringify([rows,choices]),q=fdLivePairPick(rows,i=>choices[i],2);return q.moves[0].inId===4&&q.moves[1].inId===3&&fdLivePairPick(rows,i=>choices[i],1)===null&&fdLivePairPick(rows,i=>[choices[i][0]],2)===null&&JSON.stringify([rows,choices])===raw})()'));
+console.log('Pair substitution advice: distinct incoming players, remaining substitution limit, non-mutating selection passed');
+
+run(slice(fs.readFileSync('public/world-depth.js','utf8'),'function fdMatchCheckpoint(','function fdAutoPauseEvent('));
+assert(run('(()=>{const m={minute:60,events:[],sides:[{id:1,mine:true}]},raw=JSON.stringify(m);return fdMatchCheckpoint(m,0,"off",59,[30,60,75]).minute===60&&fdMatchCheckpoint(m,0,"off",60,[60])===null&&fdMatchCheckpoint(m,0,"off",59,[30,75])===null&&JSON.stringify(m)===raw})()'));
+assert(run('(()=>{const m={minute:75,events:[{minute:75,kind:"injury",team:1}],sides:[{id:1,mine:true}]};return fdMatchCheckpoint(m,0,"own",74,[75]).kind==="event"&&fdMatchCheckpoint(m,1,"own",74,[75]).kind==="minute"})()'));
+console.log('Automatic match checkpoints: one crossing only, event priority and immutable match passed');

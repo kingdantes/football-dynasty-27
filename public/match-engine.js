@@ -473,9 +473,34 @@ function fdLiveDecisionRows(m,s){
   return [{slot,out:id,outName:p.name,inId:q.id,inName:q.name,fitness,rating,gain:q.gain,reasons,priority}];
  }).sort((a,b)=>b.priority-a.priority||a.slot-b.slot||a.inId-b.inId).slice(0,3);
 }
+
+/* Pair planning is advisory: both slots and incoming players must be distinct. */
+function fdLivePairPick(rows,choicesFor,remaining){
+ if(remaining<2||!Array.isArray(rows))return null;
+ let best=null;
+ for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
+  const a=rows[i],b=rows[j];if(a.slot===b.slot||a.out===b.out)continue;
+  for(const x of choicesFor(a.slot))for(const y of choicesFor(b.slot)){
+   if(x.id===y.id||x.id===a.out||x.id===b.out||y.id===a.out||y.id===b.out)continue;
+   if((!a.reasons.includes('Sakatlık')&&(x.fit<50||x.gain< -12))||(!b.reasons.includes('Sakatlık')&&(y.fit<50||y.gain< -12)))continue;
+   const score=a.priority+b.priority+x.gain-a.gain+y.gain-b.gain;
+   if(!best||score>best.score)best={score,moves:[{slot:a.slot,out:a.out,outName:a.outName,inId:x.id,inName:x.name,gain:x.gain},{slot:b.slot,out:b.out,outName:b.outName,inId:y.id,inName:y.name,gain:y.gain}]};
+  }
+ }
+ return best;
+}
+function fdLivePairAdvice(m,s,rows){
+ if(!m||m.finished||!s)return null;
+ return fdLivePairPick(rows,slot=>fdLiveSubChoices(s,slot),(s.subLimit||5)-s.subs);
+}
+function fdLivePairHTML(m,s,rows){
+ const pair=fdLivePairAdvice(m,s,rows);if(!pair)return '';
+ return '<aside class="fd-live-pair"><h4>Birlikte uygulanabilir iki değişiklik</h4><p class="muted">İki ayrı yedek, aynı oyun duruşunda. Her işlemi ayrı onayla; ilk işlemden sonra öneriler yeniden hesaplanır.</p>'+pair.moves.map(q=>'<div><b>'+esc(q.outName)+' → '+esc(q.inName)+'</b><small>Katkı farkı '+(q.gain>0?'+':'')+q.gain+'</small><button type="button" onclick="fdLiveDecisionSelect('+q.slot+','+q.inId+')">Bu değişikliği hazırla</button></div>').join('')+'</aside>';
+}
+
 function fdLiveDecisionHTML(m,s){
  const rows=fdLiveDecisionRows(m,s);
- return rows.length?rows.map(q=>'<div class="fd-sub-advice"><b>'+esc(q.outName)+' → '+esc(q.inName)+'</b><p>'+esc(q.reasons.join(' · '))+' · '+q.fitness+'% · Maç puanı '+(q.rating??'—')+' · Katkı farkı '+(q.gain>0?'+':'')+q.gain+'</p><button type="button" onclick="fdLiveDecisionSelect('+q.slot+','+q.inId+')">Değişikliği hazırla</button></div>').join(''):'<p class="muted">Şu anda güçlü bir değişiklik önerisi yok.</p>';
+ return rows.length?rows.map(q=>'<div class="fd-sub-advice"><b>'+esc(q.outName)+' → '+esc(q.inName)+'</b><p>'+esc(q.reasons.join(' · '))+' · '+q.fitness+'% · Maç puanı '+(q.rating??'—')+' · Katkı farkı '+(q.gain>0?'+':'')+q.gain+'</p><button type="button" onclick="fdLiveDecisionSelect('+q.slot+','+q.inId+')">Değişikliği hazırla</button></div>').join('')+fdLivePairHTML(m,s,rows):'<p class="muted">Şu anda güçlü bir değişiklik önerisi yok.</p>';
 }
 function fdLiveDecisionSelect(slot,id){
  const m=fdLive,s=m?.sides.find(q=>q.mine);if(!m||m.finished||!s||!fdCanSub(s,slot,id)||!$('fdSubOut')||!$('fdSubIn'))return;
