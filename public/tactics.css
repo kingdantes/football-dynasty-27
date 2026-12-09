@@ -506,3 +506,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 /* Native mouse drag/drop supplements the existing touch/keyboard selection. */
 .fd-slot-main[draggable=true],.fd-roster-player[draggable=true],.fd-bench-player[draggable=true]{cursor:grab}.fd-slot-main[draggable=true]:active,.fd-roster-player[draggable=true]:active{cursor:grabbing}.fd-slot:focus-within{outline:2px solid var(--accent,#e8c777);outline-offset:2px}#fdShirtPanel summary{cursor:pointer}#fdShirtPanel .toolbar{margin-block:10px}.fd-half-talk{padding:12px;border:1px solid var(--line,#344454);border-radius:12px;display:grid;gap:8px}.fd-half-talk h4,.fd-half-talk p{margin:0}.fd-half-talk .toolbar{margin:0}
+
+.fd-minutes-panel summary,#fdScoutArchive summary{cursor:pointer}.fd-minutes-panel>.cards,#fdScoutArchive>label{margin-block:12px}#fdScoutArchive>label{display:block}

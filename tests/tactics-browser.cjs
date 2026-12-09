@@ -109,6 +109,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>{window.__allStrategyBefore=JSON.stringify(S)});
  await page.getByRole('button',{name:'Tüm stratejileri karşılaştır',exact:true}).click();
  assert.equal(await page.locator('.fd-strategy-card').count(),await page.evaluate(()=>Object.keys(modes).length));
+ assert(await page.locator('.fd-strategy-card').filter({hasText:'Rakibe özel kadro'}).isVisible());assert(await page.locator('.fd-strategy-card').filter({hasText:'Kupa / genç rotasyonu'}).isVisible());
+ assert(await page.evaluate(()=>{const c=me(),raw=JSON.stringify(S),rows=fdLineupPreviews(c,choose(c,S.mode,S.formation,true),true);return ['opponent','cup'].every(k=>{const q=rows.find(r=>r.mode===k);return q&&new Set(q.line.filter(Boolean)).size===q.line.filter(Boolean).length&&q.line.every(id=>!id||fdReady(playerById(id)))&&q.line.join(',')===choose(c,k,S.formation,true,true).join(',')})&&JSON.stringify(S)===raw}));
  assert(await page.evaluate(()=>{const c=me(),current=choose(c,S.mode,S.formation,true),rows=fdLineupPreviews(c,current,true);return rows.every(r=>JSON.stringify(r.line)===JSON.stringify(choose(c,r.mode,S.formation,true,true)))&&JSON.stringify(S)===__allStrategyBefore}));
  await page.getByRole('button',{name:'Temel üç stratejiyi göster',exact:true}).click();
  assert.equal(await page.locator('.fd-strategy-card').count(),3);
@@ -170,6 +172,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.evaluate(q=>S.manualXI?.slots[q.slot]===q.id&&choose(me(),S.mode,S.formation,true)[q.slot]===q.id,dragChoice));
  await page.locator('.fd-pin-release').click();assert(await page.evaluate(()=>!S.manualXI));
  const shirtChoice=await page.evaluate(()=>{const c=me(),team=roster(c.id),p=team[0],number=Array.from({length:99},(_,i)=>i+1).find(n=>!team.some(q=>fdShirtNumber(q)===n));return {id:p.id,number,source:p.shirt}});
+ await page.locator('#fdMinutesPanel summary').click();assert(await page.locator('#fdMinutesPanel tbody tr').count()===await page.evaluate(()=>roster(me().id).length));await page.locator('#fdMinutesPanel summary').click();
  await page.locator('#fdShirtPanel summary').click();
  await page.locator('#fdShirtPanel select').selectOption(String(shirtChoice.id));
  await page.locator('#fdShirtPanel input').fill(String(shirtChoice.number));
@@ -215,6 +218,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:'Tribün & sosyal medya',exact:true}).click();
  assert(await page.getByText('Taraftar memnuniyeti',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Transfer masası',exact:true}).click();assert(await page.getByText('Gözlem raporları',{exact:true}).isVisible());
+ assert(await page.locator('#fdScoutArchive').isVisible());await page.evaluate(()=>window.__scoutArchiveBefore=JSON.stringify(S));await page.getByLabel('Gözlem arşivi filtresi',{exact:true}).selectOption('pending');assert(await page.evaluate(()=>document.querySelectorAll('#fdScoutArchive tbody tr').length===fdScoutArchiveRows(S.fdDeals.reports,me().id,S.year*52+S.week,'pending').length&&JSON.stringify(S)===__scoutArchiveBefore));await page.getByLabel('Gözlem arşivi filtresi',{exact:true}).selectOption('all');
  await page.getByRole('button',{name:'Kupalar',exact:true}).click();assert(await page.getByText('Kupalar ve uluslararası turnuvalar',{exact:true}).isVisible());
  await page.evaluate(()=>go('squad'));await page.locator('#fdMegaTemplateName').fill('Test kadrom');await page.getByRole('button',{name:'Şablonu kaydet',exact:true}).first().click();await page.waitForFunction(()=>fdMegaClub(S,me().id)?.templates.length===1);assert(await page.getByText('Test kadrom',{exact:false}).isVisible());
  await page.getByRole('button',{name:'Transfer merkezi',exact:true}).click();
