@@ -406,3 +406,8 @@ Separate candidate branch based on roster candidate 2e4948d7; prior tests are no
 Audit of 27 commits following v2.13.0. Preserve original experiment head on archive-grok-20261209. Remove 59 experimental scripts and imitation tests from candidate distribution; replace them with bounded, read-only insights rendered by the existing dashboard and dossier. Preserve old saves and established match/transfer/tactical systems, no new schema or timers. Real source regression and browser assertions added to existing test entrypoints. Candidate only until CI succeeds; no claim of full 498-item completion or live release.
 
 - Separate recovery-plus-match candidate integrates the previously unshipped section directory, legal pair substitution advice and minute checkpoints from a7e875e. Section buttons now have distinct visible labels to prevent exact-text ambiguity without weakening existing browser assertions. Checkpoint controls cannot display a previous match's selections. Full CI remains required.
+
+
+## Candidate v2.15.0 — engine-driven broadcast
+
+Two automatic watch modes, display-refresh-driven scheduler without catch-up, observed browser FPS, seven pacing presets including 9/18-minute full match, actual event dwell in highlights, one real ball animation over existing recorded pass paths with distance-weighted timing. Existing match outcome RNG, checkpoints, halftime, substitutions and shared rules unchanged. No independent score/clock or extra timers. The positional model remains schematic and is not continuous physical simulation. Unit and browser checks added; no production or FPS target guarantee until validated.

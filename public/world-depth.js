@@ -1,10 +1,41 @@
 'use strict';
 // V1.0 visual match view. Locations are schematic, not tracked player coordinates.
 let fdAutoTimer=null,fdAutoSpeed=850,fdAutoPauseMode='off',fdAutoPauseNotice='';
-function fdStopAuto(){fdStopFlight();if(fdAutoTimer!==null){clearInterval(fdAutoTimer);fdAutoTimer=null}}
-function fdBroadcastControlsRefresh(){const root=$('modalContent'),button=root?.querySelector('button[onclick="fdToggleAuto()"]'),notice=root?.querySelector('#fdAutoPauseNotice');if(button)button.textContent=fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat';if(notice)notice.textContent=fdAutoPauseNotice;}
-function fdToggleAuto(){if(!fdLive||fdLive.finished)return;if(fdAutoTimer!==null)fdStopAuto();else {fdAutoPauseNotice='';fdAutoTimer=setInterval(fdBroadcastTick,fdAutoSpeed)}fdBroadcastControlsRefresh()}
-function fdSetAutoSpeed(v){let n=Number(v);if(![180,350,850,1600].includes(n))return;let running=fdAutoTimer!==null;fdStopAuto();fdAutoSpeed=n;if(running)fdToggleAuto();else fdBroadcastControlsRefresh()}
+let fdWatchMode='full',fdWatchDue=null,fdWatchSample=null,fdWatchFrames=0,fdWatchFps=null,fdWatchDelay=850;
+function fdWatchImportant(m,from){
+ if(!m)return false;
+ const events=Array.isArray(m.events)?m.events.slice(Math.max(0,from)):[]; 
+ return events.some(e=>['goal','red','yellow','injury','penalty','freekick','corner','sub','half'].includes(e.kind))||['goal','shot'].includes(m.visual?.kind);
+}
+function fdWatchPacing(mode,speed,important){
+ const safe=[180,350,850,1600,3000,6000,12000].includes(speed)?speed:850;
+ return mode==='highlights'?(important?Math.max(1000,Math.min(6000,safe*1.5)):Math.max(100,Math.min(220,Math.round(safe*.24)))):safe;
+}
+// A stalled frame never consumes several match minutes at once.
+function fdWatchDeadline(now,delay){return now+Math.max(1,delay)}
+function fdWatchFrameRate(frames,elapsed){return Number.isFinite(elapsed)&&elapsed>=1000&&frames>0?Math.round(frames*1000/elapsed):null}
+function fdWatchMeter(){
+ const node=$('fdWatchFps');if(node)node.textContent=fdAutoTimer===null?'Duraklatıldı':fdWatchFps===null?'Ölçülüyor…':fdWatchFps+' FPS (tarayıcı)';
+}
+function fdStopAuto(){fdStopFlight();if(fdAutoTimer!==null){cancelAnimationFrame(fdAutoTimer);fdAutoTimer=null}fdWatchDue=null;fdWatchSample=null;fdWatchFrames=0;fdWatchFps=null;fdWatchMeter()}
+function fdBroadcastControlsRefresh(){const root=$('modalContent'),button=root?.querySelector('button[onclick="fdToggleAuto()"]'),notice=root?.querySelector('#fdAutoPauseNotice');if(button)button.textContent=fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat';if(notice)notice.textContent=fdAutoPauseNotice;fdWatchMeter()}
+function fdWatchFrame(now){
+ if(fdAutoTimer===null)return;
+ if(!fdLive||fdLive.finished||document.hidden){fdStopAuto();fdBroadcastControlsRefresh();return}
+ if(fdWatchSample===null){fdWatchSample=now;fdWatchFrames=0}
+ else{fdWatchFrames++;const elapsed=now-fdWatchSample,rate=fdWatchFrameRate(fdWatchFrames,elapsed);if(rate!==null){fdWatchFps=rate;fdWatchSample=now;fdWatchFrames=0;fdWatchMeter()}}
+ if(fdWatchDue===null)fdWatchDue=fdWatchDeadline(now,fdWatchDelay);
+ if(now>=fdWatchDue){fdBroadcastTick();if(fdAutoTimer===null)return;fdWatchDue=fdWatchDeadline(performance.now(),fdWatchDelay)}
+ fdAutoTimer=requestAnimationFrame(fdWatchFrame);
+}
+function fdToggleAuto(){
+ if(!fdLive||fdLive.finished)return;
+ if(fdAutoTimer!==null)fdStopAuto();
+ else{fdAutoPauseNotice='';fdWatchDue=null;fdWatchSample=null;fdWatchFrames=0;fdWatchFps=null;fdWatchDelay=fdWatchPacing(fdWatchMode,fdAutoSpeed,false);fdAutoTimer=requestAnimationFrame(fdWatchFrame)}
+ fdBroadcastControlsRefresh();
+}
+function fdSetAutoSpeed(v){let n=Number(v);if(![180,350,850,1600,3000,6000,12000].includes(n))return;let running=fdAutoTimer!==null;fdStopAuto();fdAutoSpeed=n;if(running)fdToggleAuto();else fdBroadcastControlsRefresh()}
+function fdSetWatchMode(v){if(!['full','highlights'].includes(v)||!fdLive)return;const running=fdAutoTimer!==null;fdStopAuto();fdWatchMode=v;if(running)fdToggleAuto();else fdBroadcastControlsRefresh()}
 function fdPitchXY(side,i){let pos=side.slots[i],all=side.slots.map((v,j)=>v===pos?j:-1).filter(j=>j>=0),k=all.indexOf(i),spread=(k-(all.length-1)/2)*19;let row={GK:[6,50],LB:[21,13],CB:[18,50],RB:[21,87],DM:[33,50],LM:[42,13],CM:[43,50],RM:[42,87],AM:[55,50],LW:[57,13],ST:[62,50],RW:[57,87]}[pos]||[40,50];let x=row[0],y=row[1]+spread;if(side.home===false){x=100-x;y=100-y}return [x,clamp(y,7,93)]}
 // Venue visuals reflect the existing simulated commercial model, never a real capacity claim.
 function fdVenueClass(capacity){
@@ -111,16 +142,25 @@ function fdSetCamera(v){if(!['wide','focus'].includes(v)||!fdLive)return;fdCamer
 function fdSetPitchNames(v){if(!['carrier','all','none'].includes(v)||!fdLive)return;fdPitchNames=v;const stage=$('modalContent').querySelector('.fd-studio-pitch');if(stage)stage.dataset.names=v}
 function fdStopFlight(){if(fdFlightAnimation)fdFlightAnimation.cancel();fdFlightAnimation=null}
 function fdBroadcastSequence(pitch,m,animate=false){
- const d=fdPassDisplay(m),path=pitch.querySelector('.fd-chain-trail'),dot=pitch.querySelector('.fd-chain-flight'),label=pitch.closest('.fd-studio-pitch')?.querySelector('.fd-chain-caption');
+ const d=fdPassDisplay(m),path=pitch.querySelector('.fd-chain-trail'),dot=pitch.querySelector('.fd-chain-flight'),ball=pitch.querySelector('.fd-motion-ball'),label=pitch.closest('.fd-studio-pitch')?.querySelector('.fd-chain-caption');
  if(!path||!dot||!label)return;
  const same=fdFlightKey?.match===m&&fdFlightKey?.key===d?.key&&fdFlightKey?.pitch===pitch;
  if(!same||!animate)fdStopFlight();
  path.setAttribute('d',d?d.points.map((p,i)=>(i?'L':'M')+p.map(v=>v.toFixed(2)).join(' ')).join(' '):'');
  label.textContent=d?'Seçilen hücum · '+d.names.join(' → '):'Bu dakikada gösterilebilir pas zinciri yok.';
- if(!same&&d&&animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&typeof dot.animate==='function'){
-  fdFlightAnimation=dot.animate(d.points.map((p,i)=>({transform:fdMotionTransform(...p),opacity:i===d.points.length-1?0:1,offset:i/(d.points.length-1)})),{duration:Math.max(90,fdAutoSpeed*.68),easing:'linear',fill:'none'});
+ if(!same&&d&&animate&&ball&&!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches&&typeof ball.animate==='function'){
+  const v=m.visual||{},target=[8+(Number.isFinite(v.x)?v.x:50)*1.04,8+(Number.isFinite(v.y)?v.y:50)*.64];
+  const points=[...d.points,target],frames=fdWatchFlightFrames(points);
+  if(frames.length>=2)fdFlightAnimation=ball.animate(frames,{duration:Math.max(90,fdWatchDelay*.90),easing:'linear',fill:'none'});
  }
  fdFlightKey={match:m,key:d?.key,pitch};
+}
+// Proportional segment timing avoids identical travel time for short and long passes.
+function fdWatchFlightFrames(points){
+ if(!Array.isArray(points)||points.length<2||!points.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))return [];
+ const unique=points.filter((p,i)=>!i||Math.hypot(p[0]-points[i-1][0],p[1]-points[i-1][1])>.001);if(unique.length<2)return [];
+ const lengths=[0];for(let i=1;i<unique.length;i++)lengths.push(lengths[i-1]+Math.hypot(unique[i][0]-unique[i-1][0],unique[i][1]-unique[i-1][1]));
+ const total=lengths[lengths.length-1];return unique.map((p,i)=>({transform:fdMotionTransform(...p),offset:lengths[i]/total}));
 }
 function fdVisualPitch(m){
  const [a,b]=m.sides,v=m.visual||{x:50,y:50,kind:'kickoff'},nodes=[],venue=fdVenueInfo(club(a.id)),colors=fdLivePalette(m),w=fdWeatherScene(m);
@@ -139,18 +179,19 @@ function fdBroadcastReplacePanel(root,selector,html){
 function fdBroadcastRefresh(m,forceSquad=false){
  const root=$('modalContent'),pitch=root.querySelector('.fd-live-pitch'),v=m.visual||{x:50,y:50,kind:'kickoff'};
  if(!pitch){fdLiveRender();return}
- const duration=Math.max(100,fdAutoSpeed*.82)+'ms',slots=new Map(Array.from(pitch.querySelectorAll('.fd-motion-player'),n=>[n.dataset.side+':'+n.dataset.slot,n]));
+ const duration=(fdAutoTimer!==null?Math.max(80,fdWatchDelay*.90):Math.max(100,Math.min(850,fdAutoSpeed*.82)))+'ms',slots=new Map(Array.from(pitch.querySelectorAll('.fd-motion-player'),n=>[n.dataset.side+':'+n.dataset.slot,n]));
  for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],node=slots.get(s.id+':'+i);if(!node)return;node.style.display=!p||p.red||p.injury?'none':'';node.style.transitionDuration=duration;node.style.transform=fdMotionTransform(...fdMotionCoordinates(m,s,i));if(node.dataset.player!==String(p?id:'')){node.dataset.player=p?String(id):'';node.querySelector('title').textContent=p?.name||'Boş';node.querySelector('.fd-pitch-name').textContent=fdPitchName(p)}node.dataset.carrier=String(!!p&&!p.red&&!p.injury&&v.team===s.id&&v.carrier===id)});
- const stage=pitch.closest('.fd-studio-pitch');if(stage)stage.dataset.event=v.kind;pitch.setAttribute('viewBox',fdCameraBox(fdCameraView,v));fdBroadcastSequence(pitch,m,fdAutoTimer!==null);
+ const stage=pitch.closest('.fd-studio-pitch');if(stage)stage.dataset.event=v.kind;pitch.setAttribute('viewBox',fdCameraBox(fdCameraView,v));const ball=pitch.querySelector('.fd-motion-ball');if(ball){ball.style.transform=fdMotionTransform(8+v.x*1.04,8+v.y*.64);ball.style.transitionDuration=duration}
+ fdBroadcastSequence(pitch,m,fdAutoTimer!==null);
  fdMomentRefresh(root,m);
  fdBroadcastControlsRefresh();
- const ball=pitch.querySelector('.fd-motion-ball');if(ball){ball.style.transform=fdMotionTransform(8+v.x*1.04,8+v.y*.64);ball.style.transitionDuration=Math.max(100,fdAutoSpeed*.82)+'ms'}
+
  const label=root.querySelector('.fd-motion-label');if(label)label.textContent=fdVisualStatus(m,v);
  const head=root.querySelector('h2');if(head)head.textContent='Canlı maç · '+m.minute+"′";
  const center=root.querySelector('.fd-score-center');if(center){center.firstElementChild.innerHTML=m.sides[0].goals+'<span>:</span>'+m.sides[1].goals;center.lastElementChild.textContent=m.minute+'′'}
  const progress=root.querySelector('.fd-match-progress');if(progress){progress.setAttribute('aria-valuenow',String(m.minute));progress.firstElementChild.style.width=m.minute/90*100+'%'}
  const eventsChanged=m.events.length!==fdStudioView.events;
- fdBroadcastReplacePanel(root,'.fd-studio-stats',fdStudioStats(m));
+ if(forceSquad||fdAutoTimer===null||fdWatchMode==='full'||eventsChanged||m.minute%3===0||fdWatchImportant(m,m.events.length))fdBroadcastReplacePanel(root,'.fd-studio-stats',fdStudioStats(m));
  if(eventsChanged)fdBroadcastReplacePanel(root,'.fd-studio-events',fdStudioEventPanel(m));
  if(forceSquad||m.minute%3===0||eventsChanged)fdBroadcastReplacePanel(root,'.fd-studio-squad',fdStudioSquad(m));
  fdLiveRefreshSub();fdStudioSync(m);
@@ -158,6 +199,7 @@ function fdBroadcastRefresh(m,forceSquad=false){
 function fdBroadcastTick(){
  const m=fdLive;if(!m||m.finished||document.hidden){fdStopAuto();fdBroadcastControlsRefresh();return}
  const from=m.events.length,previous=m.minute;fdRunMatch(m,m.minute+1);
+ fdWatchDelay=fdWatchPacing(fdWatchMode,fdAutoSpeed,fdWatchImportant(m,from));
  if(m.finished||m.minute===45){fdStopAuto();fdLiveRender();return}
  const checkpoint=fdMatchCheckpoint(m,from,fdAutoPauseMode,previous,fdMatchMinuteTargets);
  if(checkpoint){fdStopAuto();fdAutoPauseNotice=checkpoint.minute+'′ · '+(checkpoint.kind==='event'?fdStudioEventName(checkpoint.event):'Planlı kontrol noktası')+' — otomatik oynatma duraklatıldı.';}
@@ -173,7 +215,10 @@ function fdMatchMinutePanel(m){
  if(m.finished)return '';
  return '<details class="fd-minute-checkpoints"><summary>Planlı maç kontrol noktaları</summary><p class="muted">Otomatik oynatmayı seçilen dakikada durdurur; taktiği ve oyuncu değişikliklerini kendiliğinden değiştirmez. Elle ilerletme etkilenmez.</p><div class="toolbar">'+[30,60,75,85].map(n=>'<label><input type="checkbox" onchange="fdMatchMinuteToggle('+n+',this.checked)" '+((fdStudioView.match===m&&fdMatchMinuteTargets.includes(n))?'checked':'')+' '+(n<=m.minute?'disabled':'')+'> '+n+'′</label>').join('')+'</div></details>';
 }
-function fdAutoControls(m){if(m.finished)return '';return '<div class="toolbar"><button class="primary" onclick="fdToggleAuto()">'+(fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat')+'</button><label>Maç hızı <select aria-label="Maç hızı" onchange="fdSetAutoSpeed(this.value)">'+[[1600,'Yavaş'],[850,'Normal'],[350,'Hızlı'],[180,'Çok hızlı']].map(([v,t])=>'<option value="'+v+'" '+(v===fdAutoSpeed?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>Olayda duraklat <select id="fdAutoPauseMode" onchange="fdSetAutoPauseMode(this.value)">'+[['off','Kapalı'],['own','Kendi takımım: sakatlık/kırmızı'],['major','Önemli olaylar']].map(([v,t])=>'<option value="'+v+'" '+(v===fdAutoPauseMode?'selected':'')+'>'+t+'</option>').join('')+'</select></label><span id="fdAutoPauseNotice" role="status" class="muted">'+esc(fdAutoPauseNotice)+'</span></div>'+fdMatchMinutePanel(m)}
+function fdAutoControls(m){
+ if(m.finished)return '';
+ return '<div class="fd-watch-controls"><div class="fd-watch-heading"><div><span class="fd-kicker">YAYIN KONTROLÜ</span><h3>İzleme modu</h3></div><span id="fdWatchFps" class="fd-watch-fps" aria-label="Ölçülen tarayıcı kare hızı">'+(fdAutoTimer===null?'Duraklatıldı':fdWatchFps===null?'Ölçülüyor…':fdWatchFps+' FPS (tarayıcı)')+'</span></div><div class="toolbar"><button class="primary" onclick="fdToggleAuto()">'+(fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat')+'</button><label>Yayın <select aria-label="Maç izleme modu" onchange="fdSetWatchMode(this.value)"><option value="full" '+(fdWatchMode==='full'?'selected':'')+'>Tam maç</option><option value="highlights" '+(fdWatchMode==='highlights'?'selected':'')+'>Önemli anlar</option></select></label><label>Maç hızı <select aria-label="Maç hızı" onchange="fdSetAutoSpeed(this.value)">'+[[12000,'Uzun · 18 dk'],[6000,'Detaylı · 9 dk'],[3000,'Sakin · 4,5 dk'],[1600,'Yavaş'],[850,'Normal'],[350,'Hızlı'],[180,'Çok hızlı']].map(([v,t])=>'<option value="'+v+'" '+(v===fdAutoSpeed?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>Olayda duraklat <select id="fdAutoPauseMode" onchange="fdSetAutoPauseMode(this.value)">'+[['off','Kapalı'],['own','Kendi takımım: sakatlık/kırmızı'],['major','Önemli olaylar']].map(([v,t])=>'<option value="'+v+'" '+(v===fdAutoPauseMode?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div><p class="fd-watch-note muted">Tam maç her dakikayı seçilen hızda gösterir. Önemli anlar sakin dakikaları hızlandırır ve gerçek olaylara daha uzun görüntü süresi verir. Devre, kontrol noktaları ve maç sonu korunur. Süreler duraklamalar hariç yaklaşıktır.</p><span id="fdAutoPauseNotice" role="status" class="muted">'+esc(fdAutoPauseNotice)+'</span></div>'+fdMatchMinutePanel(m);
+}
 function fdSetAutoPauseMode(v){if(!['off','own','major'].includes(v))return;fdAutoPauseMode=v;fdAutoPauseNotice='';fdBroadcastControlsRefresh()}
 // Retain the actual SVG during manual steps; rebuild only at structural boundaries.
 function fdBroadcastAfterStep(m){if(m.finished||m.minute===45)fdLiveRender();else fdBroadcastRefresh(m,true)}

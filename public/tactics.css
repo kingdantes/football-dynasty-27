@@ -597,3 +597,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-live-pair{margin:12px 0;padding:12px;border:1px solid var(--accent);border-radius:12px;background:rgba(127,150,170,.06)}.fd-live-pair>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.fd-live-pair>div b{flex:1 1 150px}.fd-live-pair>div small{color:var(--mut)}
 
 .fd-minute-checkpoints{margin:9px 0;padding:10px;border:1px solid var(--line);border-radius:10px}.fd-minute-checkpoints summary{cursor:pointer;font-size:13px;font-weight:600}.fd-minute-checkpoints label{display:flex;align-items:center;gap:6px;min-height:34px}.fd-minute-checkpoints input{width:auto;margin:0}
+
+/* Broadcast controls: fluid transforms, no independent visual clock. */
+.fd-watch-controls{border:1px solid var(--line);padding:12px;border-radius:12px;margin:10px 0;min-width:0;background:rgba(110,150,155,.06)}
+.fd-watch-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.fd-watch-heading h3{margin:2px 0;font-size:1.05rem}
+.fd-watch-fps{font-variant-numeric:tabular-nums;color:var(--mut);font-size:.78rem;border:1px solid var(--line);border-radius:999px;padding:5px 10px}
+.fd-watch-controls .toolbar{flex-wrap:wrap;gap:8px}
+.fd-watch-note{font-size:.8rem;line-height:1.5;margin:8px 0}
+.fd-chain-flight{display:none}
+.fd-motion-player,.fd-motion-ball{will-change:transform}
+@media(prefers-reduced-motion:reduce){.fd-motion-player,.fd-motion-ball{will-change:auto;transition:none!important}}

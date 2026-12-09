@@ -691,3 +691,13 @@ run(slice(fs.readFileSync('public/world-depth.js','utf8'),'function fdMatchCheck
 assert(run('(()=>{const m={minute:60,events:[],sides:[{id:1,mine:true}]},raw=JSON.stringify(m);return fdMatchCheckpoint(m,0,"off",59,[30,60,75]).minute===60&&fdMatchCheckpoint(m,0,"off",60,[60])===null&&fdMatchCheckpoint(m,0,"off",59,[30,75])===null&&JSON.stringify(m)===raw})()'));
 assert(run('(()=>{const m={minute:75,events:[{minute:75,kind:"injury",team:1}],sides:[{id:1,mine:true}]};return fdMatchCheckpoint(m,0,"own",74,[75]).kind==="event"&&fdMatchCheckpoint(m,1,"own",74,[75]).kind==="minute"})()'));
 console.log('Automatic match checkpoints: one crossing only, event priority and immutable match passed');
+
+// Execute real presentation helpers, not copied test implementations.
+const watchSrc=fs.readFileSync('public/world-depth.js','utf8');
+run(slice(watchSrc,'function fdWatchImportant(','function fdWatchMeter('));
+run(slice(watchSrc,'function fdWatchFlightFrames(','function fdVisualPitch('));
+assert(run('fdWatchPacing("full",12000,true)===12000&&fdWatchPacing("highlights",850,false)<850&&fdWatchPacing("highlights",850,true)>850&&fdWatchPacing("full",-1,false)===850'));
+assert(run('(()=>{const m={events:[{kind:"goal"},{kind:"yellow"}],visual:{kind:"possession"}},raw=JSON.stringify(m);return fdWatchImportant(m,1)&&!fdWatchImportant(m,2)&&fdWatchImportant({...m,visual:{kind:"shot"}},2)&&JSON.stringify(m)===raw})()'));
+assert(run('fdWatchDeadline(10000,850)===10850&&fdWatchFrameRate(60,1000)===60&&fdWatchFrameRate(120,1000)===120&&fdWatchFrameRate(1,50)===null'));
+assert(run('(()=>{const a=[[0,0],[1,0],[1,0],[4,0]],raw=JSON.stringify(a),r=fdWatchFlightFrames(a);return r.length===3&&r[0].offset===0&&r[1].offset===.25&&r[2].offset===1&&JSON.stringify(a)===raw&&fdWatchFlightFrames([[0,0],[0,0]]).length===0})()'));
+console.log('Broadcast: actual event pacing, clock without catch-up, measured FPS, and distance-weighted recorded ball path passed');

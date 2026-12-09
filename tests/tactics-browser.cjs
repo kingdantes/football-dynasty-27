@@ -408,6 +408,11 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  fs.mkdirSync('ui-previews',{recursive:true});await page.screenshot({path:'ui-previews/08-live-match-desktop.png',animations:'disabled'});await page.setViewportSize({width:390,height:844});await page.screenshot({path:'ui-previews/08-live-match-mobile.png',animations:'disabled'});await page.setViewportSize({width:1280,height:900});
  await page.evaluate(()=>{fdLiveCancel();fdLiveStart()});
  await page.getByRole('button',{name:'5 dakika',exact:true}).click();assert.equal(await page.evaluate(()=>fdLive.minute),5);assert(await page.locator('#fdSubOut').isVisible());assert(await page.locator('#fdLiveDecisions').isVisible());assert(await page.evaluate(()=>{const before=JSON.stringify(fdLive),s=fdLive.sides.find(q=>q.mine);fdLiveDecisionRows(fdLive,s);return JSON.stringify(fdLive)===before}));assert(await page.evaluate(()=>{const s=fdLive.sides.find(s=>s.mine),o=$('fdSubOut');return [...o.options].every(x=>x.textContent===fdLiveOutLabel(s,Number(x.value)))&&[...$('fdSubIn').options].every(x=>fdCanSub(s,Number(o.value),Number(x.value)))}));
+ await page.getByLabel('Maç izleme modu',{exact:true}).selectOption('highlights');
+ assert(await page.evaluate(()=>fdWatchMode==='highlights'&&fdWatchPacing(fdWatchMode,850,false)<850));
+ await page.getByLabel('Maç hızı',{exact:true}).selectOption('12000');assert.equal(await page.evaluate(()=>fdAutoSpeed),12000);
+ assert(await page.locator('#fdWatchFps').isVisible());await page.getByLabel('Maç izleme modu',{exact:true}).selectOption('full');
+ assert(await page.evaluate(()=>fdWatchMode==='full'&&fdAutoTimer===null));
  await page.getByLabel('Maç hızı',{exact:true}).selectOption('180');assert.equal(await page.evaluate(()=>fdAutoSpeed),180);
  await page.getByLabel('Maç hızı',{exact:true}).selectOption('850');
  await page.getByRole('button',{name:'Devre / maç sonu',exact:true}).click();assert.equal(await page.evaluate(()=>fdLive.minute),45);
