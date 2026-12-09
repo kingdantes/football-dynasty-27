@@ -573,3 +573,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-negotiation-slot strong{font-size:20px;overflow-wrap:anywhere}.fd-negotiation-slot .toolbar{margin-top:auto}
 .fd-negotiation details{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px}.fd-negotiation summary{cursor:pointer}
 @media(max-width:900px){.fd-negotiation-grid{grid-template-columns:1fr}}
+
+/* Workspace section directory: lightweight, keyboard-accessible and responsive. */
+.fd-section-index{margin:10px 0 18px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.fd-section-index-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.fd-section-index-head>div{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.fd-section-index-head small{font-size:10px;letter-spacing:.12em;color:var(--mut)}
+.fd-section-index details{margin-top:8px}.fd-section-index summary{cursor:pointer;font-weight:600;padding:6px 0}
+.fd-section-index input{width:100%;max-width:420px}.fd-section-results{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.fd-section-results button{font-size:12px;text-align:left;white-space:normal;max-width:100%}
+#fdMain>section.card,#fdMain>div.card,#fdMain>details.card,#fdMain>article.card{scroll-margin-top:90px}
+#fdMain>[tabindex="-1"]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.fd-section-bottom{display:block;margin:16px auto 4px;font-size:12px}
+@media(max-width:760px){.fd-section-index{padding:10px}.fd-section-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.fd-section-results button{min-height:42px}#fdMain>section.card,#fdMain>div.card,#fdMain>details.card{scroll-margin-top:12px}}
