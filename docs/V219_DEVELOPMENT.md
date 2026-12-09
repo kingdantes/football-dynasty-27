@@ -133,3 +133,6 @@ Career adapter retains natural position and existing fit() value (including seco
 
 ### Strict integration release gate
 Session-only strict mode records attempted, successful and fallback physical quick matches; errors propagate in CI rather than silently using legacy engine. Full-world smoke asserts at least 20 attempts, every attempt successful and no fallback before disabling opt-in. Browser suite now exercises actual live career route, mentality, play/pause, cancelled close confirmation and confirmed cancellation with career unchanged. Source tests passed; browser/full-world CI execution pending. No production enablement or deployment.
+
+### Live match completion gate and period fast-forward
+Add a user-controlled fast simulation to the next period boundary. Every physics tick executes in capped 120-step RAF batches; no career write until explicit completion. Fast-forward does not record intervening replay clips; reset recording continuity on pause and preserve prior archive. Source display regression compares complete seeded fast-forward with ordinary stepping, exact state equality. Add actual browser end-to-end gate: start eligible live match, two periods, confirm unchanged career until save, single fixture report/score/weekly advance, codec reload. Browser execution not yet verified. No deployment.
