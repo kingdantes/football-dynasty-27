@@ -246,6 +246,20 @@ function fdChainPasses(m,s,active,first,budget,random=Math.random){
  }
  s.fdLastPasser=chain.creator;return chain;
 }
+// A minute aggregates several bounded buildups; each loss ends its own sequence.
+function fdMinuteBuildup(m,s,active,first,budget){
+ let remaining=Math.min(12,Math.max(0,budget)),carrier=first,last=null,eligible=null;
+ for(let j=0;j<12&&remaining>0&&active.length>1;j++){
+  const q=fdChainPasses(m,s,active,carrier,remaining);
+  if(!q.attempts)break;
+  remaining-=q.attempts;last=q;
+  if(!q.turnover&&q.completed>0&&s.players[q.carrier]?.pos!=='GK')eligible=q;
+  carrier=q.turnover?fdWeighted(active,p=>(p.passing+3)*fdRoleEffect(s,p,'create')):s.players[q.carrier];
+ }
+ // Select the most recent successful shot-eligible buildup, not a failed sequence.
+ const result=eligible||last||{team:s.id,carrier:first.id,creator:null,completed:0,attempts:0,turnover:false,links:[]};
+ s.fdLastPasser=result.creator;return result;
+}
 function fdChainShotLocation(s,chain){
  const slot=s.line.indexOf(chain.carrier),[x,y]=fdPitchXY(s,slot),nx=s.home?x:100-x,ny=s.home?y:100-y;
  return {x:Math.round(clamp(68+(nx-50)*.55+Math.min(8,chain.completed*1.5),60,92)),y:Math.round(clamp(50+(ny-50)*.55,15,85))};
@@ -273,7 +287,7 @@ function fdMinute(m){
  const edge=attack===a?ea:eb;
  let chance=clamp(.23+(edge?.chance||0)+(aa-dd)*.0025+(attack.tactic==='attack'?.045:attack.tactic==='defense'?-.04:0)+(attack.instructions.tempo==='high'?.035:attack.instructions.tempo==='low'?-.025:0)+(attack.instructions.width==='high'?.012:0)+(fdRoleChance(attack)-1)*.03-(fdRoleDefense(defend)-1)*.03+(attack.team?.build==='direct'?.015:0),.07,.46);
  const ready=chain?(!chain.turnover&&chain.completed>0&&attack.players[chain.carrier]?.pos!=='GK'):true;
- if(!offside&&ready&&Math.random()<(chain?Math.min(.66,chance*1.65):chance)){
+ if(!offside&&ready&&Math.random()<(chain?Math.min(.55,chance*1.10):chance)){
   let attackers=fdActive(attack).filter(p=>p.pos!=='GK'),shooter=chain?attack.players[chain.carrier]:fdWeighted(attackers,p=>(['ST','LW','RW','AM'].includes(p.pos)?3:1)*(p.finishing+5)*fdRoleEffect(attack,p,'shot'));if(shooter){attack.shots++;shooter.shots=(shooter.shots||0)+1;if(m.interactive){m.visual={team:attack.id,x:attack.home?83:17,y:28+Math.random()*44,kind:'shot'};if(chain){const loc=fdChainShotLocation(attack,chain);m.visual={team:attack.id,x:attack.home?loc.x:100-loc.x,y:attack.home?loc.y:100-loc.y,kind:'shot',carrier:shooter.id}}}
    let keeper=fdActive(defend).find(p=>p.pos==='GK'),quality=clamp(.075+(edge?.quality||0)+(shooter.finishing-10)*.006+(aa-dd)*.0016+(keeper?-(keeper.ability-55)*.0007:.12)+Math.random()*.075,.025,.45);
    attack.xg+=quality;const creator=!S.fdShared?attack.players[attack.fdLastPasser]:null;const chanceCreator=creator&&creator.id!==shooter.id&&creator.pos!=='GK'&&!creator.red&&!creator.injury?creator:null;let goal=Math.random()<quality;
