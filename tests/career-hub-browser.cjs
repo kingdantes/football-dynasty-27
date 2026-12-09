@@ -15,12 +15,20 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  Object.assign(window,{initializeApp:()=>({}),getAuth:()=>({}),getDatabase:()=>({}),GoogleAuthProvider:class{},signInWithPopup:async()=>{},signOut:async()=>{},ref:(db,p)=>p});
  function val(p){if(p==='.info/connected')return window.__connected!==false;if(Object.hasOwn(window.__db,p))return window.__db[p];let a=p.split('/'),k=a.pop(),root=a.join('/');return window.__db[root]?.[k]??null}
  const snapshot=p=>({val:()=>val(p)});
- Object.assign(window,{set:async(p,v)=>{window.__db[p]=v;window.__writes.push(p)},get:async p=>{window.__reads.push(p);return snapshot(p)},onValue:(p,fn)=>{window.__reads.push(p);window.__listeners.set(p,fn);queueMicrotask(()=>fn(snapshot(p)));return ()=>window.__listeners.delete(p)},onAuthStateChanged:(auth,fn)=>{queueMicrotask(()=>fn({uid:'test-user',displayName:'Test menajer'}))},serverTimestamp:()=>Date.now(),runTransaction:async(p,fn)=>{if(window.__racePath===p){window.__racePath=null;window.__db[p]={...window.__db[p],rev:window.__db[p].rev+1,id:'newer-device'};}let next=fn(val(p));if(next===undefined)return {committed:false};window.__db[p]=next;window.__writes.push(p);window.__listeners.get(p)?.(snapshot(p));return {committed:true,snapshot:snapshot(p)}}});
+ Object.assign(window,{set:async(p,v)=>{window.__db[p]=v;window.__writes.push(p)},get:async p=>{window.__reads.push(p);if(p==='fdAccessAttempts/test-user/at'){const a=window.__db['fdAccessAttempts/test-user'];if(a?.pin!=='123456')throw Error('PERMISSION_DENIED');return {val:()=>a.at}}return snapshot(p)},onValue:(p,fn)=>{window.__reads.push(p);window.__listeners.set(p,fn);queueMicrotask(()=>fn(snapshot(p)));return ()=>window.__listeners.delete(p)},onAuthStateChanged:(auth,fn)=>{queueMicrotask(()=>fn({uid:'test-user',displayName:'Test menajer'}))},serverTimestamp:()=>Date.now(),runTransaction:async(p,fn)=>{if(window.__racePath===p){window.__racePath=null;window.__db[p]={...window.__db[p],rev:window.__db[p].rev+1,id:'newer-device'};}let next=fn(val(p));if(next===undefined)return {committed:false};window.__db[p]=next;window.__writes.push(p);window.__listeners.get(p)?.(snapshot(p));return {committed:true,snapshot:snapshot(p)}}});
  }
  await page.evaluate(mock);
  const moduleCode=full.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;\s*$/gm,'');
  await page.addScriptTag({content:'(()=>{'+moduleCode+'})()'});
+ await page.locator('#fdAccessForm').waitFor({state:'visible'});
+ assert(!(await page.locator('#careerHub').isVisible()));assert(await page.evaluate(()=>!__reads.some(p=>p.startsWith('users/'))));
+ await page.locator('#fdAccessPin').fill('111111');await page.locator('#fdAccessSubmit').click();
+ await page.waitForFunction(()=>document.getElementById('gateinfo').textContent.includes('Giriş doğrulanamadı'));
+ assert(!(await page.locator('#careerHub').isVisible()));assert(await page.evaluate(()=>!__reads.some(p=>p.startsWith('users/'))));
+ await page.locator('#fdAccessPin').fill('123456');await page.locator('#fdAccessSubmit').click();
  await page.waitForFunction(()=>document.querySelectorAll('.fd-hub-slot').length===3);
+ assert(await page.evaluate(()=>__writes.filter(p=>p==='fdAccessAttempts/test-user').length===2));
+ await page.evaluate(()=>{window.__writes=window.__writes.filter(p=>p!=='fdAccessAttempts/test-user');delete window.__db['fdAccessAttempts/test-user']});
  assert(await page.locator('#careerHub').isVisible());assert(!(await page.locator('#app').isVisible()));
  assert.equal(await page.evaluate(()=>gameCloud.has()),false);
  assert.equal(await page.evaluate(()=>__writes.length),0);

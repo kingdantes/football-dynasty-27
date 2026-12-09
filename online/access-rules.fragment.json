@@ -1,0 +1,22 @@
+{
+  "fdAccessConfig": {
+    ".read": false,
+    ".write": false
+  },
+  "fdAccessAttempts": {
+    "$uid": {
+      ".write": "auth != null && auth.uid === $uid && root.child('fdAccessConfig').child('allowed').child($uid).val() === true && newData.exists() && (!data.exists() || (data.child('at').isNumber() && now >= data.child('at').val() + 15000))",
+      ".validate": "newData.hasChildren(['pin','at'])",
+      "pin": {
+        ".validate": "newData.isString() && newData.val().matches(/^[0-9]{6}$/)"
+      },
+      "at": {
+        ".validate": "newData.isNumber() && newData.val() === now",
+        ".read": "auth != null && auth.uid === $uid && (auth != null && root.child('fdAccessConfig').child('allowed').child(auth.uid).val() === true && root.child('fdAccessConfig').child('pin').isString() && root.child('fdAccessAttempts').child(auth.uid).child('pin').val() === root.child('fdAccessConfig').child('pin').val() && root.child('fdAccessAttempts').child(auth.uid).child('at').isNumber() && root.child('fdAccessAttempts').child(auth.uid).child('at').val() > now - 86400000)"
+      },
+      "$other": {
+        ".validate": false
+      }
+    }
+  }
+}
