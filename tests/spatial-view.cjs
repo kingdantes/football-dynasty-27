@@ -30,3 +30,5 @@ console.log('Highlight search: '+batches+' bounded batches, identical seeded hal
 
 const discreteA=V.copy(F.create(teams,4)),discreteB={...discreteA,score:[1,0],owner:'new',players:discreteA.players.slice(1),tick:1};const mid=V.interpolate(discreteA,discreteB,.5);assert.equal(mid.score[0],0);assert.equal(mid.owner,discreteA.owner);assert.equal(mid.players.length,22);assert.equal(V.interpolate(discreteA,discreteB,1).players.length,21);assert.equal(V.interpolate(discreteA,discreteB,1).score[0],1);
 console.log('Discrete events: no early goal or dismissal during interpolation');
+
+const airborneFrame=V.copy(F.create(teams,4));const nextAir={...airborneFrame,ball:{...airborneFrame.ball,z:4}};assert.equal(V.interpolate(airborneFrame,nextAir,.5).ball.z,2);

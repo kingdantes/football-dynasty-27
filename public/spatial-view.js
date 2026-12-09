@@ -3,12 +3,12 @@
 const FDSpatialView=(()=>{
  let lab=null;
  const escText=s=>String(s??'');
- const copy=s=>({ball:{x:s.ball.x,y:s.ball.y},players:s.players.map(p=>({key:p.key,id:p.id,team:p.team,pos:p.pos,x:p.x,y:p.y,vx:p.vx,vy:p.vy})),score:s.score.slice(),tick:s.tick,half:s.half,owner:s.ball.owner,stopped:!!s.restart});
+ const copy=s=>({ball:{x:s.ball.x,y:s.ball.y,z:s.ball.z||0},players:s.players.map(p=>({key:p.key,id:p.id,team:p.team,pos:p.pos,x:p.x,y:p.y,vx:p.vx,vy:p.vy})),score:s.score.slice(),tick:s.tick,half:s.half,owner:s.ball.owner,stopped:!!s.restart});
  const interpolate=(a,b,f)=>{
   const t=Math.max(0,Math.min(1,f));if(t<=0)return a;if(t>=1)return b;
   const next=new Map(b.players.map(p=>[p.key,p]));
   // Discrete events remain at their recorded tick; only continuous coordinates interpolate.
-  return {...a,ball:{x:a.ball.x+(b.ball.x-a.ball.x)*t,y:a.ball.y+(b.ball.y-a.ball.y)*t},players:a.players.map(p=>{const q=next.get(p.key)||p;return {...p,x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,vx:p.vx+(q.vx-p.vx)*t,vy:p.vy+(q.vy-p.vy)*t}})};
+  return {...a,ball:{x:a.ball.x+(b.ball.x-a.ball.x)*t,y:a.ball.y+(b.ball.y-a.ball.y)*t,z:(a.ball.z||0)+((b.ball.z||0)-(a.ball.z||0))*t},players:a.players.map(p=>{const q=next.get(p.key)||p;return {...p,x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,vx:p.vx+(q.vx-p.vx)*t,vy:p.vy+(q.vy-p.vy)*t}})};
  };
  // Hard cap per display frame; discard excess wall time rather than consuming hidden match time.
  function advance(s,acc,dt,multiplier,onStep){
@@ -73,7 +73,7 @@ const FDSpatialView=(()=>{
    ctx.fillStyle=p.pos==='GK'?'#ffe9a6':'#eef5ef';ctx.font='bold 1.35px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(l.numbers.get(p.key)||p.pos,p.x,p.y);
    if(l.names==='all'||l.names==='carrier'&&p.key===f.owner){ctx.font='1.25px system-ui';ctx.fillStyle='#f2f5ee';ctx.fillText(l.labels.get(p.key)||p.pos,p.x,p.y+2.35)}
   }
-  ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(f.ball.x,f.ball.y+.35,.65,.35,0,0,2*Math.PI);ctx.fill();ctx.fillStyle='#fff';ctx.strokeStyle='#152a21';ctx.lineWidth=.16;ctx.beginPath();ctx.arc(f.ball.x,f.ball.y,.56,0,2*Math.PI);ctx.fill();ctx.stroke();
+  ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(f.ball.x,f.ball.y+.35,.65,.35,0,0,2*Math.PI);ctx.fill();ctx.fillStyle='#fff';ctx.strokeStyle='#152a21';ctx.lineWidth=.16;ctx.beginPath();ctx.arc(f.ball.x,f.ball.y-(f.ball.z||0)*.65,.56+Math.min(.3,(f.ball.z||0)*.04),0,2*Math.PI);ctx.fill();ctx.stroke();
  }
  function update(l){
   const s=l.state,sec=Math.floor(s.tick*FDSpatial.DT),time=String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');
@@ -84,7 +84,7 @@ const FDSpatialView=(()=>{
   syncArchive(l);syncSubs(l);l.replayButton.disabled=!l.rec.clips.length||!!l.replay;l.replayButton.textContent='Tekrar izle ('+l.rec.clips.length+')';
   syncPerformance(l);syncAnalysis(l);const e=s.events.at(-1);if(e?.type==='coach')l.event.textContent=e.reason;else if(e)l.event.textContent=(labels[e.type]||e.type)+' · '+(e.player==null?'':l.labels.get(e.team+':'+e.player)||'');
  }
- const labels={turnover:'Top el değiştirdi',coach:'Rakip teknik direktör kararı',substitution:'Oyuncu değişikliği',tactic:'Taktik değişti',goal:'Gol',pass:'Pas',receive:'Top kontrolü',interception:'Pas arası',shot:'Şut',save:'Kurtarış',claim:'Kaleci topu aldı',block:'Blok',tackle:'Top kapma',foul:'Faul',yellow:'Sarı kart',red:'Kırmızı kart',penalty:'Penaltı',freeKick:'Serbest vuruş',throw:'Taç',corner:'Korner',goalKick:'Aut',offside:'Ofsayt',kickoff:'Başlama',halfTime:'Devre arası',fullTime:'Maç sonu',restart:'Oyun başladı',recover:'Top kazanıldı'};
+ const labels={cross:'Orta',longBall:'Uzun hava topu',header:'Kafa vuruşu',aerialWon:'Hava topu kazanıldı',turnover:'Top el değiştirdi',coach:'Rakip teknik direktör kararı',substitution:'Oyuncu değişikliği',tactic:'Taktik değişti',goal:'Gol',pass:'Pas',receive:'Top kontrolü',interception:'Pas arası',shot:'Şut',save:'Kurtarış',claim:'Kaleci topu aldı',block:'Blok',tackle:'Top kapma',foul:'Faul',yellow:'Sarı kart',red:'Kırmızı kart',penalty:'Penaltı',freeKick:'Serbest vuruş',throw:'Taç',corner:'Korner',goalKick:'Aut',offside:'Ofsayt',kickoff:'Başlama',halfTime:'Devre arası',fullTime:'Maç sonu',restart:'Oyun başladı',recover:'Top kazanıldı'};
  function syncPerformance(l){
   if(!l.performance||!l.performance.open)return;
   const key=Math.floor(l.state.tick/25)+'|'+l.state.replaced.length+'|'+l.state.dismissed.length;if(l.performanceKey===key)return;l.performanceKey=key;

@@ -58,3 +58,6 @@ Sixteen role profiles mapped to the existing tactical catalogue, with depth, wid
 
 ### Coordinated team transitions and opponent tactics
 Track actual possession changes; eight-second bounded transition phase accelerates counter-support targets and defensive recovery shapes without teleporting. Primary pressure pursues the carrier, secondary pressure closes passing lanes; high counterpress can use up to three nearby fit outfield players. Opponent-only tactical adaptation every five minutes from score, player count, fatigue, passing and shots; one validated adjustment per review, with bounded reason log. Source regressions passed. Broad tactical balance and browser validation remain open; no production changes.
+
+### Vertical ball motion and aerial deliveries
+Add ball height and vertical velocity with ballistic gravity, lofted direct passes and wing crosses, reachable-height contact, nearby descending-ball contests based on heading and anticipation, and headers on reachable attacking crosses. Crossbar height is checked when crossing the goal line. Canvas and replay snapshots show airborne ball offset with its ground shadow. Aerial event counters reconcile with player records. Simplified model: no spin, physical body collision, jumping animation, bouncing or complete keeper aerial laws yet. Source tests passed, no release.
