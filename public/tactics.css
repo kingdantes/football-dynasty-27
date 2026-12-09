@@ -246,3 +246,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
  .fd-cinematic-copy{max-width:85%}.fd-cinematic-copy strong{font-size:18px}.fd-cinematic-copy p{font-size:11px;margin-top:5px}.fd-cinematic-kicker{font-size:8px;letter-spacing:1.5px;margin-bottom:5px}
  .fd-cinematic-caption{font-size:7px;bottom:5px;right:5px}.fd-hub-hero{min-height:180px}.fd-login-hero{min-height:250px}
 }
+
+/* CINEMATIC IDENTITY — phase two, independently illustrated environments. */
+.fd-scene-trophy{--fd-scene:url("assets/cinematic/trophy.webp")}
+.fd-scene-locker{--fd-scene:url("assets/cinematic/locker.webp")}
+.fd-scene-medical{--fd-scene:url("assets/cinematic/medical.webp")}
+.fd-scene-press{--fd-scene:url("assets/cinematic/press.webp")}
+.fd-scene-heritage{--fd-scene:url("assets/cinematic/heritage.webp")}
+.fd-scene-manager{--fd-scene:url("assets/cinematic/manager.webp")}
+.fd-player-hero{--fd-scene:url("assets/cinematic/locker.webp")}
+.fd-player-avatar{border:1px solid #bda16895;box-shadow:inset 0 0 18px #07121c99,0 4px 14px #0004}
+.fd-player-rating{border-color:#bb98575c}

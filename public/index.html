@@ -128,28 +128,30 @@ const fdCinematicPages=Object.freeze({
  start:['stadium','YENİ BİR HİKAYE','Kariyerinin ilk adımı.'],
  home:['stadium','KULÜP MERKEZİ','Bir sonraki kararı sen ver.'],
  operations:['scouting','MENAJER OFİSİ','Görevleri, gelişimi ve futbol dünyasını tek merkezden yönet.'],
- squad:['tactics','KADRO ODASI','İlk 11, yedekler ve takım planı.'],
+ squad:['locker','KADRO ODASI','İlk 11, yedekler ve takım planı.'],
  roles:['tactics','TAKTİK LABORATUVARI','Roller, talimatlar ve oyun anlayışı.'],
- staff:['academy','TEKNİK EKİP','Ekibini kur, uzmanlığından yararlan.'],
+ staff:['medical','TEKNİK EKİP','Ekibini kur, uzmanlığından yararlan.'],
  training:['academy','PERFORMANS MERKEZİ','Hazırlık, gelişim ve oyuncu sağlığı.'],
- board:['finance','YÖNETİM KATİ','Kulüp hedefleri ve yönetim beklentileri.'],
+ board:['press','YÖNETİM KATİ','Kulüp hedefleri ve yönetim beklentileri.'],
  social:['stadium','TRİBÜN SESİ','Taraftarın nabzını tut.'],
  market:['transfer','GLOBAL TRANSFER PAZARI','Kadroya yeni bir yön ver.'],
  deals:['transfer','GÖRÜŞME ODASI','Teklifler, sözleşmeler ve gözlem raporları.'],
  matches:['stadium','MAÇ GÜNÜ','Hazırlıktan son düdüğe kadar.'],
- cups:['stadium','KUPA YOLCULUĞU','Her tur, yeni bir hedef.'],
+ cups:['trophy','KUPA YOLCULUĞU','Her tur, yeni bir hedef.'],
  national:['scouting','MİLLİ TAKIMLAR','Dünya futbolunun uluslararası sahnesi.'],
  league:['stadium','LİG MARATONU','Sıralamalar, fikstür ve rekabet.'],
- records:['scouting','FUTBOL ARŞİVİ','Sezonlar boyunca yazılan tarih.'],
+ records:['heritage','FUTBOL ARŞİVİ','Sezonlar boyunca yazılan tarih.'],
  finance:['finance','KULÜP EKONOMİSİ','Kaynakları yönet, geleceği güvenceye al.'],
- personal:['finance','MENAJER OFİSİ','Kariyer, sözleşme ve kişisel varlıklar.'],
+ personal:['manager','MENAJER OFİSİ','Kariyer, sözleşme ve kişisel varlıklar.'],
  world:['scouting','DÜNYA FUTBOLU','Yeni ligler, kulüpler ve futbolcular keşfet.'],
- news:['scouting','FUTBOL GÜNDEMİ','Dünyadan ve kulübünden gelişmeler.'],
- settings:['finance','KARİYER STÜDYOSU','Görünüm, kayıtlar ve oyun tercihleri.']
+ news:['press','FUTBOL GÜNDEMİ','Dünyadan ve kulübünden gelişmeler.'],
+ settings:['manager','KARİYER STÜDYOSU','Görünüm, kayıtlar ve oyun tercihleri.']
 });
 function fdCinematicSpec(key,tab=''){
  if(key==='operations'&&tab==='academy')return ['academy','ALTYAPI & GELİŞİM','Geleceğin futbolcularını yetiştir.'];
  if(key==='operations'&&tab==='sporting')return ['scouting','SPORTİF DİREKTÖR','Gözlem, transfer ve kadro planlaması.'];
+ if(key==='operations'&&tab==='history')return ['heritage','KARİYER ARŞİVİ','Kulübün gelişim yolculuğu.'];
+ if(key==='operations'&&tab==='overview')return ['manager','MENAJER OFİSİ','Gündem ve günlük kararlar.'];
  return Object.hasOwn(fdCinematicPages,key)?fdCinematicPages[key]:fdCinematicPages.home;
 }
 function fdCinematicSection(key,tab=''){

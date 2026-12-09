@@ -4,7 +4,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  try{
  const page=await browser.newPage({viewport:{width:1280,height:900}});let errors=[];page.on('pageerror',e=>errors.push(e.message));
  const html=fs.readFileSync('public/index.html','utf8').replace(/<script src="[^"]+"><\/script>/g,'').replace(/<script type="module">[\s\S]*?<\/script>/,'').replace(/<link rel="stylesheet" href="tactics.css">/,'');
- const scenes=['stadium','transfer','tactics','finance','scouting','academy'];
+ const scenes=['stadium','transfer','tactics','finance','scouting','academy','trophy','locker','medical','press','heritage','manager'];
  await page.route('https://fd-art.test/assets/cinematic/**',route=>{
   const file=route.request().url().split('/').pop();
   return scenes.some(x=>file===x+'.webp')?route.fulfill({path:'public/assets/cinematic/'+file,contentType:'image/webp'}):route.abort();
@@ -13,7 +13,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.addStyleTag({path:'public/tactics.css'});
  for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js','public/foundation.js'])await page.addScriptTag({path:p});
  const art=await page.evaluate(async(names)=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve({name,w:img.naturalWidth,h:img.naturalHeight});img.onerror=()=>resolve({name,w:0,h:0});img.src='assets/cinematic/'+name+'.webp'}))),scenes);
- assert(art.every(x=>x.w===768&&x.h>=341),'All six original assets must decode');
+ assert(art.every(x=>x.w===768&&x.h>=341),'All twelve original assets must decode');
  fs.mkdirSync('ui-previews',{recursive:true});
  await page.screenshot({path:'ui-previews/10-cinematic-login.png',animations:'disabled'});
  await page.evaluate(()=>{document.getElementById('cloudgate').classList.add('hidden');document.getElementById('app').classList.remove('hidden');gameCloud.load(null)});
@@ -21,7 +21,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:'Kariyere başla',exact:true}).click();
  const menuArt=await page.evaluate(()=>nav.map(([key])=>({key,scene:fdCinematicSpec(key)[0]})));
  assert.equal(menuArt.length,20);assert(menuArt.every(x=>scenes.includes(x.scene)));
- for(const [key,scene] of [['market','transfer'],['finance','finance'],['training','academy'],['operations','scouting']]){
+ for(const [key,scene] of [['market','transfer'],['finance','finance'],['training','academy'],['operations','manager'],['cups','trophy'],['staff','medical'],['board','press'],['records','heritage'],['personal','manager']]){
   await page.evaluate(key=>go(key),key);
   const banner=page.locator('.fd-cinematic-banner');assert.equal(await banner.getAttribute('data-art'),scene);
   assert((await banner.evaluate(n=>getComputedStyle(n).backgroundImage)).includes(scene+'.webp'));
@@ -29,6 +29,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  }
  await page.evaluate(()=>fdFoundationSetTab('academy'));assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'academy');
  await page.evaluate(()=>go('squad'));
+ assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'locker');
  await page.setViewportSize({width:390,height:844});
  assert(await page.locator('.fd-cinematic-banner').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
  await page.screenshot({path:'ui-previews/12-cinematic-squad-mobile.png',animations:'disabled'});
