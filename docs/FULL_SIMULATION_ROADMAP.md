@@ -1,14 +1,8 @@
 # Football Dynasty 27 — Tam Simülasyon Yol Haritası
 
-## Bu turda eklenen modüller
+## Durum: Mantık katmanlarının büyük kısmı eklendi
 
-- manager-career.js — İtibar, iş teklifleri, kişisel servet
-- training-health.js — Antrenman etkisi, sakatlık riski, rehabilitasyon
-- board-management.js — Yönetim güveni, kovulma riski, hedefler
-- history-awards.js — Sezon ödülleri ve arşiv
-- game-modes.js — Oyun modları ve kural setleri
-
-## Önceki modüller
+### Tüm modüller (public/)
 - player-psychology.js
 - academy-depth.js
 - transfer-dynamics.js
@@ -16,8 +10,20 @@
 - media-fans.js
 - club-ai.js
 - finance-depth.js
+- manager-career.js
+- training-health.js
+- board-management.js
+- history-awards.js
+- game-modes.js
+- scouting-network.js
+- stadium-sponsors.js
+- statistics-center.js
+- fd-modules-loader.js  ← tek satırla hepsini yükler
 
-## Entegrasyon durumu
-Tüm modüller window üzerinden hazır. Canlı oyuna bağlamak için index.html script include + çağrı noktaları gerekiyor.
+### Entegrasyon
+index.html içine şunu eklemek yeterli:
+<script src="fd-modules-loader.js"></script>
 
-Liste kapsamının büyük kısmı için mantık katmanı oluşturuldu.
+Ardından mevcut fonksiyonlarda (haftalık tick, profil, kadro, transfer) ilgili window.* fonksiyonları çağrılabilir.
+
+Liste kapsamının çekirdek mantığı hazır. Canlı bağlantı bir sonraki adım.
