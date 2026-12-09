@@ -276,6 +276,13 @@ function fdRecruitSellerSafe(p,minimumSize){
  const keep=p.pos==='GK'?2:Math.max(1,POS.filter(x=>x===p.pos).length);
  return team.filter(x=>x.pos===p.pos).length>keep;
 }
+// Maintain the same exact ranking with a bounded shortlist rather than sorting the entire market.
+function fdRecruitCompare(a,b){return b.score-a.score||a.fee-b.fee||a.p.id-b.p.id}
+function fdRecruitShortlist(list,item,limit=48){
+ if(list.length===limit&&fdRecruitCompare(item,list[list.length-1])>=0)return;
+ let lo=0,hi=list.length;while(lo<hi){const mid=(lo+hi)>>>1;if(fdRecruitCompare(item,list[mid])<0)hi=mid;else lo=mid+1}
+ list.splice(lo,0,item);if(list.length>limit)list.pop();
+}
 function fdRecruitTurn(human,chance,canAfford,minimumSize){
  const deals=fdContracts(),locked=new Set([...deals.pre,...deals.loans].map(x=>x.player));
  const byPos=new Map();
@@ -294,12 +301,11 @@ function fdRecruitTurn(human,chance,canAfford,minimumSize){
     const fee=asking(p),wage=Math.max(800,Math.round(p.wage*1.2/100)*100);
     if(!Number.isFinite(fee)||fee<0||!Number.isFinite(wage)||fee>buyer.budget||fee>buyer.cash||wage*12>buyer.revenue*.70||!safe(p))continue;
     const score=fdRecruitScore(buyer,p,need,fee,wage);
-    if(score>0)options.push({p,fee,wage,score});
+    if(score>0)fdRecruitShortlist(options,{p,fee,wage,score});
    }
   }
-  options.sort((a,b)=>b.score-a.score||a.fee-b.fee||a.p.id-b.p.id);
-  // Rank cheaply first, then test at most 48 expensive roster/contract evaluations.
-  for(const {p,fee,wage} of options.slice(0,48)){
+  // Exact top 48, with the original deterministic score, fee and ID tie-breaks.
+  for(const {p,fee,wage} of options){
    if(!fdRecruitSellerSafe(p,minimumSize)||!canAfford(buyer,fee,wage)||willingness(p,buyer,wage)<52)continue;
    move(p,buyer,fee,wage,3);locked.add(p.id);
    // A player may not be bought and immediately resold by another AI club this week.
