@@ -47,7 +47,7 @@ const FDSpatialCareer=(()=>{
  // Live session owns a copied match and one physical state; completion is single-use.
  function liveSession(match,engine){
   if(!match?.interactive||match.minute!==0||match.finished||!match.sides.some(s=>s.mine))throw Error('Expected fresh interactive manager match');
-  const snapshot=clone(match),state=engine.fromMatch(snapshot,seedFor(snapshot));let phase='open';
+  const snapshot=clone(match),state=engine.fromMatch(snapshot,seedFor(snapshot),{knockout:!!snapshot.cupId});let phase='open';
   return Object.freeze({state,phase:()=>phase,cancel(){if(phase!=='open')return false;phase='cancelled';return true},finish(isCurrent){
    if(phase!=='open'||typeof isCurrent!=='function'||!isCurrent())throw Error('Stale or closed live match');
    const result=project(snapshot,state,true);phase='completed';return result
