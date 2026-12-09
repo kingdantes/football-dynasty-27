@@ -32,3 +32,7 @@ const discreteA=V.copy(F.create(teams,4)),discreteB={...discreteA,score:[1,0],ow
 console.log('Discrete events: no early goal or dismissal during interpolation');
 
 const airborneFrame=V.copy(F.create(teams,4));const nextAir={...airborneFrame,ball:{...airborneFrame.ball,z:4}};assert.equal(V.interpolate(airborneFrame,nextAir,.5).ball.z,2);
+
+const small=V.backingSize(360,3),large=V.backingSize(1200,4);assert.equal(small.width,540);assert.equal(large.width,1260);assert.equal(small.height,350);assert.equal(V.backingSize(360,1).width,360);assert.equal(V.backingSize(0,NaN).width,1050);
+const rr=V.recorder(),rs=F.create(teams,17);rs.tick=100;rs.events=Array.from({length:510},(_,i)=>({second:i/100,type:'pass'})).concat([{second:20,type:'shot'},{second:20,type:'goal'}]);V.record(rr,V.copy(rs),rs);assert.equal(rr.pending.length,1);assert.equal(rr.pending[0].event.type,'goal');
+console.log('Spatial display: bounded DPR raster size and chronological event scan passed');
