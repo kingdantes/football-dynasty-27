@@ -51,9 +51,10 @@ jobs:
           node --check public/foundation.js
           node tests/foundation.cjs
           node tests/match-intelligence.cjs
+          node tests/spatial-engine.cjs
           node tests/spatial-career.cjs
           node tests/shared-room.cjs
-          node tests/world-smoke.cjs
+          FD_SPATIAL_WORLD=1 node tests/world-smoke.cjs
       - name: Verify browser interactions
         run: |
           npm install --no-save --no-package-lock playwright-core@1.55.0
