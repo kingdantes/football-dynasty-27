@@ -440,3 +440,34 @@ console.log('Replay studio: 16968 schematic frames, bounded coordinates, outcome
 assert(run('(()=>{let count=0;for(const build of ["short","mixed","direct"])for(const n of [1,8,9,10,11])for(const home of [true,false])for(const passing of [5,10,15,20])for(let j=1;j<=90;j++){const s=telemetryFixture(1,home,build,n),active=fdActive(s);for(const p of active)p.passing=passing;const m={minute:j,telemetry:{teams:{}}};let seed=(j*12345+passing*789+n*13)>>>0;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};const start=active[j%active.length],q=fdChainPasses(m,s,active,start,12,random),t=m.telemetry.teams[s.id];let prev=start.id;for(const [from,to] of q.links){if(from!==prev||from===to||!active.some(p=>p.id===to))return false;prev=to}if(q.carrier!==prev||q.completed!==q.links.length||q.completed>q.attempts||q.turnover&&q.attempts!==q.completed+1||q.attempts>(build==="short"?4:build==="direct"?2:3)||(s.completed||0)!==q.completed||(s.passes||0)!==q.attempts||(t?.completed||0)!==q.completed||active.reduce((a,p)=>a+(p.passes||0),0)!==q.attempts||active.reduce((a,p)=>a+(p.completed||0),0)!==q.completed||q.creator!==(q.links.at(-1)?.[0]??null))return false;const loc=fdChainShotLocation(s,q);if(loc.x<60||loc.x>92||loc.y<15||loc.y>85)return false;count++}return count===10800})()'));
 assert(run('(()=>{const s=telemetryFixture(1,true,"short",11),m={minute:5,telemetry:{teams:{}}},a=fdActive(s),q=fdChainPasses(m,s,a,a[0],12,()=>1);return q.turnover&&q.attempts===1&&q.completed===0&&q.carrier===a[0].id&&q.creator===null})()'));
 console.log('Possession engine: 10800 seeded sequences, carrier continuity, turnover termination, player/team conservation and shot bounds passed');
+
+// Run full synthetic 90-minute matches in a separate context using production helpers.
+const calibrationRoles=fs.readFileSync('public/football-depth.js','utf8');
+const calibrationStudio=fs.readFileSync('public/world-depth.js','utf8');
+const calibrationSetup="const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;let S={worldVersion:5,fdShared:false,subAuto:true};let fit;\n"+
+ slice(html,'const POS=','const modes=')+slice(tactic,'Object.assign(formationMap,','function fdFitColor(')+slice(tactic,'function fdAssignment(','function fdManual(')+slice(calibrationRoles,'const fdRoleDefs=','function fdSetRole(')+slice(calibrationRoles,'function fdMatchRole(','const fdRoleMatchSide=')+slice(calibrationRoles,'function fdStatInit(','const fdRoleReport=')+slice(calibrationStudio,'function fdPitchXY(','// Venue visuals')+slice(src,'function fdActive(','function fdApplyMatch(');
+const calibrationTrial=new Function(calibrationSetup+`
+return function trial(seed,style,ability,chain){
+ let state=seed>>>0;const original=Math.random;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296};
+ const side=(id,home,build,skill)=>{const slots=formationMap['4-3-3'],line=slots.map((_,i)=>id*100+i+1),players=Object.fromEntries(line.map((p,i)=>[p,{id:p,name:'P'+p,pos:slots[i],ability:skill,fitness:100,form:7,morale:80,finishing:12,passing:12,heading:12,tackling:12,setpiece:12,minutes:0,goals:0,assists:0,yellow:0,red:0,injury:0,started:true,used:true}]));return {id,home,mine:home,formation:'4-3-3',slots:slots.slice(),line,players,bench:[],roles:slots.map((p,i)=>fdSlotRole(null,'4-3-3',i,p)),subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:'balanced',instructions:{press:'normal',tempo:'normal',width:'normal'},team:{build,line:'normal',tackle:'normal'},staff:65}};
+ const m={minute:0,interactive:false,sides:[side(1,true,style,ability),side(2,false,'mixed',65)],ref:{strict:60},events:[],shotLog:[],telemetry:chain?{version:1,teams:{}}:null};
+ try{fdRunMatch(m);return m}finally{Math.random=original}
+}`)();
+function calibrationAggregate(chain){
+ const sum={passes:0,completed:0,shots:0,goals:0,xg:0};let n=0;
+ for(const style of ['short','mixed','direct'])for(const ability of [50,65,80])for(let seed=1;seed<=30;seed++){
+  const m=calibrationTrial(seed*7919,style,ability,chain);assert.equal(m.minute,90);assert(m.finished);n++;
+  for(const s of m.sides){
+   assert(s.completed<=s.passes&&s.goals<=s.onTarget&&s.onTarget<=s.shots&&Number.isFinite(s.xg));
+   assert.equal(Object.values(s.players).reduce((v,p)=>v+(p.passes||0),0),s.passes);
+   assert.equal(Object.values(s.players).reduce((v,p)=>v+(p.completed||0),0),s.completed);
+   if(chain)assert.equal(m.telemetry.teams[s.id].completed,s.completed);
+   for(const k of Object.keys(sum))sum[k]+=s[k]||0;
+  }
+ }
+ return Object.fromEntries(Object.entries(sum).map(([k,v])=>[k,v/n]));
+}
+const calibrationOld=calibrationAggregate(false),calibrationNew=calibrationAggregate(true);
+// Relative regression guard, NOT empirical real-football calibration.
+for(const [k,tolerance] of [['passes',.06],['completed',.10],['shots',.15],['goals',.22],['xg',.18]])assert(Math.abs(calibrationNew[k]/calibrationOld[k]-1)<=tolerance,'Calibration deviation: '+k);
+console.log('Full-match calibration: 270 legacy + 270 linked fixtures',calibrationOld,calibrationNew);
