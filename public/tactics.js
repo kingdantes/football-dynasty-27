@@ -84,6 +84,13 @@ setMode=function(v){if(!Object.hasOwn(modes,v))return;if(S.manualXI&&!confirm('B
 setFormation=function(v){if(!Object.hasOwn(formationMap,v)||v===S.formation)return;if(S.manualXI&&!confirm('Diziliş değişirse manuel mevki tercihleri kaldırılacak. Devam edilsin mi?')){render();return}S.formation=v;fdClearManual();autoLineup();commit('Diziliş değiştirildi.')}
 function fdAuto(){fdSelected=null;autoLineup();commit('Manuel tercihler korunarak kadro yeniden hesaplandı.')}
 function fdResetManual(){if(!S.manualXI||!confirm('Manuel mevki tercihleri kaldırılsın mı? Oyuncu sabitlemeleri korunacak.'))return;fdClearManual();autoLineup();commit('Manuel tercihler kaldırıldı.')}
+function fdReleaseSlot(slot){
+ const c=me(),pins=c&&fdManual(c,true,S.formation);
+ if(!pins||!Number.isInteger(slot)||slot<0||slot>=pins.length||pins[slot]==null)return;
+ const next=pins.slice();next[slot]=null;
+ if(next.some(id=>id!=null))S.manualXI={club:c.id,formation:S.formation,slots:next};else fdClearManual();
+ fdSelected=null;autoLineup();commit('Mevki yeniden otomatik seçime bırakıldı.');
+}
 function fdPinMove(pins,current,positions,slot,id,canPlay){
  const next=positions.map((_,i)=>pins?.[i]??null),other=current.indexOf(id),displaced=current[slot];
  if(other===slot)return next;
@@ -106,12 +113,12 @@ function fdPlayerKit(p){const n=String(p.shirt||'').match(/^\d{1,2}$/)?.[0]||Str
 function fdPitch(slots,line,selected){
  const rows={GK:0,LB:1,CB:1,RB:1,DM:2,LM:3,CM:3,RM:3,AM:4,LW:5,ST:5,RW:5};
  // Compress empty horizontal bands, leaving a conventional top-to-bottom pitch.
- const bands=[...new Set(slots.map(p=>rows[p]))].sort((a,b)=>b-a);
+ const bands=[...new Set(slots.map(p=>rows[p]))].sort((a,b)=>b-a),c=me(),pins=c?fdManual(c,true,S.formation):null;
  return '<div class="fd-pitch" aria-label="Taktik sahası">'+bands.map(r=>{
  const indexes=slots.map((p,i)=>rows[p]===r?i:-1).filter(i=>i>=0);
  return '<div class="fd-pitch-row">'+indexes.map(i=>{
-  const pos=slots[i],p=playerById(line[i]),f=selected?fit(pos,selected):p?fit(pos,p):0, state=fdFitColor(f);
-  return '<div class="fd-slot '+state+(selected&&p?.id===selected.id?' picked':'')+'"><button class="fd-slot-main" onclick="'+(selected?'fdPlace('+i+')':p?'fdSelect('+p.id+')':'void(0)')+'" title="'+fdPosNames[pos]+' · '+fdFitName(f)+'"><small class="fd-card-position">'+pos+' · '+fdFitName(f)+'</small>'+(p?fdPlayerKit(p):'')+'<strong>'+esc(p?.name||'Boş')+'</strong><span class="fd-card-rating">'+(p?Math.round(p.ability)+' YT · '+Math.round(p.fitness)+'%':'—')+'</span>'+(p?'<progress aria-label="Kondisyon" max="100" value="'+p.fitness+'"></progress>':'')+'</button>'+(p?'<button class="fd-info" onclick="playerProfile('+p.id+')" aria-label="'+esc(p.name)+' profili">Profil ↗</button>':'')+'</div>';
+  const pos=slots[i],p=playerById(line[i]),f=selected?fit(pos,selected):p?fit(pos,p):0, state=fdFitColor(f),pin=pins?.[i];
+  return '<div class="fd-slot '+state+(selected&&p?.id===selected.id?' picked':'')+'"><button class="fd-slot-main" onclick="'+(selected?'fdPlace('+i+')':p?'fdSelect('+p.id+')':'void(0)')+'" title="'+fdPosNames[pos]+' · '+fdFitName(f)+'"><small class="fd-card-position">'+pos+' · '+fdFitName(f)+'</small>'+(p?fdPlayerKit(p):'')+'<strong>'+esc(p?.name||'Boş')+'</strong><span class="fd-card-rating">'+(p?Math.round(p.ability)+' YT · '+Math.round(p.fitness)+'%':'—')+'</span>'+(p?'<progress aria-label="Kondisyon" max="100" value="'+p.fitness+'"></progress>':'')+'</button>'+(p?'<button class="fd-info" onclick="playerProfile('+p.id+')" aria-label="'+esc(p.name)+' profili">Profil ↗</button>':'')+(pin!=null?'<button class="fd-pin-release" onclick="fdReleaseSlot('+i+')" aria-label="'+esc(pos)+' manuel tercihini kaldır">'+(pin===p?.id?'Sabit · Çöz':'Geçici yedek · Çöz')+'</button>':'')+'</div>';
  }).join('')+'</div>';
  }).join('')+'</div>';
 }

@@ -42,12 +42,14 @@ function fdBroadcastTick(){
 }
 function fdAutoControls(m){if(m.finished)return '';return '<div class="toolbar"><button class="primary" onclick="fdToggleAuto()">'+(fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat')+'</button><label>Maç hızı <select onchange="fdSetAutoSpeed(this.value)">'+[[1600,'Yavaş'],[850,'Normal'],[350,'Hızlı']].map(([v,t])=>'<option value="'+v+'" '+(v===fdAutoSpeed?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'}
 const fdV10Step=fdLiveStep;
-fdLiveStep=function(n){fdV10Step(n);if(!fdLive||fdLive.finished||fdLive.minute===45)fdStopAuto()};
+fdLiveStep=function(n){fdStopAuto();fdV10Step(n)};
 const fdV10Cancel=fdLiveCancel,fdV10Finish=fdLiveFinish;
 fdLiveCancel=function(){fdStopAuto();fdV10Cancel()};
 fdLiveFinish=function(){fdStopAuto();fdV10Finish()};
-const fdV10Sub=fdLiveSub;
-fdLiveSub=function(){fdStopAuto();fdV10Sub()};
+const fdV10Sub=fdLiveSub,fdV24Tactic=fdLiveTactic,fdV24Instruction=fdLiveInstruction;
+fdLiveSub=function(){fdLivePauseForDecision();fdV10Sub()};
+fdLiveTactic=function(v){fdStopAuto();fdV24Tactic(v)};
+fdLiveInstruction=function(k,v){fdStopAuto();fdV24Instruction(k,v)};
 function fdWorldAwards(){return S.fdAwards||(S.fdAwards=[])}
 function fdAwardEntry(p){return p?{id:p.id,name:p.name,club:club(p.club)?.name||'Serbest',goals:p.goals||0,assists:p.fdAssists||0,apps:p.apps||0,form:Number((p.form||0).toFixed(2)),ability:p.ability}:null}
 function fdAwardSeason(){

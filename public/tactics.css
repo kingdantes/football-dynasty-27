@@ -180,3 +180,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 /* Live substitution desk. */
 .fd-sub-panel{margin:14px 0}.fd-sub-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}.fd-sub-fields label{min-width:0}.fd-sub-fields select{display:block;width:100%;min-width:0;margin-top:5px}.fd-sub-advice{padding:10px 12px;border:1px solid var(--line);background:var(--surface);border-radius:8px;margin:10px 0;line-height:1.5}.fd-sub-panel #fdSubConfirm{min-height:42px}@media(max-width:580px){.fd-sub-fields{grid-template-columns:1fr}.fd-sub-panel #fdSubConfirm{width:100%}}
+
+.fd-pin-release{width:100%;min-height:27px;padding:4px!important;font-size:10px!important;background:#203e32!important;color:#c6efb7!important;border-top:1px solid #648873!important;white-space:normal}.fd-pin-release:hover{background:#305a43!important}.fd-pin-release:focus-visible{outline:2px solid #d5f9b2;outline-offset:-2px}@media(max-width:580px){.fd-pin-release{font-size:9px!important;min-height:28px}}

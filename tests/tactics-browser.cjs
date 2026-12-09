@@ -22,7 +22,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(i=>fdPlace(i),idx);
  assert(await page.evaluate(()=>!!S.manualXI&&S.manualXI.slots.filter(id=>id!=null).length===1));
  const manual=await page.evaluate(()=>JSON.stringify(S.manualXI.slots));await page.evaluate(()=>{go('home');go('squad')});
- assert.equal(await page.evaluate(()=>JSON.stringify(S.manualXI.slots)),manual);await page.getByRole('button',{name:'Otomatik yenile',exact:true}).click();assert.equal(await page.evaluate(()=>JSON.stringify(S.manualXI.slots)),manual);
+ assert.equal(await page.evaluate(()=>JSON.stringify(S.manualXI.slots)),manual);await page.getByRole('button',{name:'Otomatik yenile',exact:true}).click();assert.equal(await page.evaluate(()=>JSON.stringify(S.manualXI.slots)),manual);assert.equal(await page.locator('.fd-pin-release').count(),1);await page.locator('.fd-pin-release').click();assert(await page.evaluate(()=>!S.manualXI));assert.equal(await page.locator('.fd-pin-release').count(),0);
  await page.locator('.fd-info').first().click();
  assert(await page.getByText('Sağlık ve maç uygunluğu',{exact:true}).isVisible());
  assert(await page.getByText('Performans verileri',{exact:true}).isVisible());
