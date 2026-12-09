@@ -320,3 +320,4 @@ assert(run('(()=>{const p=fdRecruitFinancialPlan(economyFixture(),3e7,2e6);retur
 assert(run('(()=>{const p=fdRecruitFinancialPlan(economyFixture(),3e7,2e6,0,0),q=fdRecruitFinancialPlan(economyFixture(),3e7,2e6,5e6,2e7);return q.wageHeadroom<p.wageHeadroom&&q.q.reserve>=p.q.reserve})()'));
 assert(run('fdRecruitPlanBonus({mode:"growth"},{ability:70,potential:92,age:21},{baseline:65,missing:0})>fdRecruitPlanBonus({mode:"growth"},{ability:70,potential:72,age:29},{baseline:65,missing:0})'));
 console.log('World AI financial strategy: optional scope, solvency, wages, commitments and youth preference passed');
+assert(run('(()=>{const p=fdRecruitFinancialPlan(economyFixture({budget:0}),3e7,2e6);return p.feeLimit===0&&fdRecruitPlanAllows(p,0,1000)&&!fdRecruitPlanAllows(p,100,1000)})()'));
