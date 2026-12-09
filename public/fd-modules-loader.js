@@ -18,7 +18,7 @@
     'scouting-network.js',
     'stadium-sponsors.js',
     'statistics-center.js',
-    'fd-integration.js'
+    'fd-real-integration.js'
   ];
   let loaded = 0;
   function loadNext() {
