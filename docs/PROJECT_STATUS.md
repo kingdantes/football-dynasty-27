@@ -385,3 +385,9 @@ Separate candidate branch based on roster candidate 2e4948d7; prior tests are no
 ## Release v2.11.0
 
 - Integrates exact validated gameplay and test files from 3e79cfa585cf4a4a3c9594a26244a25603be6be4; world/tactics 48345681791 and online league 48345681682 both succeeded. Squad depth, independent reserve XI, optional bench policy, rival evidence, performance charts and workload calendar. Retains v2.10.0 release history. Succession and PIN candidates remain excluded pending validation. Production deployment requires successful Firebase Hosting checks.
+
+- Mega succession candidate: 6/12/24-month read-only current-squad scenario using contract expiry, known pre-contract departures and ending incoming loans; distinct current/future theoretical XI via global assignment, position and depth gaps, fixed wage and market-value exposure, fresh club-owned scout report candidates with verified unchanged club/position and valid historical ability range. Renewal/profile links use existing controls. Excludes future signings, returning loans, retirements and future injuries; not a financial loss forecast or actual transfer. Mobile UI and standalone/browser assertions. No audio, shared-rule changes, required migration or production claim; CI pending.
+
+## Release v2.12.0
+
+- Integrates exact tested succession planning code from ebd6a8f85dc85b6f868d98b7add9c88223a573a7. World/tactics 48347655417 and online league 48347655471 passed. Transfer finance, negotiation and workspace navigation candidates remain separate pending integrated validation. Firebase deployment must succeed before live release is confirmed.
