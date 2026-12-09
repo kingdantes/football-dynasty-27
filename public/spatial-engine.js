@@ -82,7 +82,12 @@ const FDSpatial=(()=>{
   if(!carrier)return new Set();
   const candidates=s.players.filter(p=>p.team!==carrier.team&&outfield(p)).map(p=>({p,d:dist(p,carrier),priority:dist(p,carrier)/Math.max(.6,roleProfile(p)[3])})).sort((a,b)=>a.priority-b.priority||a.p.id-b.p.id);
   const press=s.teams[1-carrier.team].press,rapid=s.transition.kind==='turnover'&&s.tick-s.transition.tick<=25,n=press==='high'?(rapid?3:2):press==='low'?0:1;
-  return new Set(candidates.filter(q=>q.d<(press==='high'?27:18)&&q.p.fitness>=45).slice(0,n).map(q=>q.p.key));
+  const selected=[],central=candidates.filter(q=>q.p.pos==='CB').length;
+  for(const q of candidates){if(selected.length>=n)break;if(q.d>=(press==='high'?27:18)||q.p.fitness<45)continue;
+   // Keep at least one centre-back in cover when two or more are available.
+   if(q.p.pos==='CB'&&central>=2&&selected.filter(r=>r.pos==='CB').length>=central-1)continue;
+   selected.push(q.p)
+  }return new Set(selected.map(q=>q.key));
  }
  function markingAssignments(s,carrier,press){
   const marks=new Map();if(!carrier||s.teams[1-carrier.team].marking!=='man')return marks;
@@ -116,13 +121,40 @@ const FDSpatial=(()=>{
   const rows=s.players.filter(q=>q.team===carrier.team&&q!==carrier&&['AF','PF','IF','W'].includes(q.role)&&q.duty!=='defend'&&q.fitness>=55&&!offside(s,carrier,q,q.x)).map(q=>{const gap=line-progress(q);return {q,gap,score:q.acceleration+q.anticipation+Math.min(12,gap)-Math.abs(q.y-carrier.y)*.16}}).filter(r=>r.gap>=1&&r.gap<=(counter?15:10)&&dist(r.q,carrier)<32).sort((a,b)=>b.score-a.score||a.q.id-b.q.id);
   if(!rows.length)return null;const q=rows[0].q;return {key:q.key,x:clamp(dir===1?Math.min(W-3,line+6):Math.max(3,W-line-6),1,W-1),y:clamp(q.y+(H/2-q.y)*(q.role==='W'?.08:.30),3,H-3)};
  }
- function target(s,p,carrier,press,marks=new Map(),run=null){
+ // A common zonal back line with a covering defender, computed before anyone moves.
+ function defensivePlan(s,carrier,press){
+  const plan=new Map();if(!carrier)return plan;
+  const team=1-carrier.team,t=s.teams[team];if(t.marking!=='zonal')return plan;
+  const backs=s.players.filter(p=>p.team===team&&['CB','LB','RB'].includes(p.pos)&&!press.has(p.key));if(!backs.length)return plan;
+  const dir=backs[0].dir,progress=x=>dir===1?x:W-x,depth=progress(carrier.x),danger=depth<36;
+  const shapes=backs.map(p=>({p,shape:roleShape(p,false,s.ball,t)})),avg=shapes.reduce((n,r)=>n+progress(r.shape.x),0)/shapes.length;
+  const line=clamp(Math.min(avg,depth-(danger?4:2)),5,65),shift=clamp((carrier.y-H/2)*.26,-8,8);
+  const centre=backs.filter(p=>p.pos==='CB').sort((a,b)=>Math.abs(a.ay-carrier.y)-Math.abs(b.ay-carrier.y)||a.id-b.id);
+  const cover=centre.length>=2?centre[1]:centre[0];
+  for(const {p,shape} of shapes){const ownDepth=p===cover&&danger?Math.max(3,line-3):line;
+   const y=clamp(H/2+(p.ay-H/2)*(danger?.80:.92)+shift,2,H-2);
+   plan.set(p.key,{x:dir===1?ownDepth:W-ownDepth,y:clamp(y*.8+shape.y*.2,2,H-2)})
+  }return plan
+ }
+ function keeperTarget(s,p,carrier){
+  const b=s.ball,dir=p.dir,goal=dir===1?0:W,depth=Math.abs(b.x-goal),own=carrier?.team===p.team,threat=carrier&&carrier.team!==p.team;
+  let advance=p.role==='SK'?3+clamp(depth*.065,0,6):3+clamp(depth*.025,0,2);
+  if(threat){const clear=s.players.filter(q=>q.team===p.team&&q.pos!=='GK').every(q=>Math.abs(q.x-goal)>depth+1);if(clear&&depth<22&&Math.abs(b.y-H/2)<15)advance=clamp(depth*.36,2.5,p.role==='SK'?8:6);}
+  if(own&&p.role==='SK')advance=Math.max(advance,7);
+  const x=goal+dir*advance;let y=clamp(H/2+(b.y-H/2)*advance/Math.max(advance+1,depth),H/2-8,H/2+8);
+  const f=b.flight;if(f?.kind==='shot'&&f.team!==p.team&&b.vx*dir<0){
+   const delay=Math.round(clamp(4-(p.anticipation-10)*.15,1,5)),time=(x-b.x)/b.vx;
+   if(s.tick-(f.launchTick??-100)>=delay&&time>=0&&time<2)y=clamp(b.y+b.vy*time,H/2-4.5,H/2+4.5)
+  }return {x,y}
+ }
+ function target(s,p,carrier,press,marks=new Map(),run=null,defence=new Map()){
   const b=s.ball,t=s.teams[p.team],own=(carrier?.team??(b.flight?.kind==='pass'?b.flight.team:null))===p.team,dir=p.dir,wide=['LB','RB','LM','RM','LW','RW'].includes(p.pos),back=['CB','LB','RB','DM'].includes(p.pos);
-  if(p.pos==='GK'){const gx=dir===1?3:W-3,x=gx+dir*clamp((dir===1?b.x:W-b.x)*(p.role==='SK'?.065:.025),0,p.role==='SK'?6:2);let y=clamp(H/2+(b.y-H/2)*.25,H/2-5,H/2+5);const f=b.flight;if(f?.kind==='shot'&&f.team!==p.team&&b.vx*dir<0){const time=(x-b.x)/b.vx;if(time>=0&&time<2){const projected=b.y+b.vy*time;y=clamp(projected,H/2-4.5,H/2+4.5)}}return {x,y}}
+  if(p.pos==='GK'&&carrier?.key!==p.key)return keeperTarget(s,p,carrier);
   if(carrier?.key===p.key){const near=s.players.filter(q=>q.team!==p.team).sort((a,b)=>dist(a,p)-dist(b,p))[0];const evade=near&&dist(p,near)<5?(p.y>=near.y?1:-1)*(2.4+.16*p.dribbling):0;return {x:clamp(p.x+dir*(back?5:9),1,W-1),y:clamp(p.y+evade,2,H-2)}}
   if(s.ball.flight?.kind==='pass'&&s.ball.flight.receiver===p.key)return {x:s.ball.flight.tx,y:s.ball.flight.ty};
   if(own&&run?.key===p.key)return {x:run.x,y:run.y};
    if(press.has(p.key))return pressTarget(s,p,carrier,press);
+  const zone=defence.get(p.key);if(zone)return zone;
   const mark=marks.get(p.key);if(mark)return {x:clamp(mark.x-dir*(2.5-.065*p.positioning),1,W-1),y:clamp(mark.y,1,H-1)};
   let {x,y}=transitionShape(s,p,roleShape(p,own,b,t),own);
   if(own&&!back&&carrier&&dist(p,carrier)<38&&p.role!=='TM'){
@@ -438,7 +470,7 @@ const FDSpatial=(()=>{
   let p=owner(s);if(p){s.possessionSeconds[p.team]+=DT;s.performance[p.key].possessionSeconds+=DT}const press=pressers(s,p),marks=markingAssignments(s,p,press);
   const loose=looseChasers(s),prior=new Map(s.players.map(q=>[q.key,{x:q.x,y:q.y,speed:speed(q),pace:Math.hypot(q.vx,q.vy)}]));
   // Compute all tactical targets from the same pre-movement state.
-  const run=runPlan(s,p),targets=s.players.map(q=>loose.has(q.key)?{x:clamp(s.ball.x+s.ball.vx*.25,1,W-1),y:clamp(s.ball.y+s.ball.vy*.25,1,H-1)}:target(s,q,p,press,marks,run));
+  const run=runPlan(s,p),defence=defensivePlan(s,p,press),targets=s.players.map(q=>loose.has(q.key)?{x:clamp(s.ball.x+s.ball.vx*.25,1,W-1),y:clamp(s.ball.y+s.ball.vy*.25,1,H-1)}:target(s,q,p,press,marks,run,defence));
   for(let i=0;i<s.players.length;i++)move(s.players[i],targets[i]);
   contactPositions(s.players,prior,p?.key);
   for(const q of s.players){const old=prior.get(q.key),row=s.performance[q.key];
@@ -547,6 +579,6 @@ const FDSpatial=(()=>{
    const [x,y]=fdPitchXY(s,i);return [{...p,pos:s.slots[i],role:s.roles?.[i]?.role,duty:s.roles?.[i]?.duty,x:x*W/100,y:y*H/100}]
   })})),seed,{addedTime:true})
  }
- return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,runPlan,throughOption,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul,setTactic,instructions,canSubstitute,substitute,substitutionAdvice,autoSubstitute,performanceReport,playerRating,teamAnalysis,managerAdvice,passError,shotSpread,chanceQuality,tackleChance,contactFoulRisk,challengeSeverity,reactionRadius,decisionDelay,roleShape,roleProfile,transitionPhase,transitionShape,pressers,pressTarget,coachAdapt,loft,ballHeight,aerialReach,kick,verticalStep,rollBall,looseChasers,setPieceTaker,setPiecePlan,restartSpot,stop,contactPositions,shieldChance,injure,injuryRisk,checkAdvantage,matchSecond,addedTicks,setKnockout,beginShootout,shootoutKick,penaltySkill});
+ return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,runPlan,throughOption,defensivePlan,keeperTarget,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul,setTactic,instructions,canSubstitute,substitute,substitutionAdvice,autoSubstitute,performanceReport,playerRating,teamAnalysis,managerAdvice,passError,shotSpread,chanceQuality,tackleChance,contactFoulRisk,challengeSeverity,reactionRadius,decisionDelay,roleShape,roleProfile,transitionPhase,transitionShape,pressers,pressTarget,coachAdapt,loft,ballHeight,aerialReach,kick,verticalStep,rollBall,looseChasers,setPieceTaker,setPiecePlan,restartSpot,stop,contactPositions,shieldChance,injure,injuryRisk,checkAdvantage,matchSecond,addedTicks,setKnockout,beginShootout,shootoutKick,penaltySkill});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FDSpatial;
