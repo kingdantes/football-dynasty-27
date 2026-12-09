@@ -42,6 +42,9 @@
     'pressing-depth.js',
     'defense-depth.js',
     'season-summary.js',
+    'home-away-form.js',
+    'squad-depth.js',
+    'injury-list.js',
     'setpiece-depth.js',
     'youth-pathway.js',
     'media-interaction.js',
@@ -56,7 +59,10 @@
     'value-tracker.js',
     'pressing-depth.js',
     'defense-depth.js',
-    'season-summary.js'
+    'season-summary.js',
+    'home-away-form.js',
+    'squad-depth.js',
+    'injury-list.js'
   ];
   let loaded = 0;
   function loadNext() {
