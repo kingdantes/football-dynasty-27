@@ -1183,15 +1183,27 @@ function fdSportPlayerHistory(id){
 }
 const fdSportProfileBefore=playerProfile;
 playerProfile=function(id){fdSportProfileBefore(id);const p=playerById(id);if(!p||!S||S.fdShared)return;$('modalContent').insertAdjacentHTML('beforeend',fdSportPlayerHistory(id))};
+function fdSaleProtected(p,clubId){return !!p&&Number.isSafeInteger(clubId)&&clubId>0&&p.club===clubId&&p.fdSaleProtection===clubId}
+function fdSaleProtectionSet(p,c,x,on){
+ if(!p||!c||p.club!==c.id||typeof on!=='boolean')return false;
+ if(on){p.fdSaleProtection=c.id;if(x){x.listed=(x.listed||[]).filter(id=>id!==p.id);x.offers=(x.offers||[]).filter(q=>q.player!==p.id)}}
+ else delete p.fdSaleProtection;
+ return true;
+}
+function fdSaleProtectToggle(id){
+ const c=me(),p=playerById(id);if(!c||!p||p.club!==c.id||S.fdShared||S.manager.retired||fdEliteBlocked())return;
+ const on=!fdSaleProtected(p,c.id);if(!fdSaleProtectionSet(p,c,fdSportClub(S,c.id),on))return;
+ closeModal();commit(on?'Oyuncu satışa kapatıldı.':'Satış koruması kaldırıldı.');
+}
 function fdSportToggleList(id){
  const c=me(),p=playerById(id);if(!c||!p||p.club!==c.id||S.fdShared||S.manager.retired)return;
  const x=fdSportClub(S,c.id,true);if(!x)return;const old=x.listed||[];
  if(old.includes(id)){x.listed=old.filter(v=>v!==id);x.offers=x.offers.filter(q=>q.player!==id)}
- else {if(old.length>=12){message='En fazla 12 oyuncu satış listesine alınabilir.';render();return}x.listed=[...old,id]}
+ else {if(fdSaleProtected(p,c.id)){message='Bu oyuncu satışa kapalı.';render();return}if(old.length>=12){message='En fazla 12 oyuncu satış listesine alınabilir.';render();return}x.listed=[...old,id]}
  closeModal();commit('Satış listesi güncellendi.');
 }
 function fdSportRefreshInbox(x,team,when,quotes,isOpen){
- const ids=new Set(team.map(p=>p.id));x.listed=(x.listed||[]).filter(id=>ids.has(id));
+ const ids=new Set(team.filter(p=>!fdSaleProtected(p,p.club)).map(p=>p.id));x.listed=(x.listed||[]).filter(id=>ids.has(id));
  x.offers=(x.offers||[]).filter(q=>x.listed.includes(q.player)&&q.until>=when);
  if(!isOpen||!x.listed.length)return;
  const count=Math.min(3,x.listed.length),start=Math.max(0,Math.trunc(x.cursor||0))%x.listed.length;
@@ -1209,25 +1221,26 @@ function fdSportAccept(id,buyer,fee,when){
 }
 function fdSportInboxPanel(c){
  if(!c||S.fdShared)return '';const x=fdSportClub(S,c.id),when=S.year*52+S.week,listed=x?.listed||[];
- return '<section class="card"><h3>Satış listesi ve gelen teklifler</h3><p>Satış listendeki en fazla üç futbolcu her transfer haftasında değerlendirilir; teklifler iki hafta geçerli. Satış için onayın ve güncel mali koşullar gerekir. Transfer kapalıyken teklif oluşmaz.</p>'+table(['Oyuncu','Değer','Durum',''],roster(c.id).map(p=>({cells:[esc(p.name),money(p.value),listed.includes(p.id)?'Satış listesinde':'Listede değil','<button onclick="fdSportToggleList('+p.id+')">'+(listed.includes(p.id)?'Listeden çıkar':'Satış listesine al')+'</button>']})))+'<h4>Gelen teklifler</h4>'+table(['Oyuncu','Alıcı','Bonservis','Süre','İşlem'],(x?.offers||[]).filter(q=>q.until>=when&&playerById(q.player)?.club===c.id).map(q=>({cells:[esc(playerById(q.player)?.name||'—'),esc(club(q.buyer)?.name||'—'),money(q.fee),Math.max(0,q.until-when)+' hafta','<button onclick="fdSportAccept('+q.player+','+q.buyer+','+q.fee+','+q.when+')">Teklifi kabul et</button> <button onclick="sellDialog('+q.player+')">Görüş</button>']})))+'</section>';
+ return '<section class="card"><h3>Satış listesi ve gelen teklifler</h3><p>Satış listendeki en fazla üç futbolcu her transfer haftasında değerlendirilir; teklifler iki hafta geçerli. Satış için onayın ve güncel mali koşullar gerekir. Transfer kapalıyken teklif oluşmaz.</p>'+table(['Oyuncu','Değer','Durum',''],roster(c.id).map(p=>({cells:[esc(p.name),money(p.value),fdSaleProtected(p,c.id)?'Satışa kapalı':listed.includes(p.id)?'Satış listesinde':'Listede değil',(fdSaleProtected(p,c.id)?'':'<button onclick="fdSportToggleList('+p.id+')">'+(listed.includes(p.id)?'Listeden çıkar':'Satış listesine al')+'</button> ')+'<button onclick="fdSaleProtectToggle('+p.id+')">'+(fdSaleProtected(p,c.id)?'Korumayı kaldır':'Satışa kapat')+'</button>']})))+'<h4>Gelen teklifler</h4>'+table(['Oyuncu','Alıcı','Bonservis','Süre','İşlem'],(x?.offers||[]).filter(q=>q.until>=when&&playerById(q.player)?.club===c.id).map(q=>({cells:[esc(playerById(q.player)?.name||'—'),esc(club(q.buyer)?.name||'—'),money(q.fee),Math.max(0,q.until-when)+' hafta','<button onclick="fdSportAccept('+q.player+','+q.buyer+','+q.fee+','+q.when+')">Teklifi kabul et</button> <button onclick="sellDialog('+q.player+')">Görüş</button>']})))+'</section>';
 }
 function fdSportScoutConfig(raw){
  if(!raw||!['off','on'].includes(raw.mode)||!Number.isInteger(raw.age)||raw.age<16||raw.age>35||!Number.isFinite(raw.fee)||raw.fee<0||raw.fee>1e9||!Number.isFinite(raw.cap)||raw.cap<0||raw.cap>1e6||raw.pos&&!fdPositions.includes(raw.pos))return null;
- return {mode:raw.mode,age:raw.age,fee:raw.fee,cap:raw.cap,pos:raw.pos||''};
+ if(raw.country!==undefined&&(typeof raw.country!=='string'||raw.country.length>80))return null;
+ return {mode:raw.mode,age:raw.age,fee:raw.fee,cap:raw.cap,pos:raw.pos||'',country:raw.country||''};
 }
 function fdSportSaveScout(form){
  const c=me();if(!c||S.fdShared||S.manager.retired)return;const v=k=>form.elements.namedItem(k)?.value;
- const q=fdSportScoutConfig({mode:v('mode'),age:Number(v('age')),fee:Number(v('fee'))*1e6,cap:Number(v('cap')),pos:v('pos')});
+ const q=fdSportScoutConfig({mode:v('mode'),age:Number(v('age')),fee:Number(v('fee'))*1e6,cap:Number(v('cap')),pos:v('pos'),country:v('country')||''});
  if(!q)return;const x=fdSportClub(S,c.id,true);if(!x)return;x.scout=q;commit('Gözlemci otomasyonu kaydedildi.');
 }
 function fdSportScoutNext(players,c,q,reports,when){
  if(q?.mode!=='on'||reports.filter(r=>r.club===c.id&&r.ready>when).length>=5)return null;
  const known=new Set(reports.filter(r=>r.club===c.id&&['pending','ready'].includes(fdScoutStatus(r,when))).map(r=>r.player));
- return fdScoutDiscover(players.filter(p=>!known.has(p.id)),c,{position:q.pos,maxAge:q.age,maxFee:q.fee})[0]||null;
+ return fdScoutDiscover(players.filter(p=>!known.has(p.id)),c,{position:q.pos,maxAge:q.age,maxFee:q.fee,country:q.country||'',countryFor:p=>club(p.club)?.country||''})[0]||null;
 }
 function fdSportScoutPanel(c){
  if(!c||S.fdShared)return '';const q=fdSportClub(S,c.id)?.scout||{mode:'off',age:23,fee:0,cap:5000,pos:''};
- return '<section class="card"><h3>Otomatik gözlemci görevi</h3><p>Etkinse haftada en fazla bir yeni gözlem; aktif görev sınırı 5. Maliyet üst sınırı ve nakit rezervi korunur. Teklif veya transfer yapılmaz.</p><form class="toolbar" onsubmit="event.preventDefault();fdSportSaveScout(this)"><label>Durum <select name="mode"><option value="off" '+(q.mode==='off'?'selected':'')+'>Kapalı</option><option value="on" '+(q.mode==='on'?'selected':'')+'>Açık</option></select></label><label>Mevki <select name="pos"><option value="">Tümü</option>'+fdPositions.map(p=>'<option '+(p===q.pos?'selected':'')+'>'+p+'</option>').join('')+'</select></label><label>Azami yaş <input name="age" type="number" min="16" max="35" value="'+q.age+'"></label><label>Azami değer (M €) <input name="fee" type="number" min="0" max="1000" value="'+q.fee/1e6+'"></label><label>Haftalık gözlem harcaması (€) <input name="cap" type="number" min="0" max="1000000" value="'+q.cap+'"></label><button type="submit">Gözlem planını kaydet</button></form></section>';
+ return '<section class="card"><h3>Otomatik gözlemci görevi</h3><p>Etkinse haftada en fazla bir yeni gözlem; aktif görev sınırı 5. Maliyet üst sınırı ve nakit rezervi korunur. Teklif veya transfer yapılmaz.</p><form class="toolbar" onsubmit="event.preventDefault();fdSportSaveScout(this)"><label>Durum <select name="mode"><option value="off" '+(q.mode==='off'?'selected':'')+'>Kapalı</option><option value="on" '+(q.mode==='on'?'selected':'')+'>Açık</option></select></label><label>Mevki <select name="pos"><option value="">Tümü</option>'+fdPositions.map(p=>'<option '+(p===q.pos?'selected':'')+'>'+p+'</option>').join('')+'</select></label><label>Ülke / lig pazarı <select name="country"><option value="">Tümü</option>'+[...new Set(S.clubs.map(c=>c.country).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr')).map(v=>'<option '+(q.country===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label><label>Azami yaş <input name="age" type="number" min="16" max="35" value="'+q.age+'"></label><label>Azami değer (M €) <input name="fee" type="number" min="0" max="1000" value="'+q.fee/1e6+'"></label><label>Haftalık gözlem harcaması (€) <input name="cap" type="number" min="0" max="1000000" value="'+q.cap+'"></label><button type="submit">Gözlem planını kaydet</button></form></section>';
 }
 function fdSportRenewalCandidates(team){return team.filter(p=>p.contract<=1).sort((a,b)=>(b.ability+Math.max(0,b.potential-b.ability)*.5)-(a.ability+Math.max(0,a.potential-a.ability)*.5)||a.id-b.id).slice(0,10)}
 function fdSportOpponent(c,rival){

@@ -115,3 +115,7 @@ for(const item of completionLedger.items){
  }else assert(!item.evidence,item.id+' unexpected evidence');
 }
 console.log('Completion ledger: stable scope, audio exclusion, source and test provenance structure passed');
+
+assert(run('(()=>{const p={id:1,club:2},c={id:2},x={listed:[1,3],offers:[{player:1},{player:3}]};return fdSaleProtectionSet(p,c,x,true)&&fdSaleProtected(p,2)&&x.listed.join(",")==="3"&&x.offers.length===1&&!fdSaleProtected(p,3)&&fdSaleProtectionSet(p,c,x,false)&&!fdSaleProtected(p,2)&&!fdSaleProtectionSet(p,{id:3},x,true)})()'));
+assert(run('(()=>{const p={id:1,club:2,fdSaleProtection:2},x={listed:[1],offers:[{player:1,buyer:3,until:9}],cursor:0};fdSportRefreshInbox(x,[p],1,()=>[{buyer:3,fee:100,wage:10}],true);return x.listed.length===0&&x.offers.length===0})()'));
+console.log('Sale protection and pending offer cleanup passed');

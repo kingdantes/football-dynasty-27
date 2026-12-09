@@ -343,7 +343,7 @@ function fdSaleCounterCheck(p,b,q,fee){
  return !!q&&Number.isSafeInteger(fee)&&fee%1000===0&&fee>=q.fee&&fee<=fdSaleCounterLimit(p,b,q);
 }
 function fdSaleOptions(p){
- if(!p||p.club!==S.manager.club||!isWindow()||roster(p.club).length<=15)return [];
+ if(!p||p.club!==S.manager.club||!isWindow()||roster(p.club).length<=15||(!S.fdShared&&typeof fdSaleProtected==='function'&&fdSaleProtected(p,p.club)))return [];
  const deals=S.fdDeals;if(deals?.loans?.some(x=>x.player===p.id)||deals?.pre?.some(x=>x.player===p.id))return [];
  if(p.pos==='GK'&&roster(p.club).filter(x=>x.pos==='GK').length<=1)return [];
  const offers=[];
@@ -358,6 +358,7 @@ function fdSaleOptions(p){
 function sellDialog(id){
  const p=playerById(id);if(!p||p.club!==S.manager.club)return;
  const offers=fdSaleOptions(p);
+ if(!S.fdShared&&typeof fdSaleProtected==='function'&&fdSaleProtected(p,p.club)){showModal('<h2>'+esc(p.name)+' · satış koruması</h2><p>Bu futbolcu satışa kapalı. Satış görüşmesi açmak için korumayı kaldır.</p><button onclick="fdSaleProtectToggle('+id+')">Satış korumasını kaldır</button> <button onclick="closeModal()">Kapat</button>');return}
  showModal('<h2>'+esc(p.name)+' · satış görüşmeleri</h2><p>Güncel tahmini değer: '+money(p.value)+'</p><p class="muted">Simüle teklifler alıcıların mevki ihtiyacı, kadro kalitesi, bütçesi ve oyuncunun ilgisine göre farklılaşır. Satış öncesinde şartlar tekrar denetlenir; rakam değişirse yeniden onay gerekir.</p>'+(offers.length?table(['Alıcı','Bonservis','Maaş / ay','İlgi','İşlem'],offers.map(q=>({cells:[esc(club(q.buyer)?.name||'Kulüp'),money(q.fee),money(q.wage),q.interest+'/100','<button onclick="sellTo('+id+','+q.buyer+','+q.fee+')">Kabul et</button> <button onclick="fdSaleNegotiate('+id+','+q.buyer+')">Pazarlık yap</button> <button onclick="fdMegaSaleClause('+id+','+q.buyer+','+q.fee+')">%10 satış payı</button>']}))):'<p>'+(isWindow()?'Uygun teklif yok. Kadro asgari sayısı, son kaleci, mevcut sözleşme, alıcı maliyesi veya oyuncu isteği engel olabilir.':'Transfer dönemi kapalı.')+'</p>')+'<button onclick="closeModal()">Kapat</button>');
 }
 function fdSaleNegotiate(id,bid){
