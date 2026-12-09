@@ -335,7 +335,7 @@ function fdMinuteBuildup(m,s,active,first,budget){
  // Snapshot the selected sequence before later substitutions or dismissals change its participants.
  if(m.interactive&&result.links.length){
   const ids=[result.links[0][0],...result.links.map(q=>q[1])];
-  result.display={minute:m.minute,points:ids.map(id=>{const [x,y]=fdRoleMovement(s,s.line.indexOf(id),true,m.minute);return [x,y]}),names:ids.map(id=>s.players[id]?.name||'—')};
+  result.display={minute:m.minute,ids:ids.slice(),points:ids.map(id=>{const [x,y]=fdRoleMovement(s,s.line.indexOf(id),true,m.minute);return [x,y]}),names:ids.map(id=>s.players[id]?.name||'—')};
  }
  s.fdLastPasser=result.creator;return result;
 }

@@ -618,3 +618,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-studio-pitch[data-event=goal] .fd-goal-net{opacity:1}.fd-chain-trail{stroke-opacity:.65}
 @media(max-width:500px){.fd-studio-pitch .fd-live-pitch{border-radius:8px}.fd-pitch-phase{padding:7px 9px;min-height:46px}}
 @media(prefers-reduced-motion:reduce){.fd-pitch-phase{transition:none}}
+
+/* Readable action choreography; the animation never drives the score. */
+.fd-motion-player,.fd-motion-ball{transform-box:view-box;transform-origin:0 0}
+.fd-motion-ball{pointer-events:none}.fd-chain-trail{stroke-opacity:.48}
+@media(prefers-reduced-motion:reduce){.fd-motion-player,.fd-motion-ball{transition:none!important}}

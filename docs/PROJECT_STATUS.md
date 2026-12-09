@@ -416,3 +416,8 @@ Two automatic watch modes, display-refresh-driven scheduler without catch-up, ob
 ## Candidate v2.16.0 — premium vector match presentation
 
 Vector pitch surrounds, pitch markings, goal nets and kit glyphs preserve the existing 22 DOM nodes and real team colors. Single recorded shot phase strip, actual player and xG when available; never fabricate a shot. No extra animation loop, no external visual assets, no simulation or save changes. Production source unit and Chromium assertions; CI pending. The match remains an abstract role-target model, not physical tracking.
+
+
+## Candidate v2.17.0 — synchronized action choreography
+
+Interactive selected passing chains snapshot stable player IDs. Render short reconstructed carrying runs, passes, actual recorded shot outcomes, goal-mouth destination and keeper response using a single bounded presentation timeline. Set-piece shots do not reuse unrelated open-play chains. No extra outcome RNG, persistent schema, independent score, or frame loop. Carry/keeper trajectories remain illustrative, not a new physical or dribble engine. Candidate tests exercise real source and cancellation in browser. Full CI and device performance validation pending.

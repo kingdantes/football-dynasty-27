@@ -344,6 +344,8 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await page.setViewportSize({width:1280,height:900});
  await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
  assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.locator('.fd-live-pitch circle').count()>10);
+ assert(await page.evaluate(()=>{const m=fdLive,side=m.sides[0],ids=side.line.filter(id=>id!=null).slice(0,2);if(ids.length!==2)return false;const raw=JSON.stringify(m),fixture={...m,minute:3,visual:{team:side.id,x:60,y:45,kind:'possession',carrier:ids[1]},shotLog:[],fdChain:{team:side.id,display:{minute:3,ids,points:[[25,40],[55,45]],names:ids.map(id=>side.players[id].name)}}},pitch=document.querySelector('.fd-live-pitch'),ball=pitch.querySelector('.fd-motion-ball'),before=ball.style.transform;fdBroadcastSequence(pitch,fixture,true);const ok=!!fdFlightAnimation&&fdActorAnimations.length===2;fdStopFlight();ball.style.transform=before;fdBroadcastSequence(pitch,m,false);return ok&&fdActorAnimations.length===0&&JSON.stringify(m)===raw}));
+
  assert.equal(await page.locator('.fd-live-pitch .fd-kit-core').count(),22);assert.equal(await page.locator('.fd-live-pitch .fd-goal-net').count(),2);assert(await page.locator('.fd-pitch-phase').isVisible());assert(await page.evaluate(()=>{const m=fdLive,raw=JSON.stringify(m),q=fdBroadcastPhase(m);return document.querySelector('.fd-pitch-phase strong').textContent===q.phase&&JSON.stringify(m)===raw}));
 
  await page.evaluate(()=>{window.__cameraPitch=document.querySelector('.fd-live-pitch');window.__cameraState=JSON.stringify(fdLive)});
