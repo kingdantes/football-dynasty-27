@@ -31,3 +31,6 @@ Avoid allocating simulation snapshots when no fixed step occurs. Numeric epsilon
 
 ### Follow camera and recorded position replays
 Damped, clamped full-pitch/ball-follow camera; motion direction glyphs derived from actor velocity. Capture bounded fixed-step snapshots of real engine events, retain at most 12 clips with up to 8 s pre-roll and 3 s post-roll, prioritize goal/save over related shots, replay without stepping the simulation or mutating career state. Playback is latest-clip only; highlight-only viewing and replay selection are not implemented. Source timing and replay invariants tested; browser/device validation pending.
+
+### Highlight mode, replay archive, tactical control
+Bounded 60-step highlight search advances the identical seeded physics engine and stops for recorded clips, halftime and full time. Replays play at normal speed with simulation suspended, auto-return to highlight search, stable IDs for a selectable 12-clip archive. Seven validated live tactical instructions apply only to the isolated manager team. Source regression compares the entire state after a 45-minute full versus highlight run; no career writes. Browser controls test added, browser run pending. This remains experimental, not released.

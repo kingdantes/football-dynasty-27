@@ -18,7 +18,7 @@ const FDSpatialView=(()=>{
   return {w:width,h:height,x:Math.max(width/2,Math.min(105-width/2,current.x+(x-current.x)*a)),y:Math.max(height/2,Math.min(68-height/2,current.y+(y-current.y)*a))};
  }
  const important=new Set(['goal','shot','save','penalty','red','offside']);
- function recorder(){return {ring:[],clips:[],pending:[],lastTick:null}}
+ function recorder(){return {ring:[],clips:[],pending:[],lastTick:null,nextId:1}}
  function record(r,snapshot,state){
   if(r.lastTick===snapshot.tick)return;r.lastTick=snapshot.tick;
   r.ring.push(snapshot);while(r.ring.length>61)r.ring.shift();
@@ -30,10 +30,19 @@ const FDSpatialView=(()=>{
    if(existing){if(event.type==='goal'||event.type==='save'){existing.event={...event};existing.end=snapshot.tick+15}}
    else r.pending.push({tick:snapshot.tick,end:snapshot.tick+15,event:{...event},frames:r.ring.slice(-41)});
   }
-  for(const p of r.pending.filter(p=>snapshot.tick>=p.end)){r.clips.push({event:p.event,frames:p.frames});while(r.clips.length>12)r.clips.shift()}
+  for(const p of r.pending.filter(p=>snapshot.tick>=p.end)){r.clips.push({id:r.nextId++,event:p.event,frames:p.frames});while(r.clips.length>12)r.clips.shift()}
   r.pending=r.pending.filter(p=>snapshot.tick<p.end);
  }
- function flush(r){for(const p of r.pending)if(p.frames.length>1)r.clips.push({event:p.event,frames:p.frames});r.pending=[];if(r.clips.length>12)r.clips.splice(0,r.clips.length-12)}
+ function flush(r){for(const p of r.pending)if(p.frames.length>1)r.clips.push({id:r.nextId++,event:p.event,frames:p.frames});r.pending=[];if(r.clips.length>12)r.clips.splice(0,r.clips.length-12)}
+ function searchHighlight(s,r,maxSteps=60){
+  const limit=Math.max(1,Math.min(120,Math.floor(maxSteps)||60)),last=r.clips.at(-1)?.id??0;let n=0;
+  while(n<limit&&!s.finished&&!s.halfTime){
+   FDSpatial.step(s);record(r,copy(s),s);n++;
+   if((r.clips.at(-1)?.id??0)>last)break
+  }
+  if(s.finished||s.halfTime)flush(r);
+  return {n,clip:r.clips.find(c=>c.id>last)||null}
+ }
  function replayFrame(clip,seconds){
   if(!clip?.frames?.length)return null;
   const start=clip.frames[0].tick,end=clip.frames.at(-1).tick,t=Math.max(start,Math.min(end,start+Math.max(0,seconds)/FDSpatial.DT));let i=0;
@@ -67,22 +76,28 @@ const FDSpatialView=(()=>{
   l.status.textContent=s.finished?'Maç sonu':s.halfTime?'Devre arası':s.restart?'Oyun durdu · '+(labels[s.restart.kind]||s.restart.kind):l.playing?'Canlı simülasyon':'Duraklatıldı';
   l.toggle.textContent=s.halfTime?'İkinci yarıyı başlat':l.playing?'Duraklat':'Oynat';l.toggle.disabled=s.finished;
   l.stats.textContent='Şut '+s.stats.map(q=>q.shots).join(' – ')+' | Pas '+s.stats.map(q=>q.passes).join(' – ')+' | Faul '+s.stats.map(q=>q.fouls).join(' – ');
-  l.replayButton.disabled=!l.rec.clips.length||!!l.replay;l.replayButton.textContent='Tekrar izle ('+l.rec.clips.length+')';
+  syncArchive(l);l.replayButton.disabled=!l.rec.clips.length||!!l.replay;l.replayButton.textContent='Tekrar izle ('+l.rec.clips.length+')';
   const e=s.events.at(-1);if(e)l.event.textContent=(labels[e.type]||e.type)+' · '+(e.player==null?'':l.labels.get(e.team+':'+e.player)||'');
  }
- const labels={goal:'Gol',pass:'Pas',receive:'Top kontrolü',interception:'Pas arası',shot:'Şut',save:'Kurtarış',claim:'Kaleci topu aldı',block:'Blok',tackle:'Top kapma',foul:'Faul',yellow:'Sarı kart',red:'Kırmızı kart',penalty:'Penaltı',freeKick:'Serbest vuruş',throw:'Taç',corner:'Korner',goalKick:'Aut',offside:'Ofsayt',kickoff:'Başlama',halfTime:'Devre arası',fullTime:'Maç sonu',restart:'Oyun başladı',recover:'Top kazanıldı'};
+ const labels={tactic:'Taktik değişti',goal:'Gol',pass:'Pas',receive:'Top kontrolü',interception:'Pas arası',shot:'Şut',save:'Kurtarış',claim:'Kaleci topu aldı',block:'Blok',tackle:'Top kapma',foul:'Faul',yellow:'Sarı kart',red:'Kırmızı kart',penalty:'Penaltı',freeKick:'Serbest vuruş',throw:'Taç',corner:'Korner',goalKick:'Aut',offside:'Ofsayt',kickoff:'Başlama',halfTime:'Devre arası',fullTime:'Maç sonu',restart:'Oyun başladı',recover:'Top kazanıldı'};
+ function syncArchive(l){
+  const ids=l.rec.clips.map(c=>c.id).join(',');if(ids===l.archiveKey)return;l.archiveKey=ids;const old=l.archive.value;l.archive.replaceChildren();
+  for(const c of l.rec.clips.slice().reverse()){const opt=document.createElement('option');opt.value=String(c.id);opt.textContent=Math.floor(c.event.second/60)+"′ · "+(labels[c.event.type]||c.event.type);l.archive.append(opt)}
+  if(l.rec.clips.some(c=>String(c.id)===old))l.archive.value=old;l.archive.disabled=!l.rec.clips.length;
+ }
  function pause(l){l.playing=false;l.replay=null;if(l.raf!==null)cancelAnimationFrame(l.raf);l.raf=null;l.last=null;l.fpsStart=null;l.fpsCount=0;l.fps.textContent='Duraklatıldı';update(l)}
  function playReplay(l,now){
   if(l!==lab||!l.dialog.isConnected||!l.dialog.open||document.hidden){pause(l);return}
   if(!l.replay)return;const r=l.replay;if(r.start===null)r.start=now;const result=replayFrame(r.clip,(now-r.start)/1000);if(!result){pause(l);return}
   draw(l,result.frame,.016);l.status.textContent='TEKRAR · '+(labels[r.clip.event.type]||r.clip.event.type);l.time.textContent='Tekrar '+Math.floor(result.frame.tick*FDSpatial.DT/60)+"′";l.score.textContent=l.teamNames[0]+'  '+result.frame.score.join(' : ')+'  '+l.teamNames[1];
-  if(result.done){l.replay=null;l.raf=null;draw(l,copy(l.state),.1);update(l);return}
+  if(result.done){const resume=r.auto&&l.mode==='highlights'&&!l.state.finished&&!l.state.halfTime;l.replay=null;l.raf=null;draw(l,copy(l.state),.1);if(resume){l.playing=true;l.last=null;l.raf=requestAnimationFrame(ts=>frame(l,ts))}update(l);return}
   l.raf=requestAnimationFrame(ts=>playReplay(l,ts));
  }
- function startReplay(l){if(!l.rec.clips.length)return;pause(l);l.replay={clip:l.rec.clips.at(-1),start:null};l.replayButton.disabled=true;l.status.textContent='TEKRAR';l.toggle.textContent='Tekrarı kapat';l.toggle.disabled=false;l.raf=requestAnimationFrame(ts=>playReplay(l,ts))}
+ function startReplay(l,clip=null,auto=false){clip=clip||l.rec.clips.find(c=>String(c.id)===l.archive.value)||l.rec.clips.at(-1);if(!clip)return;pause(l);l.replay={clip,start:null,auto};l.replayButton.disabled=true;l.status.textContent='TEKRAR';l.toggle.textContent='Tekrarı kapat';l.toggle.disabled=false;l.raf=requestAnimationFrame(ts=>playReplay(l,ts))}
  function frame(l,now){
   if(l!==lab||!l.dialog.isConnected||!l.dialog.open||document.hidden){pause(l);return}
   if(!l.playing)return;
+  if(l.mode==='highlights'){const found=searchHighlight(l.state,l.rec,60);l.prev=l.next=copy(l.state);l.acc=0;draw(l,l.next,.05);update(l);if(found.clip){startReplay(l,found.clip,true);return}if(l.state.halfTime||l.state.finished){pause(l);return}l.status.textContent='Önemli an aranıyor · maç simüle ediliyor';l.raf=requestAnimationFrame(ts=>frame(l,ts));return}
   const dt=l.last===null?0:(now-l.last)/1000;l.last=now;
   const r=advance(l.state,l.acc,dt,l.speed,(snap,state)=>record(l.rec,snap,state));l.acc=r.acc;if(r.n){l.prev=r.prev;l.next=r.next}
   draw(l,interpolate(l.prev,l.next,l.acc/FDSpatial.DT),dt);if(r.n)update(l);
@@ -95,17 +110,20 @@ const FDSpatialView=(()=>{
   if(!m||m.finished||lab)return false;
   fdStopAuto();fdBroadcastControlsRefresh();
   const state=FDSpatial.fromMatch(m,219),opener=document.activeElement,dialog=document.createElement('dialog');dialog.className='fd-spatial-lab';dialog.setAttribute('aria-label','Deneysel fiziksel maç laboratuvarı');
-  dialog.innerHTML='<header><div><small>v2.19 GELİŞTİRME LABORATUVARI</small><h2>Fiziksel maç denemesi</h2></div><button type="button" data-close aria-label="Denemeyi kapat">✕</button></header><p class="fd-lab-warning">Bağımsız deneme · Kariyer sonucuna veya kayda işlemez. Mevcut kadro ve taktiklerden yeni bir 0:0 maç başlatır.</p><div class="fd-lab-score" data-score></div><div class="fd-lab-meta"><b data-time></b><span data-status></span><span data-fps></span></div><canvas width="1050" height="680" aria-label="Fiziksel motorun hesapladığı oyuncu ve top konumları"></canvas><div class="fd-lab-controls"><button type="button" data-toggle>Oynat</button><label>Hız <select aria-label="Deneme hızı"><option value="1">1× Gerçek zaman</option><option value="5" selected>5×</option><option value="10">10×</option><option value="20">20×</option></select></label><label>İsimler <select aria-label="Deneme isimleri"><option value="carrier">Topa sahip</option><option value="all">Tümü</option><option value="none">Kapalı</option></select></label><label>Kamera <select aria-label="Deneme kamerası"><option value="wide">Tam saha</option><option value="follow">Top takibi</option></select></label><button type="button" data-replay disabled>Tekrar izle (0)</button></div><p data-stats></p><p data-event aria-live="polite"></p>';
+  dialog.innerHTML='<header><div><small>v2.19 GELİŞTİRME LABORATUVARI</small><h2>Fiziksel maç denemesi</h2></div><button type="button" data-close aria-label="Denemeyi kapat">✕</button></header><p class="fd-lab-warning">Bağımsız deneme · Kariyer sonucuna veya kayda işlemez. Mevcut kadro ve taktiklerden yeni bir 0:0 maç başlatır.</p><div class="fd-lab-score" data-score></div><div class="fd-lab-meta"><b data-time></b><span data-status></span><span data-fps></span></div><canvas width="1050" height="680" aria-label="Fiziksel motorun hesapladığı oyuncu ve top konumları"></canvas><div class="fd-lab-controls"><button type="button" data-toggle>Oynat</button><label>Hız <select aria-label="Deneme hızı"><option value="1">1× Gerçek zaman</option><option value="5" selected>5×</option><option value="10">10×</option><option value="20">20×</option></select></label><label>İsimler <select aria-label="Deneme isimleri"><option value="carrier">Topa sahip</option><option value="all">Tümü</option><option value="none">Kapalı</option></select></label><label>Yayın <select aria-label="Deneme yayın modu"><option value="full">Tam maç</option><option value="highlights">Önemli anlar</option></select></label><label>Kamera <select aria-label="Deneme kamerası"><option value="wide">Tam saha</option><option value="follow">Top takibi</option></select></label><label>Pozisyon arşivi <select aria-label="Deneme pozisyon arşivi" disabled></select></label><button type="button" data-replay disabled>Tekrar izle (0)</button></div><details class="fd-lab-tactics"><summary>Deneme takımının taktikleri</summary><div data-tactics class="fd-lab-controls"></div><small>Talimatlar yalnızca bu bağımsız maçın sonraki kararlarını etkiler.</small></details><p data-stats></p><p data-event aria-live="polite"></p>';
   document.body.append(dialog);const $=q=>dialog.querySelector(q),canvas=$('canvas'),ctx=canvas.getContext('2d');if(!ctx){dialog.remove();return false}
   const colors=fdLivePalette(m),numbers=new Map(),names=new Map();m.sides.forEach((s,team)=>s.line.forEach((id,i)=>{const p=s.players[id];if(p){numbers.set(team+':'+id,i+1);names.set(team+':'+id,escText(p.name).split(/\s+/).at(-1))}}));
-  const snap=copy(state),l={dialog,opener,state,canvas,ctx,colors:[colors.home,colors.away],teamNames:m.sides.map(s=>s.name),numbers,labels:names,names:'carrier',camera:'wide',cam:{x:52.5,y:34,w:105,h:68},rec:recorder(),replay:null,replayButton:$('[data-replay]'),speed:5,playing:false,raf:null,last:null,acc:0,prev:snap,next:snap,fpsStart:null,fpsCount:0,score:$('[data-score]'),time:$('[data-time]'),status:$('[data-status]'),fps:$('[data-fps]'),toggle:$('[data-toggle]'),stats:$('[data-stats]'),event:$('[data-event]')};lab=l;
+  const snap=copy(state),l={dialog,opener,state,canvas,ctx,colors:[colors.home,colors.away],teamNames:m.sides.map(s=>s.name),numbers,labels:names,names:'carrier',mode:'full',camera:'wide',cam:{x:52.5,y:34,w:105,h:68},rec:recorder(),replay:null,archive:$('[aria-label="Deneme pozisyon arşivi"]'),archiveKey:null,replayButton:$('[data-replay]'),speed:5,playing:false,raf:null,last:null,acc:0,prev:snap,next:snap,fpsStart:null,fpsCount:0,score:$('[data-score]'),time:$('[data-time]'),status:$('[data-status]'),fps:$('[data-fps]'),toggle:$('[data-toggle]'),stats:$('[data-stats]'),event:$('[data-event]')};lab=l;
   $('[data-close]').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close()});dialog.addEventListener('close',()=>{if(l===lab)close()});
   l.toggle.onclick=()=>{if(l.replay){pause(l);draw(l,copy(l.state),.1);return}if(l.playing){pause(l);return}if(state.finished)return;if(state.halfTime){FDSpatial.resume(state);l.acc=0;l.prev=l.next=copy(state)}l.playing=true;l.last=null;l.raf=requestAnimationFrame(ts=>frame(l,ts));update(l)};
   $('[aria-label="Deneme hızı"]').onchange=e=>{const v=Number(e.target.value);if([1,5,10,20].includes(v))l.speed=v};
   $('[aria-label="Deneme isimleri"]').onchange=e=>{l.names=e.target.value;draw(l,interpolate(l.prev,l.next,l.acc/FDSpatial.DT))};
   $('[aria-label="Deneme kamerası"]').onchange=e=>{l.camera=e.target.value==='follow'?'follow':'wide';if(!l.playing&&!l.replay){const w=l.camera==='follow'?63:105,h=w*68/105;l.cam={w,h,x:Math.max(w/2,Math.min(105-w/2,l.next.ball.x)),y:Math.max(h/2,Math.min(68-h/2,l.next.ball.y))};draw(l,interpolate(l.prev,l.next,l.acc/FDSpatial.DT))}};
+  $('[aria-label="Deneme yayın modu"]').onchange=e=>{pause(l);l.mode=e.target.value==='highlights'?'highlights':'full';l.acc=0;l.prev=l.next=copy(state);draw(l,l.next,.1)};
+  const team=Math.max(0,m.sides.findIndex(s=>s.mine)),titles={press:'Pres',width:'Genişlik',tempo:'Tempo',line:'Savunma çizgisi',build:'Pas anlayışı',marking:'Markaj',tackle:'Müdahale'},options={low:'Düşük',normal:'Normal',high:'Yüksek',short:'Kısa',mixed:'Karma',direct:'Direkt',zonal:'Alan',man:'Adam',easy:'Temkinli',hard:'Sert'};
+  for(const [key,values] of Object.entries(FDSpatial.instructions)){const label=document.createElement('label'),select=document.createElement('select');label.textContent=titles[key]+' ';select.setAttribute('aria-label','Deneme '+titles[key]);for(const value of values){const opt=document.createElement('option');opt.value=value;opt.textContent=options[value];select.append(opt)}select.value=values.includes(state.teams[team][key])?state.teams[team][key]:values[0];select.onchange=()=>{pause(l);FDSpatial.setTactic(state,team,key,select.value);update(l)};label.append(select);$('[data-tactics]').append(label)}
   l.replayButton.onclick=()=>startReplay(l);record(l.rec,snap,state);dialog.showModal();draw(l,snap);pause(l);return true
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&lab)pause(lab)});
- return Object.freeze({open,close,copy,interpolate,advance,cameraStep,recorder,record,flush,replayFrame,status:()=>lab?{tick:lab.state.tick,playing:lab.playing,replaying:!!lab.replay,clips:lab.rec.clips.length,camera:lab.camera,score:lab.state.score.slice()}:null});
+ return Object.freeze({open,close,copy,interpolate,advance,cameraStep,recorder,record,flush,replayFrame,searchHighlight,status:()=>lab?{tick:lab.state.tick,playing:lab.playing,replaying:!!lab.replay,clips:lab.rec.clips.length,camera:lab.camera,mode:lab.mode,tactics:lab.state.teams.map(t=>({...t})),score:lab.state.score.slice()}:null});
 })();

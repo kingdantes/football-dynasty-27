@@ -20,3 +20,10 @@ console.log('Spatial display: '+frames+' frame intervals, exact fixed-step timin
 let cam={x:52.5,y:34,w:105,h:68};for(let i=0;i<120;i++){cam=V.cameraStep(cam,{x:104,y:67},'follow',1/60);assert(cam.x+cam.w/2<=105+1e-8&&cam.y+cam.h/2<=68+1e-8&&cam.x-cam.w/2>=-1e-8)}assert(cam.w<64&&cam.w>=63);
 const replay=V.recorder(),game=F.create(teams,123);V.record(replay,V.copy(game),game);for(let i=0;i<1500;i++)V.advance(game,0,.1,20,(snap,state)=>V.record(replay,snap,state));V.flush(replay);assert(replay.ring.length<=61&&replay.clips.length<=12&&replay.clips.length>0);const before=JSON.stringify(game),clip=replay.clips.at(-1);assert.equal(V.replayFrame(clip,0).frame.tick,clip.frames[0].tick);assert(V.replayFrame(clip,100).done);assert.equal(JSON.stringify(game),before);assert(clip.frames.every((q,i)=>!i||q.tick>clip.frames[i-1].tick));
 console.log('Spatial broadcast: camera bounds, bounded event recording, real replay snapshots and state isolation passed');
+
+// Highlight batching must not change seeded results, skip physics or advance past halftime.
+const full=F.create(teams,123),highlight=F.create(teams,123),rec=V.recorder();V.record(rec,V.copy(highlight),highlight);
+let batches=0;while(!highlight.halfTime&&!highlight.finished){const r=V.searchHighlight(highlight,rec,60);assert(r.n<=60&&r.n>0);for(let j=0;j<r.n;j++)F.step(full);batches++}
+assert.equal(JSON.stringify(full),JSON.stringify(highlight));assert.equal(highlight.tick,F.HALF);assert(rec.clips.length<=12);assert.equal(new Set(rec.clips.map(c=>c.id)).size,rec.clips.length);
+const tact=F.create(teams,77),rawT=JSON.stringify(teams),prior=JSON.stringify(tact.players),score=JSON.stringify(tact.score);assert(F.setTactic(tact,0,'press','high'));assert.equal(tact.teams[0].press,'high');assert(!F.setTactic(tact,0,'press','invalid'));assert(!F.setTactic(tact,2,'tempo','high'));assert(!F.setTactic(tact,0,'__proto__','high'));assert.equal(JSON.stringify(tact.players),prior);assert.equal(JSON.stringify(tact.score),score);assert.equal(JSON.stringify(teams),rawT);
+console.log('Highlight search: '+batches+' bounded batches, identical seeded halftime state; validated isolated live tactics passed');

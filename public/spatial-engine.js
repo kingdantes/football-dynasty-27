@@ -181,6 +181,13 @@ const FDSpatial=(()=>{
   }else if(s.ball.flight)flight(s);
   return s
  }
+ // Apply only supported instructions to the independent match state.
+ const instructions=Object.freeze({press:['low','normal','high'],width:['low','normal','high'],tempo:['low','normal','high'],line:['low','normal','high'],build:['short','mixed','direct'],marking:['zonal','man'],tackle:['easy','normal','hard']});
+ function setTactic(s,team,key,value){
+  if(s.finished||!Number.isInteger(team)||team<0||team>1||!Object.hasOwn(instructions,key)||!instructions[key].includes(value)||!s.teams[team])return false;
+  if(s.teams[team][key]===value)return true;
+  s.teams[team][key]=value;emit(s,'tactic',null,{team,key,value});return true
+ }
  function fromMatch(m,seed=1){
   if(!m||!Array.isArray(m.sides)||m.sides.length!==2)throw Error('Invalid match snapshot');
   return create(m.sides.map(s=>({id:s.id,press:s.instructions?.press,width:s.instructions?.width,tempo:s.instructions?.tempo,line:s.team?.line,build:s.team?.build,marking:s.team?.marking,tackle:s.team?.tackle,players:s.line.flatMap((id,i)=>{
@@ -188,6 +195,6 @@ const FDSpatial=(()=>{
    const [x,y]=fdPitchXY(s,i);return [{...p,pos:s.slots[i],role:s.roles?.[i]?.role,duty:s.roles?.[i]?.duty,x:x*W/100,y:y*H/100}]
   })})),seed)
  }
- return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul});
+ return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul,setTactic,instructions});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FDSpatial;
