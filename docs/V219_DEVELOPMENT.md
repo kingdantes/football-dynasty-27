@@ -46,3 +46,6 @@ Interpolated frames keep the prior score, owner and player roster until the actu
 
 ### Individual match performance ledger
 Track active match time, open-play distance, possession seconds and actual events by stable actor ID. Preserve substituted and dismissed players. Expandable manager-team table; individual totals reconciled against team statistics in source tests. Rebased over discrete-event synchronization; no career result writes. Browser integration not yet verified.
+
+### Match analysis and assistant advice
+Experimental 3–10 ratings after ten played minutes from actual role-weighted actions and disciplinary events; no reputation bonus. Direction-normalized 8×6 position density, top eight completed pass links and controlled-possession share. Read-only manager advice from score, shots, pass accuracy and fatigue; explicit tactical apply and legal substitution suggestions, no forced changes. Source regressions passed; browser/device validation pending. Ratings require calibration. No production release.
