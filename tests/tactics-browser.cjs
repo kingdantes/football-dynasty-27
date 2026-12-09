@@ -124,6 +124,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:'Karşılaştırmayı gizle',exact:true}).click();
  assert(await page.locator('#fdBenchCoverage').isVisible());
  assert(await page.locator('#fdDepthWorkspace').isVisible());
+ assert(await page.locator('#fdBenchPolicy').isVisible());assert.equal(await page.locator('#fdBenchPolicy article').count(),2);
+ await page.locator('#fdBenchPolicy article').nth(1).getByRole('button',{name:'Stratejiyi seç',exact:true}).click();
+ assert(await page.evaluate(()=>{const c=me(),line=choose(c,S.mode,S.formation,true),a=chooseBench(c,line,S.mode),b=chooseBench(c,line,S.mode,S.formation,'coverage'),raw=JSON.stringify(S);return fdMegaClub(S,c.id).benchPolicy==='coverage'&&a.join(',')===b.join(',')&&a.every(id=>!line.includes(id))&&JSON.stringify(S)===raw}));
+ await page.locator('#fdBenchPolicy article').nth(0).getByRole('button',{name:'Stratejiyi seç',exact:true}).click();
+ assert(await page.evaluate(()=>fdMegaClub(S,me().id).benchPolicy==='quality'));
  await page.locator('#fdDepthAlternate summary').click();
  assert.equal(await page.locator('#fdDepthAlternate tbody tr').count(),11);
  await page.locator('#fdDepthRecruit summary').click();
@@ -321,6 +326,7 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await page.locator('#fdCompetitionPlan select[name=domestic]').selectOption('cup');await page.locator('#fdCompetitionPlan select[name=continental]').selectOption('best');await page.getByRole('button',{name:'Turnuva planını kaydet',exact:true}).click();assert(await page.evaluate(()=>me().fdCompetitionPlan.domestic==='cup'&&me().fdCompetitionPlan.continental==='best'&&fdCompetitionPolicy(me(),'league')===S.mode));
 
  assert.equal(await page.locator('.fd-prep-player').count(),22);
+ assert(await page.locator('#fdRivalEvidence').isVisible());assert.equal(await page.locator('#fdRivalEvidence tbody tr').count(),6);
  assert(await page.evaluate(()=>{const c=me(),pair=fdLeagueFixtureNow(c),b=club(pair.find(id=>id!==c.id)),before=JSON.stringify(S);fdOppositionPanel(c,b);return JSON.stringify(S)===before}));
  await page.locator('.fd-opposition summary').click();await page.screenshot({path:'ui-previews/17-opposition-desktop.png',animations:'disabled'});
  await page.setViewportSize({width:390,height:844});
