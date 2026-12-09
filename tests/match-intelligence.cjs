@@ -361,3 +361,9 @@ run(slice(html,'const fdClubPalettes=','function fdClubBadge('));
 assert(run('(()=>{const clubs=Array.from({length:932},(_,i)=>({id:i+1,sourceKey:"club-source-"+i,name:"Example Club "+i}));return clubs.every(c=>JSON.stringify(fdClubIdentity(c))===JSON.stringify(fdClubIdentity({...c,tier:2,rep:90,cash:1})))})()'));
 assert(run('(()=>{const clubs=Array.from({length:200},(_,i)=>({id:i+1,name:"Example "+i}));for(const a of clubs.slice(0,100))for(const b of clubs.slice(100)){const p=fdMatchPalette(a,b);if(fdColorDistance(p.home,p.away)<100)return false}return true})()'));
 console.log('Illustrative club identity and 10000 deterministic match color pairs passed');
+
+// Fictional weather stays fixed for a fixture, never consumes simulation randomness or writes state.
+assert(run('(()=>{const m={year:2026,week:12,a:1,b:2,minute:0},before=JSON.stringify(m),w=fdWeatherScene(m);return JSON.stringify(w)===JSON.stringify(fdWeatherScene({...m,minute:90,finished:true}))&&JSON.stringify(m)===before})()'));
+assert(run('(()=>{const all=new Set();for(let i=1;i<=932;i++)for(const week of [3,17,30,48]){const w=fdWeatherScene({year:2026,week,a:i,b:i+1});if(!["clear","cloud","rain"].includes(w.sky)||!["day","dusk","night"].includes(w.light)||w.surface!==(w.sky==="rain"?"wet":"dry"))return false;all.add(w.sky+":"+w.light)}return all.size===9})()'));
+assert(run('fdWeatherLayer({sky:"clear"})===""&&fdWeatherLayer({sky:"rain"}).includes("pointer-events")'));
+console.log('Fictional matchday weather: fixture stability, nine combinations, 3728 synthetic fixtures and decorative layer passed');
