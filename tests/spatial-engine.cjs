@@ -19,3 +19,19 @@ assert.equal(F.resume(long),true);assert.equal(long.half,2);assert(long.players.
 while(!long.finished)F.step(long);assert.equal(long.tick,F.FULL);assert(long.stats.every(q=>q.completed<=q.passes&&q.onTarget<=q.shots));
 const final=JSON.stringify(long);F.step(long);assert.equal(JSON.stringify(long),final);
 console.log('Spatial clock: halftime, side switch and full-time stop passed');
+
+const foulCase=F.create(input,17),off=foulCase.players.find(p=>p.team===1&&p.pos==='CB'),victim=foulCase.players.find(p=>p.team===0&&p.pos==='ST');
+off.x=100;off.y=34;assert(F.inPenaltyArea(foulCase,1,100,34));assert(!F.inPenaltyArea(foulCase,1,60,34));
+assert(F.foul(foulCase,off,victim,.8));assert.equal(foulCase.restart.kind,'penalty');assert.equal(foulCase.stats[0].penalties,1);assert.equal(off.yellow,1);
+assert(F.foul(foulCase,off,victim,.8));assert(!foulCase.players.includes(off));assert.equal(foulCase.stats[1].reds,1);assert.equal(foulCase.dismissed.length,1);
+assert(foulCase.events.some(e=>e.type==='red'&&e.secondYellow));
+for(let i=0;i<250&&foulCase.restart;i++)F.step(foulCase);
+assert(foulCase.events.some(e=>e.type==='shot'));assert.equal(foulCase.stats[0].shots,1);
+const marks=F.create(input,33),carrier=marks.players.find(p=>p.team===0&&p.pos==='ST');marks.teams[1].marking='man';
+const assigned=F.markingAssignments(marks,carrier,new Set());assert.equal(new Set([...assigned.values()].map(p=>p.key)).size,assigned.size);
+marks.teams[1].marking='zonal';assert.equal(F.markingAssignments(marks,carrier,new Set()).size,0);
+const offCase=F.create(input,13),receiver=offCase.players.find(p=>p.team===0&&p.pos==='ST');
+for(const p of offCase.players){p.x=20;p.y=5;p.vx=p.vy=0}receiver.x=75;receiver.y=34;
+offCase.ball={x:72,y:34,vx:20,vy:0,owner:null,flight:{kind:'pass',team:0,from:'0:101',receiver:receiver.key,tx:75,ty:34,remaining:1,offsideKeys:[receiver.key]}};offCase.stats[0].passes=1;F.step(offCase);
+assert.equal(offCase.stats[0].offsides,1);assert.equal(offCase.restart.kind,'offside');assert.equal(offCase.stats[0].completed,0);
+console.log('Spatial laws: penalty area, foul/second yellow removal, physical penalty shot, unique marking, offside involvement passed');

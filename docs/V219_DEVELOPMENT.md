@@ -19,3 +19,6 @@ Explicit 45/90-minute stops, halftime resumption and switched ends; goal attribu
 
 ### Further balance and fatigue
 Lower shot frequency via possession and decision criteria, distance/pressure-sensitive aim, goalkeeper reaction reach, fatigue from movement and press intensity, and more meaningful close tackles. Six seeded complete matches sampled; still exploratory, not league-wide calibration. Real career integration remains disabled.
+
+### Contact laws and marking
+Spatial close-contact fouls, location-based penalty decisions, yellow and second-yellow/direct red, dismissed actors removed from active play, simplified seven-player abandonment, penalty shot after taker movement, offside involvement from the pass-time snapshot, unique man-mark assignments and bounded support-space choices. Experimental law model: no advantage, no full restart laws or encroachment, no full offside interference law; pass selection still generally avoids offside targets. No integration with production career accounting.
