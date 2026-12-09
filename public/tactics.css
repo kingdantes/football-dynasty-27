@@ -205,3 +205,44 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-attribute-track{height:5px;background:var(--line);border-radius:3px;overflow:hidden}.fd-attribute-track>span{display:block;height:100%;background:var(--accent);border-radius:3px}
 @media(max-width:680px){.fd-dossier-groups{grid-template-columns:1fr}.fd-dossier-highlights{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:360px){.fd-dossier-group{padding:8px}.fd-attribute-row{gap:5px;grid-template-columns:minmax(80px,1.35fr) minmax(25px,.8fr) 19px}.fd-attribute-row>span{font-size:11px}}
+
+/* DYNASTY CINEMATIC / v2.5.2 — six original AI illustrations, locally hosted WebP. */
+:root[data-fd-theme=stadium]{--bg:#080f18;--panel:#111c29;--raised:#192735;--line:#304254;--mut:#aebed0;--text:#f1f5fa;--accent:#56d7ba;--accent-ink:#082820;--surface:#172737;--surface-hover:#263c4e;--hero-a:#091723;--hero-b:#142d3a;--hero-c:#24434c;--fd-gold:#e0bb68}
+:root[data-fd-theme=stadium] .fd-brand-mark{background:linear-gradient(135deg,#f4dc9b,#bc8839);color:#101a26}
+:root[data-fd-theme=stadium] .fd-brand h1 sup{color:var(--fd-gold)}
+:root[data-fd-theme=stadium] button.primary{background:linear-gradient(125deg,#f0d390,#d0a34f);border-color:#dfba6b;color:#131a22;font-weight:800}
+:root[data-fd-theme=stadium] button.primary:hover:not(:disabled){background:#f1d595;color:#131a22}
+:root[data-fd-theme=stadium] nav button.active{border-left:3px solid var(--fd-gold)}
+.fd-scene-stadium,.fd-login-hero,.fd-hub-hero,.fd-dashboard-hero,.fd-scoreboard{--fd-scene:url("assets/cinematic/stadium.webp")}
+.fd-scene-transfer{--fd-scene:url("assets/cinematic/transfer.webp")}
+.fd-scene-tactics,.fd-player-hero{--fd-scene:url("assets/cinematic/tactics.webp")}
+.fd-scene-finance{--fd-scene:url("assets/cinematic/finance.webp")}
+.fd-scene-scouting{--fd-scene:url("assets/cinematic/scouting.webp")}
+.fd-scene-academy{--fd-scene:url("assets/cinematic/academy.webp")}
+.fd-cinematic-banner,.fd-login-hero,.fd-hub-hero,.fd-dashboard-hero,.fd-player-hero,.fd-scoreboard{
+ background-color:#0c1825;
+ background-image:linear-gradient(90deg,#08121cee 0%,#08121cda 33%,#08121c60 68%,#08121c15 100%),var(--fd-scene);
+ background-repeat:no-repeat;background-position:center,right center;background-size:cover,cover;
+ border-color:#92744380;color:#f3f6fa;
+}
+.fd-login-hero:before,.fd-hub-hero:before,.fd-dashboard-hero:before,.fd-login-hero:after,.fd-hub-hero:after,.fd-dashboard-hero:after{display:none}
+.fd-login-hero,.fd-hub-hero{background-position:center,center}
+.fd-hub-hero{min-height:210px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.fd-hub-hero small,.fd-login-hero .fd-kicker,.fd-dashboard-hero .fd-elite-eyebrow{color:#e7c77f}
+.fd-login-hero h2,.fd-hub-hero h2,.fd-dashboard-hero h2,.fd-player-hero h2{color:#fff;text-shadow:0 2px 8px #000b}
+.fd-dashboard-hero p,.fd-hub-hero p,.fd-login-hero p{color:#dfe9f2}
+.fd-cinematic-banner{position:relative;isolation:isolate;display:flex;align-items:center;min-height:148px;border:1px solid #96774380;border-radius:14px;margin:0 0 18px;padding:21px 24px;overflow:hidden}
+.fd-cinematic-banner:after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(0deg,#03090f65,transparent 40%)}
+.fd-cinematic-copy{max-width:75%;min-width:0}.fd-cinematic-kicker{display:block;font-size:10px;letter-spacing:2.2px;font-weight:850;color:#e9cb85;margin-bottom:8px}
+.fd-cinematic-copy strong{display:block;font-size:clamp(18px,2.6vw,29px);letter-spacing:.03em;font-weight:850;line-height:1.14;color:#fff;text-shadow:0 2px 10px #000}
+.fd-cinematic-copy p{font-size:13px;margin:7px 0 0;color:#e3eaf0;line-height:1.45;max-width:390px}
+.fd-cinematic-caption{position:absolute;bottom:8px;right:10px;color:#e3eaf0b8;font-size:8px;letter-spacing:1px;background:#0b1520a0;padding:3px 5px;border-radius:3px}
+.fd-player-hero{background-image:linear-gradient(90deg,#091521f2 0%,#091521e0 52%,#09152199 100%),var(--fd-scene)}
+.fd-scoreboard{background-image:linear-gradient(90deg,#091521e6,#091521b8,#091521e6),var(--fd-scene)}
+:root[data-fd-theme=contrast] :is(.fd-cinematic-banner,.fd-login-hero,.fd-hub-hero,.fd-dashboard-hero,.fd-player-hero,.fd-scoreboard){background:#11151b;border-color:var(--line)}
+:root[data-fd-density=compact] .fd-cinematic-banner{min-height:100px;padding:13px 17px;margin-bottom:12px}
+@media(max-width:680px){
+ .fd-cinematic-banner{min-height:112px;margin-bottom:13px;padding:13px 14px;background-image:linear-gradient(90deg,#08121cf5 0%,#08121cc9 52%,#08121c40 100%),var(--fd-scene)}
+ .fd-cinematic-copy{max-width:85%}.fd-cinematic-copy strong{font-size:18px}.fd-cinematic-copy p{font-size:11px;margin-top:5px}.fd-cinematic-kicker{font-size:8px;letter-spacing:1.5px;margin-bottom:5px}
+ .fd-cinematic-caption{font-size:7px;bottom:5px;right:5px}.fd-hub-hero{min-height:180px}.fd-login-hero{min-height:250px}
+}
