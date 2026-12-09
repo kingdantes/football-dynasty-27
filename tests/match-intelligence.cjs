@@ -595,3 +595,11 @@ assert(run('(()=>{const r=[{a:1,b:2,g1:2,g2:1,detail:{sides:[{id:1,xg:1.7},{id:2
 run(slice(megaStudio,'function fdLiveTacticalAdvice(','function fdLiveTacticalApply('));
 assert(run('(()=>{const a={id:1,mine:true,goals:0,tactic:"balanced",xg:1,line:[1],players:{1:{}}},b={id:2,goals:1,xg:1.2,line:[2],players:{2:{}}},m={minute:70,sides:[a,b]},raw=JSON.stringify(m);return fdLiveTacticalAdvice(m).mode==="attack"&&fdLiveTacticalAdvice({...m,minute:10})===null&&fdLiveTacticalAdvice({...m,finished:true})===null&&JSON.stringify(m)===raw})()'));
 console.log('Recent match analytics and live tactical advice passed');
+
+run(slice(src,'const fdCompetitionModes=','function fdCompetitionPolicy('));
+assert(run('(()=>{const cs=[{name:"Ulusal",kind:"domestic"},{name:"Kıta",kind:"continental"}],p={domestic:"cup",continental:"best"},raw=JSON.stringify(p);return fdCompetitionMode("rotation","league",cs,p)==="rotation"&&fdCompetitionMode("rotation","Ulusal",cs,p)==="cup"&&fdCompetitionMode("rotation","Kıta",cs,p)==="best"&&fdCompetitionMode("young","Ulusal",cs,{domestic:"invalid"})==="young"&&JSON.stringify(p)===raw})()'));
+run(slice(src,'function fdCalendarRows(','function fdFixtureCalendar('));
+assert(run('(()=>{const fs=[[[1,2]],[[3,1]]],cs=[{name:"U",kind:"domestic",teams:[1,2]},{name:"K",kind:"continental",teams:[1,3],winner:3}],raw=JSON.stringify([fs,cs]),r=fdCalendarRows(1,1,fs,(w)=>w-1,cs,[2],[2]);return r.length===3&&r[0].pair[1]===2&&r[1].pair[0]===3&&r[2].kind==="domestic"&&r[2].pair===null&&JSON.stringify([fs,cs])===raw})()'));
+run(slice(megaCompetitions,'function fdRecentPlayerRows(','let fdRecentPlayerSort='));
+assert(run('(()=>{const r=[{a:1,b:2,rows:[{id:5,club:1,name:"A",minutes:90,rating:7,goals:1},{id:6,club:2,minutes:90,rating:9}]},{a:3,b:1,rows:[{id:5,club:1,name:"A",minutes:30,rating:9,assists:1},{id:7,club:1,name:"B",minutes:20}]}],raw=JSON.stringify(r),q=fdRecentPlayerRows(r,1,5);return q.length===2&&q[0].minutes===120&&q[0].matches===2&&q[0].rating===7.5&&q[0].goals===1&&q[0].assists===1&&q[1].rating===null&&JSON.stringify(r)===raw})()'));
+console.log('Competition policy, mixed fixture calendar and recorded player trends passed');

@@ -1062,6 +1062,16 @@ function fdMegaSaveTemplate(slot){
  const x=fdMegaClub(S,c.id,true);if(x?.templates.some(t=>t.slot===slot)&&!confirm('Şablonun üzerine yazılsın mı?'))return;
  if(fdMegaTemplateStore(x,{slot,name,formation:S.formation,mode:S.mode,tactic:S.tactic,line:choose(c,S.mode,S.formation,true),manual:!!S.manualXI,manualSlots:S.manualXI?.slots.slice()||null,benchGK:S.benchGK!==false,subAuto:!!S.subAuto,instructions:{...S.fdInstructions}}))commit('Kadro şablonu kaydedildi.');
 }
+function fdMegaTemplatePreview(slot){
+ const c=me(),x=c&&fdMegaClub(S,c.id),t=x?.templates.find(t=>t.slot===slot);if(!c||!t||S.fdShared||!Object.hasOwn(formationMap,t.formation)||!Object.hasOwn(modes,t.mode)||fdEliteBlocked())return;
+ const positions=formationMap[t.formation],line=t.manual?fdMegaCleanSlots(Array.isArray(t.manualSlots)?t.manualSlots:t.line,positions,roster(c.id),x.excluded||[],fdReady,fit):choose(c,t.mode,t.formation,true,true);
+ showModal('<h2>'+esc(t.name)+' · Şablon önizleme</h2><p>'+esc(t.formation)+' · '+esc(modes[t.mode])+' · '+(t.manual?'Geçerli manuel tercihler; diğer mevkiler uygulamada otomatik doldurulur.':'Güncel otomatik kadro; kayıtlı futbolculara kilitli değildir.')+'</p>'+table(['Mevki','Oyuncu','Uyum'],positions.map((pos,i)=>{const p=playerById(line[i]);return {cells:[esc(pos),esc(p?.name||'Otomatik / boş'),p?Math.round(fit(pos,p)*100)+'%':'—']}}))+'<div class="toolbar"><button onclick="fdMegaApplyPreview('+slot+')">Şablonu uygula</button><button onclick="closeModal()">Kapat</button></div>');
+}
+function fdMegaApplyPreview(slot){if(!confirm('Mevcut diziliş, strateji ve manuel tercihler kayıtlı şablonla değişsin mi?'))return;closeModal();fdMegaLoadTemplate(slot)}
+function fdMegaDeleteTemplate(slot){
+ const c=me(),x=c&&fdMegaClub(S,c.id);if(!c||!x||S.fdShared||S.manager.retired||fdEliteBlocked()||!x.templates.some(t=>t.slot===slot)||!confirm('Bu kadro şablonu silinsin mi? Mevcut kadro değişmez.'))return;
+ x.templates=x.templates.filter(t=>t.slot!==slot);commit('Kadro şablonu silindi.');
+}
 function fdMegaLoadTemplate(slot){
  const c=me(),x=c&&fdMegaClub(S,c.id),t=x?.templates.find(t=>t.slot===slot);if(!c||!t||S.fdShared||S.manager.retired||!Object.hasOwn(formationMap,t.formation)||!Object.hasOwn(modes,t.mode))return;
  S.formation=t.formation;S.mode=t.mode;S.tactic=['attack','balanced','defense'].includes(t.tactic)?t.tactic:'balanced';S.benchGK=!!t.benchGK;S.subAuto=!!t.subAuto;
@@ -1079,7 +1089,7 @@ function fdMegaExclude(id){
 }
 function fdMegaSquadPanel(c){
  if(!c||S.fdShared)return '';const x=fdMegaClub(S,c.id),excluded=x?.excluded||[];
- return '<section class="card"><h3>Kadro şablonları ve seçim kontrolü</h3><p>Otomatik şablonlar güncel kadroyu seçer; elle seçilenler uygun isimleri korur. Dört ayrı yuva.</p><label>Şablon adı <input id="fdMegaTemplateName" maxlength="40" placeholder="Avrupa ilk 11"></label>'+table(['Yuva','Kayıt','İşlem'],[1,2,3,4].map(slot=>{const t=x?.templates.find(t=>t.slot===slot);return {cells:[slot,t?esc(t.name)+' · '+esc(t.formation)+' · '+esc(modes[t.mode]):'Boş','<button onclick="fdMegaSaveTemplate('+slot+')">Şablonu kaydet</button> '+(t?'<button onclick="fdMegaLoadTemplate('+slot+')">Uygula</button>':'')]}}))+'<h4>Kadro dışı bırakma</h4><p>İlk 11 ve yedeklerden çıkarır. Sakatlık veya ceza sonrası eksik kadro oluşursa tercihleri gözden geçir.</p>'+table(['Oyuncu','Durum',''],roster(c.id).map(p=>({cells:[esc(p.name),excluded.includes(p.id)?'Kadro dışı':fdReady(p)?'Uygun':'Müsait değil','<button onclick="fdMegaExclude('+p.id+')">'+(excluded.includes(p.id)?'Geri al':'Kadro dışı bırak')+'</button>']})))+'</section>';
+ return '<section class="card"><h3>Kadro şablonları ve seçim kontrolü</h3><p>Otomatik şablonlar güncel kadroyu seçer; elle seçilenler uygun isimleri korur. Dört ayrı yuva.</p><label>Şablon adı <input id="fdMegaTemplateName" maxlength="40" placeholder="Avrupa ilk 11"></label>'+table(['Yuva','Kayıt','İşlem'],[1,2,3,4].map(slot=>{const t=x?.templates.find(t=>t.slot===slot);return {cells:[slot,t?esc(t.name)+' · '+esc(t.formation)+' · '+esc(modes[t.mode]):'Boş','<button onclick="fdMegaSaveTemplate('+slot+')">Şablonu kaydet</button> '+(t?'<button onclick="fdMegaLoadTemplate('+slot+')">Uygula</button> <button onclick="fdMegaTemplatePreview('+slot+')">Önizle</button> <button onclick="fdMegaDeleteTemplate('+slot+')">Şablonu sil</button>':'')]}}))+'<h4>Kadro dışı bırakma</h4><p>İlk 11 ve yedeklerden çıkarır. Sakatlık veya ceza sonrası eksik kadro oluşursa tercihleri gözden geçir.</p>'+table(['Oyuncu','Durum',''],roster(c.id).map(p=>({cells:[esc(p.name),excluded.includes(p.id)?'Kadro dışı':fdReady(p)?'Uygun':'Müsait değil','<button onclick="fdMegaExclude('+p.id+')">'+(excluded.includes(p.id)?'Geri al':'Kadro dışı bırak')+'</button>']})))+'</section>';
 }
 let fdMegaCompareIds=[];
 function fdMegaCompareToggle(id){if(!playerById(id))return;if(fdMegaCompareIds.includes(id))fdMegaCompareIds=fdMegaCompareIds.filter(x=>x!==id);else if(fdMegaCompareIds.length<3)fdMegaCompareIds.push(id);else{message='En fazla üç oyuncu.';render();return}closeModal();go('operations');fdFoundationSetTab('compare')}
