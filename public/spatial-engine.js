@@ -38,6 +38,7 @@ const FDSpatial=(()=>{
  function passError(p,distance,pressure){return clamp((21-skill(p,'passing'))*.055+distance*(21-skill(p,'passing'))*.0018+Math.max(0,5-pressure)*(21-skill(p,'composure'))*.022,.12,3.8)}
  function shotSpread(p,distance,pressure){return clamp(7.2+(20-skill(p,'finishing'))*.62+distance*.21+Math.max(0,5-pressure)*(21-skill(p,'composure'))*.075,5.5,26)}
  function tackleChance(defender,carrier){return clamp(.075+(skill(defender,'tackling')-skill(carrier,'control'))*.006+(skill(defender,'anticipation')-skill(carrier,'dribbling'))*.004+(skill(defender,'strength')-skill(carrier,'balance'))*.002,.012,.22)}
+ function contactFoulRisk(defender,carrier,style,inBox=false){const base=clamp(.15+(style==='hard'?.12:style==='easy'?-.07:0)+(skill(carrier,'dribbling')-skill(defender,'tackling'))*.012,.05,.42);return base*(inBox?(style==='hard'?.65:style==='easy'?.24:.38):1)}
  function reactionRadius(p,kind){return kind==='shot'&&p.pos==='GK'?1.35+.052*skill(p,'anticipation')+.035*skill(p,'positioning'):p.pos==='GK'?1.5:.73+.032*skill(p,'control')}
  function decisionDelay(p,tempo){return Math.round(clamp((tempo==='high'?7:tempo==='low'?13:10)+(10-skill(p,'decision'))*.23,4,16))}
  function makeActor(p,i,club,dir,ax,ay){const key=i+':'+p.id,t={id:club};return {key,id:p.id,team:i,club:t.id,dir,pos:p.pos,role:Object.hasOwn(roles,p.role)?p.role:defaultRole[p.pos]||'BBM',duty:['defend','support','attack'].includes(p.duty)?p.duty:'support',ax,ay,x:ax,y:ay,vx:0,vy:0,fitness:clamp(finite(p.fitness,90),0,100),acceleration:skill(p,'acceleration'),passing:skill(p,'passing'),vision:skill(p,'vision'),control:skill(p,'control'),dribbling:skill(p,'dribbling'),decision:skill(p,'decision'),finishing:skill(p,'finishing'),tackling:skill(p,'tackling'),anticipation:skill(p,'anticipation'),positioning:skill(p,'positioning'),strength:skill(p,'strength'),balance:skill(p,'balance'),heading:skill(p,'heading'),setpiece:skill(p,'setpiece'),composure:skill(p,'composure'),workrate:skill(p,'workrate'),ability:clamp(finite(p.ability,60),1,100),yellow:0,injuryLevel:0,enteredTick:0}}
@@ -282,7 +283,10 @@ const FDSpatial=(()=>{
  // Loose balls keep their actual last touch, independent of the original shot/pass.
  function deflect(s,p,hit,f){
   const b=s.ball,contact={x:b.x+b.vx*DT*hit.t,y:b.y+b.vy*DT*hit.t},speed=Math.hypot(b.vx,b.vy);
-  const [dx,dy]=norm(p.dir,(p.y-H/2)*.12+(rand(s)-.5)*1.8),pace=clamp(speed*.40,3,11);
+  const angle=rand(s),lateral=Math.abs(b.vy)>.7?Math.sign(b.vy):p.y!==H/2?Math.sign(p.y-H/2):angle<.5?-1:1;
+   // A save or block can redirect the ball behind the defender or wide; do not force every rebound upfield.
+   const longitudinal=p.pos==='GK'?(angle<.40?-.42:.22):(.95-angle*1.65);
+   const [dx,dy]=norm(p.dir*longitudinal,lateral*(.85+Math.abs(b.vy)*.035)),pace=clamp(speed*.48,3,14);
   b.owner=null;b.x=contact.x;b.y=contact.y;b.z=Math.max(0,hit.z);b.vz=hit.z>.3?1.6:0;b.vx=dx*pace;b.vy=dy*pace;
   b.flight={kind:'loose',team:p.team,from:p.key,receiver:null,tx:b.x+dx*pace,ty:b.y+dy*pace,remaining:0,launchTick:s.tick,rebound:true};
   s.transition.team=null;
@@ -416,7 +420,7 @@ const FDSpatial=(()=>{
   }
   if(p){s.ball.x=p.x;s.ball.y=p.y;
    const rival=s.players.filter(q=>q.team!==p.team&&dist(q,p)<1.25).sort((a,b)=>dist(a,p)-dist(b,p))[0];
-   if(rival&&rand(s)<tackleChance(rival,p)){if(rand(s)<shieldChance(p,rival)){s.stats[p.team].shields++;s.stats[p.team].duelsWon++;emit(s,'shield',p);emit(s,'duelWon',p);s.decisionTick=Math.min(s.decisionTick,s.tick+2);return s}const style=s.teams[rival.team].tackle,risk=clamp(.15+(style==='hard'?.12:style==='easy'?-.07:0)+(p.dribbling-rival.tackling)*.012,.05,.42);if(rand(s)<risk){foul(s,rival,p,rand(s),true);return s}s.stats[rival.team].tackles++;s.stats[rival.team].duelsWon++;emit(s,'duelWon',rival);emit(s,'tackle',rival,{from:p.key});take(s,rival);return s}
+   if(rival&&rand(s)<tackleChance(rival,p)){if(rand(s)<shieldChance(p,rival)){s.stats[p.team].shields++;s.stats[p.team].duelsWon++;emit(s,'shield',p);emit(s,'duelWon',p);s.decisionTick=Math.min(s.decisionTick,s.tick+2);return s}const style=s.teams[rival.team].tackle,risk=contactFoulRisk(rival,p,style,inPenaltyArea(s,rival.team,rival.x,rival.y));if(rand(s)<risk){foul(s,rival,p,rand(s),true);return s}s.stats[rival.team].tackles++;s.stats[rival.team].duelsWon++;emit(s,'duelWon',rival);emit(s,'tackle',rival,{from:p.key});take(s,rival);return s}
    if(s.tick>=s.decisionTick)decision(s,p)
   }else if(s.ball.flight)flight(s);
   return s
@@ -514,6 +518,6 @@ const FDSpatial=(()=>{
    const [x,y]=fdPitchXY(s,i);return [{...p,pos:s.slots[i],role:s.roles?.[i]?.role,duty:s.roles?.[i]?.duty,x:x*W/100,y:y*H/100}]
   })})),seed,{addedTime:true})
  }
- return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul,setTactic,instructions,canSubstitute,substitute,substitutionAdvice,autoSubstitute,performanceReport,playerRating,teamAnalysis,managerAdvice,passError,shotSpread,tackleChance,reactionRadius,decisionDelay,roleShape,roleProfile,transitionPhase,transitionShape,pressers,pressTarget,coachAdapt,loft,ballHeight,aerialReach,kick,verticalStep,rollBall,looseChasers,setPieceTaker,setPiecePlan,restartSpot,stop,contactPositions,shieldChance,injure,injuryRisk,checkAdvantage,matchSecond,addedTicks,setKnockout,beginShootout,shootoutKick,penaltySkill});
+ return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul,setTactic,instructions,canSubstitute,substitute,substitutionAdvice,autoSubstitute,performanceReport,playerRating,teamAnalysis,managerAdvice,passError,shotSpread,tackleChance,contactFoulRisk,reactionRadius,decisionDelay,roleShape,roleProfile,transitionPhase,transitionShape,pressers,pressTarget,coachAdapt,loft,ballHeight,aerialReach,kick,verticalStep,rollBall,looseChasers,setPieceTaker,setPiecePlan,restartSpot,stop,contactPositions,shieldChance,injure,injuryRisk,checkAdvantage,matchSecond,addedTicks,setKnockout,beginShootout,shootoutKick,penaltySkill});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FDSpatial;
