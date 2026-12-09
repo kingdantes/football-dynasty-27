@@ -380,3 +380,16 @@ assert(run('fdAdaptiveCoachPlan(coachFixture(11,80),coachFixture(10,80),40).widt
 assert(run('(()=>{const s=coachFixture(),o=coachFixture(11,80,1),m={minute:70,events:[]};fdAdaptiveCoachAdjust(m,s,o);if(s.tactic!=="attack"||m.events.length!==1)return false;o.goals=0;m.minute=71;m.events.push({minute:70,kind:"goal"});fdAdaptiveCoachAdjust(m,s,o);if(s.tactic!=="attack")return false;m.minute=80;fdAdaptiveCoachAdjust(m,s,o);return s.tactic==="balanced"&&s.instructions.tempo==="normal"&&s.team.line==="normal"&&m.events.length===3})()'));
 assert(run('(()=>{const s=coachFixture(9),o=coachFixture(),m={minute:8,events:[{minute:7,kind:"red"}]};fdAdaptiveCoachAdjust(m,s,o);return s.tactic==="defense"&&s.fdCoachLastChange===8})()'));
 console.log('Adaptive coach: human protection, fatigue, score, manpower, cooldown, restore and early red cards passed');
+
+// Use production position compatibility and formation definitions for the formation solver.
+const formationRoles=fs.readFileSync('public/football-depth.js','utf8');
+run(slice(html,'const POS=','const modes='));
+run(slice(tactic,'Object.assign(formationMap,','function fdFitColor('));
+run(slice(formationRoles,'const fdRoleDefs=','function fdSetRole('));
+run('function shapeFixture(positions,formation="4-3-3"){return {id:1,mine:false,goals:0,formation,slots:formationMap[formation].slice(),line:positions.map((_,i)=>i+1),players:Object.fromEntries(positions.map((pos,i)=>[i+1,{id:i+1,pos,fitness:80}])),roles:formationMap[formation].map((pos,i)=>fdSlotRole(null,formation,i,pos)),subs:2,bench:[99],subWindows:1}}');
+assert(run('(()=>{let count=0;for(const positions of Object.values(formationMap))for(const start of Object.keys(formationMap))for(const target of Object.keys(formationMap)){const s=shapeFixture(positions,start),before=JSON.stringify(s),q=fdFormationPlan(s,target);count++;if(JSON.stringify(s)!==before)return false;if(q&&(q.line.length!==11||new Set(q.line).size!==11||q.line[0]!==1||q.line.some((id,i)=>!s.line.includes(id)||fit(q.slots[i],s.players[id])<.5||!fdRoleDefs[q.roles[i].role].pos.includes(q.slots[i]))))return false}return count===1000})()'));
+assert(run('(()=>{const s=shapeFixture(formationMap["4-4-2"]),m={minute:70,events:[]};if(!fdFormationResponse(m,s,{goals:1})||s.formation!=="4-4-2"||s.subs!==2||s.subWindows!==1||s.bench[0]!==99)return false;m.minute=85;return !fdFormationResponse(m,s,{goals:1})&&m.events.length===1})()'));
+assert(run('(()=>{const s=shapeFixture(formationMap["4-3-3"]);s.players[2].red=1;return fdFormationPlan(s,"4-4-2")===null})()'));
+assert(run('(()=>{const s=shapeFixture(formationMap["4-3-3"]);s.players[2].injury=1;return fdFormationPlan(s,"4-4-2")===null})()'));
+assert(run('fdFormationPlan({...shapeFixture(formationMap["4-3-3"]),mine:true},"4-4-2")===null'));
+console.log('Formation intelligence: 1000 solver combinations, legal roles, substitution protection and anti-oscillation passed');
