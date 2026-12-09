@@ -983,6 +983,39 @@ function fdFoundationControl(key,value){
  if(key==='bench'&&typeof value==='boolean'){S.benchGK=value;commit('Yedek kaleci tercihi kaydedildi.');return}
 }
 function fdFoundationAction(page,label){return '<button type="button" onclick="go(\''+page+'\')">'+esc(label)+'</button>'}
+function fdFinanceScenario(base,c,scenario){
+ const {incomePct,wagePct,fee}=scenario;
+ if(!base||!c||![base.total,base.costs,base.installments,base.payroll,c.cash,c.revenue,c.budget,base.reserve,incomePct,wagePct,fee].every(Number.isFinite)||incomePct< -50||incomePct>50||wagePct< -30||wagePct>50||fee<0||fee>1e9)return null;
+ const income=base.total*(1+incomePct/100),payroll=base.payroll*(1+wagePct/100),costs=base.costs-base.payroll+payroll,net=income-costs-base.installments-fee,endCash=c.cash+net,reserve=Math.max(c.revenue*.12,(costs+base.installments)/52*6);
+ return {income,payroll,costs,net,endCash,reserve,headroom:endCash-reserve,immediate:fee<=c.budget&&fee<=c.cash&&c.cash-fee>=base.reserve,wageRatio:payroll/Math.max(1,c.revenue)};
+}
+function fdFinanceScenarioBase(c){const o=fdEconomyObligations(c,S.fdDeals,playerById);return fdEconomyForecast(c,salaryTotal(c),(c.fdStaff||[]).reduce((n,p)=>n+p.wage*12,0),o.loan,o.installments)}
+function fdFinanceScenarioHTML(q){return q?'<div class="cards">'+metric('12 ay net',money(q.net),q.net<0?'bad':'good')+metric('Tahmini dönem sonu nakit',money(q.endCash))+metric('Rezerv üzeri',money(q.headroom),q.headroom<0?'bad':'good')+metric('Maaş / temel gelir',Math.round(q.wageRatio*100)+'%',q.wageRatio>.7?'bad':'good')+'</div><p>'+(q.immediate?'Peşin bedel mevcut bütçe ve rezerv sınırına uygun.':'Peşin bedel mevcut bütçe veya nakit rezervini aşıyor.')+'</p>':'<p>Geçerli senaryo değerleri gir.</p>'}
+function fdFinanceScenarioUpdate(form){
+ const c=me(),out=$('fdFinanceScenarioResult');if(!c||!out||S.fdShared)return;
+ const v=k=>Number(form.elements.namedItem(k)?.value);out.innerHTML=fdFinanceScenarioHTML(fdFinanceScenario(fdFinanceScenarioBase(c),c,{incomePct:v('income'),wagePct:v('wage'),fee:v('fee')*1e6}));
+}
+function fdFinanceScenarioPanel(c){
+ if(!c||S.fdShared)return '';
+ return '<section class="card" id="fdFinanceScenario"><div class="fd-kicker">MALİ PLANLAMA</div><h3>Bütçe senaryosu</h3><p class="muted">Varsayımsal gelir, maaş ve peşin transfer harcamasını dene. Hiçbir bütçe veya oyuncu değişmez. Otomatik borç ödemeleri ve yeni transfer gelirleri dahil değildir.</p><form class="toolbar" oninput="fdFinanceScenarioUpdate(this)" onsubmit="event.preventDefault();fdFinanceScenarioUpdate(this)"><label>Gelir değişimi (%) <input name="income" type="number" min="-50" max="50" value="0"></label><label>Maaş değişimi (%) <input name="wage" type="number" min="-30" max="50" value="0"></label><label>Peşin transfer (M €) <input name="fee" type="number" min="0" max="1000" step=".1" value="0"></label><button type="submit">Senaryoyu hesapla</button></form><div id="fdFinanceScenarioResult" role="status">'+fdFinanceScenarioHTML(fdFinanceScenario(fdFinanceScenarioBase(c),c,{incomePct:0,wagePct:0,fee:0}))+'</div></section>';
+}
+function fdFinanceLedgerRows(ledger){
+ const entries=Object.entries(ledger||{}).filter(([,v])=>Number.isFinite(v)),income=entries.filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]),expense=entries.filter(([,v])=>v<0).sort((a,b)=>a[1]-b[1]),sum=rows=>rows.reduce((n,[,v])=>n+v,0);
+ return {income,expense,inflow:sum(income),outflow:-sum(expense),net:sum(entries)};
+}
+function fdFinanceLedgerPanel(c){
+ if(!c||S.fdShared)return '';const q=fdFinanceLedgerRows(c.ledger);
+ const bars=(rows,total)=>rows.slice(0,6).map(([k,v])=>'<div class="fd-ledger-row"><span>'+esc(k)+'</span><strong>'+money(Math.abs(v))+'</strong><progress max="100" value="'+(total?Math.abs(v)/total*100:0)+'"></progress></div>').join('')||'<p>Henüz kayıt yok.</p>';
+ return '<section class="card" id="fdFinanceLedger"><h3>Sezon nakit hareketleri</h3><p class="muted">Mevcut muhasebe kayıtlarının toplamı. Borçlanma gibi finansman hareketleri de içerir; faaliyet kârı değildir.</p><div class="cards">'+metric('Girişler',money(q.inflow))+metric('Çıkışlar',money(q.outflow))+metric('Net hareket',money(q.net))+'</div><div class="fd-foundation-grid"><div><h4>Başlıca girişler</h4>'+bars(q.income,q.inflow)+'</div><div><h4>Başlıca çıkışlar</h4>'+bars(q.expense,q.outflow)+'</div></div></section>';
+}
+function fdPreparationPanel(c){
+ if(!c||S.fdShared)return '';
+ const team=roster(c.id),slots=formationMap[S.formation]||POS,line=choose(c,S.mode,S.formation,true),bench=chooseBench(c,line,S.mode),active=line.map(playerById).filter(Boolean),ready=team.filter(fdReady),missing=slots.filter((pos,i)=>!line[i]||!fdReady(playerById(line[i]))),fatigue=active.filter(p=>p.fitness<70),cover=fdBenchCoverage(slots,bench,playerById,fit).filter(r=>r.viable===0&&r.pos!=='GK'),strong=ready.slice().sort((a,b)=>b.ability-a.ability||a.id-b.id).slice(0,3),pair=nextRound(c),rival=pair&&club(pair.find(id=>id!==c.id)),reasons=[];
+ if(missing.length)reasons.push('Boş veya uygun olmayan mevki: '+missing.join(', '));
+ if(fatigue.length)reasons.push('Yorgun ilk 11 oyuncuları: '+fatigue.map(p=>p.name).join(', '));
+ if(cover.length)reasons.push('Yedek alternatifi olmayan mevkiler: '+cover.map(r=>r.pos).join(', '));
+ return '<section class="card fd-preparation" id="fdPreparation"><div class="fd-kicker">MAÇ HAZIRLIĞI</div><h3>'+(rival?esc(c.name+' – '+rival.name):'Sonraki lig maçı bulunamadı')+'</h3><div class="cards">'+metric('Hazır futbolcu',ready.length)+metric('İlk 11 kondisyonu',active.length?Math.round(active.reduce((n,p)=>n+p.fitness,0)/active.length)+'%':'—')+metric('Eksik mevki',missing.length)+'</div><p><b>Hazır öne çıkanlar:</b> '+(strong.map(p=>esc(p.name)).join(', ')||'—')+'</p>'+(reasons.length?'<ul>'+reasons.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'<p>Bu ölçütlere göre belirgin kadro sorunu yok.</p>')+'<div class="toolbar">'+fdFoundationAction('squad','Kadroyu incele')+fdFoundationAction('roles','Taktiği incele')+fdFoundationAction('training','Antrenmanı incele')+'</div></section>';
+}
 function fdFoundationOverview(c){
  const team=c?roster(c.id):[],q=fdFoundationSummary(team,c,S.manager,S.year,S.week),alerts=fdFoundationAlerts(q,team,c);
  const body='<div class="cards">'+metric('Kadro',q.players)+metric('Hazır kondisyon','%'+q.fitness)+metric('Moral','%'+q.morale)+metric('Son sözleşme yılı',q.expiring)+'</div><div class="fd-foundation-grid"><section class="card"><h3>Öncelikli gündem</h3>'+alerts.map(a=>'<div class="fd-foundation-alert"><div><strong>'+esc(a.title)+'</strong><p>'+esc(a.detail)+'</p></div>'+fdFoundationAction(a.page,'Aç')+'</div>').join('')+'</section><section class="card"><h3>Hızlı görev dağılımı</h3>'+(c?'<label>Kadro seçimi <select onchange="fdFoundationControl(\'mode\',this.value)">'+Object.entries(modes).map(([k,t])=>'<option value="'+esc(k)+'" '+(S.mode===k?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></label><label>Antrenman <select onchange="fdFoundationControl(\'training\',this.value)">'+[['off','Menajer'],['balanced','Ekip · dengeli'],['development','Ekip · genç gelişimi']].map(([k,t])=>'<option value="'+k+'" '+((c.fdTraining?.delegation||'off')===k?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label><input type="checkbox" '+(S.subAuto?'checked':'')+' onchange="fdFoundationControl(\'subs\',this.checked)"> Akıllı maç içi değişiklik</label><label><input type="checkbox" '+(S.benchGK!==false?'checked':'')+' onchange="fdFoundationControl(\'bench\',this.checked)"> Yedek kaleci</label><p class="muted">Transferler, satışlar ve sözleşmeler menajerin onayında kalır. Buradaki ayarlar mevcut motoru doğrudan kullanır.</p>':'<p>Görev devri için bir kulüp yönetmelisin.</p>')+'</section></div>';
@@ -1647,7 +1680,7 @@ function fdCompletionSelectionPanel(c){
  return '<section class="card fd-selection-report"><div class="fd-kicker">AKILLI ASİSTAN</div><h3>Kadro seçim raporu</h3><p>Mevcut '+esc(modes[S.mode]||S.mode)+' stratejisi · '+esc(S.formation)+' · Güncel kadro ön izlemesi. Seçim, tek oyuncunun puanından değil, bütün ilk 11 eşleştirmesinden kaynaklanır.</p>'+table(['Oyuncu','Durum','Gerekçe'],rows.map(q=>({cells:['<button onclick="playerProfile('+q.id+')">'+esc(byId.get(q.id).name)+'</button>',names[q.code],esc(q.detail)]})))+'</section>';
 }
 const fdCompletionOverviewBefore=fdFoundationOverview;
-fdFoundationOverview=function(c){return fdCompletionOverviewBefore(c)+fdCompletionSelectionPanel(c)};
+fdFoundationOverview=function(c){return fdCompletionOverviewBefore(c)+fdPreparationPanel(c)+fdCompletionSelectionPanel(c)};
 
 
 /* Compare a small portfolio of permanent transfers, without signing or mutating any footballer. */

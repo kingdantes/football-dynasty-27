@@ -64,6 +64,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  }
  await page.evaluate(()=>{go('operations');fdFoundationSetTab('academy')});assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'academy');
  await page.evaluate(()=>{fdFoundationTab='overview';go('operations')});
+ assert(await page.locator('#fdPreparation').isVisible());await page.evaluate(()=>{window.__megaBefore=JSON.stringify(S);go('finance')});assert(await page.locator('#fdFinanceScenario').isVisible());assert(await page.locator('#fdFinanceLedger').isVisible());await page.locator('#fdFinanceScenario input[name=income]').fill('-10');assert(await page.evaluate(()=>JSON.stringify(S)===__megaBefore));await page.locator('#fdNavTools button[aria-label="Önceki bölüm"]').click();assert(await page.locator('#fdPreparation').isVisible());await page.locator('#fdNavTools button[aria-label="Sonraki bölüm"]').click();assert(await page.locator('#fdFinanceScenario').isVisible());await page.locator('#fdNavTools button[aria-label="Önceki bölüm"]').click();assert(await page.evaluate(()=>JSON.stringify(S)===__megaBefore));
+
  assert(await page.locator('.fd-selection-report').isVisible());
  assert(await page.evaluate(()=>document.querySelectorAll('.fd-selection-report tbody tr').length===roster(me().id).length));
  await page.screenshot({path:'ui-previews/24-selection-report.png',animations:'disabled'});
@@ -384,6 +386,8 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  const liveWeek=await page.evaluate(()=>S.week);await page.getByRole('button',{name:'Maçı kaydet ve haftayı tamamla',exact:true}).click();assert.equal(await page.evaluate(()=>S.week),liveWeek+1);
  await page.evaluate(()=>{go('matches');window.__archiveBefore=JSON.stringify(S)});
  assert(await page.locator('#fdMatchArchive').isVisible());
+ assert(await page.locator('#fdRecentMatches').isVisible());await page.evaluate(()=>window.__recentBefore=JSON.stringify(S));await page.getByLabel('Son maç sayısı',{exact:true}).selectOption('10');assert(await page.evaluate(()=>fdRecentMatchLimit===10&&JSON.stringify(S)===__recentBefore));
+
  await page.getByLabel('Rapor sonucu',{exact:true}).selectOption('win');
  assert(await page.evaluate(()=>{const expected=fdArchiveRows(S.fdMatchReports,me().id,'','win').map(q=>q.index).join(',');return [...document.querySelectorAll('.fd-archive-match')].map(n=>n.dataset.reportIndex).join(',')===expected&&JSON.stringify(S)===__archiveBefore}));
  await page.getByLabel('Rapor sonucu',{exact:true}).selectOption('all');

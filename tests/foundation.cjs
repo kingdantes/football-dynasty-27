@@ -119,3 +119,7 @@ console.log('Completion ledger: stable scope, audio exclusion, source and test p
 assert(run('(()=>{const p={id:1,club:2},c={id:2},x={listed:[1,3],offers:[{player:1},{player:3}]};return fdSaleProtectionSet(p,c,x,true)&&fdSaleProtected(p,2)&&x.listed.join(",")==="3"&&x.offers.length===1&&!fdSaleProtected(p,3)&&fdSaleProtectionSet(p,c,x,false)&&!fdSaleProtected(p,2)&&!fdSaleProtectionSet(p,{id:3},x,true)})()'));
 assert(run('(()=>{const p={id:1,club:2,fdSaleProtection:2},x={listed:[1],offers:[{player:1,buyer:3,until:9}],cursor:0};fdSportRefreshInbox(x,[p],1,()=>[{buyer:3,fee:100,wage:10}],true);return x.listed.length===0&&x.offers.length===0})()'));
 console.log('Sale protection and pending offer cleanup passed');
+
+assert(run('(()=>{const base={total:100000,costs:70000,payroll:40000,installments:10000,reserve:12000},c={cash:50000,revenue:100000,budget:20000},s={incomePct:-10,wagePct:10,fee:10000},raw=JSON.stringify([base,c,s]),q=fdFinanceScenario(base,c,s);return q.income===90000&&q.payroll===44000&&Math.abs(q.net+4000)<.001&&Math.abs(q.endCash-46000)<.001&&q.immediate&&fdFinanceScenario(base,c,{...s,fee:30000}).immediate===false&&fdFinanceScenario(base,c,{...s,incomePct:99})===null&&JSON.stringify([base,c,s])===raw})()'));
+assert(run('(()=>{const q=fdFinanceLedgerRows({A:100,B:-70,C:20,D:-10,E:NaN});return q.inflow===120&&q.outflow===80&&q.net===40&&q.income[0][0]==="A"&&q.expense[0][0]==="B"})()'));
+console.log('Financial scenarios and ledger breakdown passed');

@@ -588,3 +588,10 @@ assert(run('(()=>{const p={id:1,club:2,wage:1000,contract:1,pos:"ST"},team=[p,..
 run(slice(contracts,'function fdTransferWindowInfo(','function fdTransferWindowPanel('));
 assert(run('fdTransferWindowInfo(8).open&&fdTransferWindowInfo(8).remaining===0&&!fdTransferWindowInfo(9).open&&fdTransferWindowInfo(9).next===24&&fdTransferWindowInfo(52).open&&fdTransferWindowInfo(53)===null'));
 console.log('Transfer archive identity, compensated release safeguards and transfer calendar passed');
+
+const megaCompetitions=fs.readFileSync('public/competitions.js','utf8'),megaStudio=fs.readFileSync('public/world-depth.js','utf8');
+run(slice(megaCompetitions,'function fdRecentMatchSummary(','function fdRecentMatchSet('));
+assert(run('(()=>{const r=[{a:1,b:2,g1:2,g2:1,detail:{sides:[{id:1,xg:1.7},{id:2,xg:.9}]}},{a:3,b:1,g1:0,g2:0},{a:4,b:5,g1:5,g2:0},{a:1,b:2,g1:0,g2:3}],raw=JSON.stringify(r),q=fdRecentMatchSummary(r,1,5);return q.rows.length===3&&q.wins===1&&q.draws===1&&q.losses===1&&q.gf===2&&q.ga===4&&q.sample===1&&q.xg===1.7&&JSON.stringify(r)===raw})()'));
+run(slice(megaStudio,'function fdLiveTacticalAdvice(','function fdLiveTacticalApply('));
+assert(run('(()=>{const a={id:1,mine:true,goals:0,tactic:"balanced",xg:1,line:[1],players:{1:{}}},b={id:2,goals:1,xg:1.2,line:[2],players:{2:{}}},m={minute:70,sides:[a,b]},raw=JSON.stringify(m);return fdLiveTacticalAdvice(m).mode==="attack"&&fdLiveTacticalAdvice({...m,minute:10})===null&&fdLiveTacticalAdvice({...m,finished:true})===null&&JSON.stringify(m)===raw})()'));
+console.log('Recent match analytics and live tactical advice passed');

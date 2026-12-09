@@ -275,12 +275,29 @@ function fdCoachDuel(m){
  const labels={attack:'Hücum',balanced:'Dengeli',defense:'Savunma',low:'Düşük',normal:'Normal',high:'Yüksek',deep:'Derin',direct:'Direkt',mixed:'Karma',short:'Kısa'};
  return '<section class="fd-coach-duel" aria-label="Anlık taktik analizi"><h4>Teknik direktör düellosu</h4>'+m.sides.map(s=>{const p=fdCoachSnapshot(s),label=k=>labels[k]||'Normal';return '<div class="fd-coach-duel-side"><b>'+esc(s.name)+(s.mine?' · Sen':' · AI')+'</b><div class="fd-coach-duel-chips"><span class="fd-coach-shape">'+esc(s.formation||'—')+'</span><span>'+esc(fdPhilosophyName(s))+'</span><span>'+label(p.tactic)+'</span><span>Pres: '+label(p.press)+'</span><span>Tempo: '+label(p.tempo)+'</span><span>Genişlik: '+label(p.width)+'</span><span>Hat: '+label(p.line)+'</span><span>Pas: '+label(p.build)+'</span></div><small>'+esc(s.mine?'Senin mevcut talimatların':s.fdCoachReason? s.fdCoachLastChange+'′ · '+s.fdCoachReason:'Son karar kaydı yok')+'</small></div>'}).join('')+'</section>';
 }
+function fdLiveTacticalAdvice(m){
+ if(!m||m.finished||m.minute<15)return null;
+ const s=m.sides.find(q=>q.mine),o=m.sides.find(q=>q!==s);if(!s||!o)return null;
+ const count=q=>q.line.map(id=>q.players[id]).filter(p=>p&&!p.red&&!p.injury).length,gap=s.goals-o.goals,manpower=count(s)-count(o);
+ if(manpower<0&&gap>=0&&s.tactic!=='defense')return {mode:'defense',reason:'Sayısal eksik ve korunabilecek skor: daha temkinli oyun değerlendir.'};
+ if(m.minute>=65&&gap<0&&manpower>=0&&s.tactic!=='attack')return {mode:'attack',reason:'Süre azalıyor ve skor geride: hücum riskini artırmayı değerlendir.'};
+ if(m.minute>=75&&gap>0&&o.xg>s.xg+.45&&s.tactic!=='defense')return {mode:'defense',reason:'Öndesin fakat rakip daha yüksek xG üretti: skoru korumayı değerlendir.'};
+ if(m.minute>=40&&gap===0&&manpower===0&&s.tactic==='attack'&&o.xg>s.xg+.8)return {mode:'balanced',reason:'Rakip daha net fırsatlar üretiyor: hücum riskini dengelemeyi değerlendir.'};
+ return null;
+}
+function fdLiveTacticalApply(mode){
+ const q=fdLiveTacticalAdvice(fdLive);if(!q||q.mode!==mode)return;fdLivePauseForDecision();if(confirm(q.reason+' Oyun anlayışı değişsin mi?'))fdLiveTactic(mode);
+}
+function fdLiveTacticalPanel(m){
+ const q=fdLiveTacticalAdvice(m),labels={attack:'Hücum',balanced:'Dengeli',defense:'Savunma'};
+ return '<div class="fd-tactical-advice"><h4>Maç içi asistan</h4>'+(q?'<p>'+esc(q.reason)+'</p><button type="button" onclick="fdLiveTacticalApply(\''+q.mode+'\')">'+labels[q.mode]+' anlayışını uygula</button>':'<p class="muted">Şu anda bu ölçütlerde güçlü bir taktik değişikliği önerisi yok.</p>')+'<small>Skor, süre, sahadaki oyuncu sayısı ve kayıtlı xG. Sonuç garantisi değildir.</small></div>';
+}
 function fdStudioStats(m){
  const [a,b]=m.sides,colors=fdLivePalette(m),aa=fdStudioAdvanced(a),bb=fdStudioAdvanced(b),rows=[['Topa sahip olma',a.possession,b.possession,true],['Şut',a.shots,b.shots],['İsabetli şut',a.onTarget,b.onTarget],['xG',a.xg,b.xg,false,true],['Korner',a.corners,b.corners],['Faul',a.fouls,b.fouls]];
  const rate=v=>v===null?'—':v+'%';
  const extra=[['Pas',aa.passes,bb.passes],['Başarılı pas',aa.completed,bb.completed],['Pas isabeti',rate(aa.passRate),rate(bb.passRate)],['Şut isabeti',rate(aa.shotRate),rate(bb.shotRate)],['Top kapma',aa.tackles,bb.tackles],['Kurtarış',aa.saves,bb.saves]];
  const advanced='<details class="fd-studio-advanced" '+(fdStudioView.advanced?'open':'')+' ontoggle="fdStudioSetAdvanced(this)"><summary>Ayrıntılı maç istatistikleri</summary><small class="muted">Oyun motorunda kaydedilen olaylar. Deneme yoksa isabet oranı hesaplanmaz.</small>'+table(['İstatistik',esc(a.name),esc(b.name)],extra.map(row=>({cells:row})))+'</details>';
- return '<section class="card fd-studio-stats" style="--fd-home:'+colors.home+';--fd-away:'+colors.away+'"><h3>Maç dengesi</h3><div class="fd-studio-stat-head"><b>'+esc(a.name)+'</b><b>'+esc(b.name)+'</b></div>'+rows.map(([name,x,y,pct,decimal])=>{const share=fdStudioShare(x,y),shown=v=>decimal?v.toFixed(2):String(v);return '<div class="fd-studio-stat"><div><b>'+(pct?share+'%':shown(x))+'</b><small>'+name+'</small><b>'+(pct?100-share+'%':shown(y))+'</b></div><div class="fd-studio-stat-bar"><span style="width:'+share+'%"></span><span style="width:'+(100-share)+'%"></span></div></div>'}).join('')+advanced+fdCoachDuel(m)+'</section>';
+ return '<section class="card fd-studio-stats" style="--fd-home:'+colors.home+';--fd-away:'+colors.away+'"><h3>Maç dengesi</h3><div class="fd-studio-stat-head"><b>'+esc(a.name)+'</b><b>'+esc(b.name)+'</b></div>'+rows.map(([name,x,y,pct,decimal])=>{const share=fdStudioShare(x,y),shown=v=>decimal?v.toFixed(2):String(v);return '<div class="fd-studio-stat"><div><b>'+(pct?share+'%':shown(x))+'</b><small>'+name+'</small><b>'+(pct?100-share+'%':shown(y))+'</b></div><div class="fd-studio-stat-bar"><span style="width:'+share+'%"></span><span style="width:'+(100-share)+'%"></span></div></div>'}).join('')+advanced+fdCoachDuel(m)+fdLiveTacticalPanel(m)+'</section>';
 }
 function fdStudioControls(m){
  if(m.finished)return '';
