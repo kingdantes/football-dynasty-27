@@ -16,7 +16,8 @@
     'legends-and-history.js',
     'integration-hooks.js',
     'staff-and-press.js',
-    'automation-rules.js''''
+    'automation-rules.js',
+    'weekly-squad-check.js'''''
   ];
   let i = 0;
   function next() {
