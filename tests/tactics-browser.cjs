@@ -23,7 +23,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  });
  await page.setContent(html.replace('<head>','<head><base href="https://fd-art.test/">'));
  await page.addStyleTag({path:'public/tactics.css'});
- for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/spatial-engine.js','public/spatial-view.js','public/football-depth.js','public/foundation.js'])await page.addScriptTag({path:p});
+ for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/spatial-engine.js','public/spatial-career.js','public/spatial-view.js','public/football-depth.js','public/foundation.js'])await page.addScriptTag({path:p});
  const art=await page.evaluate(async(names)=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve({name,w:img.naturalWidth,h:img.naturalHeight});img.onerror=()=>resolve({name,w:0,h:0});img.src='assets/cinematic/'+name+'.webp'}))),scenes);
  assert(art.every(x=>x.w===768&&x.h>=341),'All twelve original assets must decode');
  const portraits=await page.evaluate(async names=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===192&&img.naturalHeight===192);img.onerror=()=>resolve(false);img.src='assets/avatars/'+name}))),avatars);
@@ -351,6 +351,15 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await lab.getByRole('button',{name:'Oynat',exact:true}).click();await page.waitForFunction(()=>FDSpatialView.status()?.tick>=3);await lab.getByRole('button',{name:'Duraklat',exact:true}).click();
  await lab.getByLabel('Deneme kamerası').selectOption('follow');await lab.locator('details.fd-lab-tactics summary').click();await lab.getByLabel('Deneme Pres',{exact:true}).selectOption('high');assert(await page.evaluate(()=>FDSpatialView.status().tactics.some(t=>t.press==='high')&&JSON.stringify(fdLive)===__labCareer));await lab.getByLabel('Deneme yayın modu').selectOption('highlights');assert.equal(await page.evaluate(()=>FDSpatialView.status().mode),'highlights');assert.equal(await page.evaluate(()=>FDSpatialView.status().camera),'follow');const paused=await page.evaluate(()=>FDSpatialView.status().tick);assert(await page.evaluate(()=>JSON.stringify(fdLive)===__labCareer&&!FDSpatialView.status().playing));await page.waitForTimeout(120);assert.equal(await page.evaluate(()=>FDSpatialView.status().tick),paused);
  await lab.getByRole('button',{name:'Denemeyi kapat',exact:true}).click();assert(await page.evaluate(()=>FDSpatialView.status()===null&&JSON.stringify(fdLive)===__labCareer));assert(await page.locator('.fd-live-pitch').isVisible());
+
+ // Verify the physical dialog on a phone viewport without touching the career.
+ await page.setViewportSize({width:390,height:844});
+ await page.evaluate(()=>FDSpatialView.open(fdLive));assert(await lab.isVisible());
+ const raster=await lab.locator('canvas').first().evaluate(c=>({width:c.width,height:c.height,css:c.getBoundingClientRect().width,overflow:c.closest('dialog').scrollWidth>c.closest('dialog').clientWidth+2}));
+ assert(raster.width<=1260&&raster.width>=315&&raster.css<=390&&!raster.overflow);
+ await page.screenshot({path:'ui-previews/physical-match-mobile.png',animations:'disabled'});
+ await lab.getByRole('button',{name:'Denemeyi kapat',exact:true}).click();assert(await page.evaluate(()=>JSON.stringify(fdLive)===__labCareer));
+ await page.setViewportSize({width:1280,height:900});
 
  assert(await page.evaluate(()=>{const raw=JSON.stringify(fdLive),s=FDSpatial.fromMatch(fdLive,42);for(let i=0;i<50;i++)FDSpatial.step(s);return s.players.length===fdLive.sides.reduce((n,q)=>n+q.line.filter(id=>q.players[id]&&!q.players[id].red&&!q.players[id].injury).length,0)&&s.tick===50&&JSON.stringify(fdLive)===raw}));
 
