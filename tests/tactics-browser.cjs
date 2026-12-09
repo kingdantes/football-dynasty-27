@@ -303,6 +303,8 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
 
  await page.getByRole('button',{name:'Yönetim & basın',exact:true}).click();await page.getByRole('button',{name:'Basın toplantısı düzenle',exact:true}).click();await page.locator('#modalContent .feed button').first().click();assert(await page.getByText('Basın toplantısı tamamlandı.',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Milli takımlar',exact:true}).click();assert(await page.locator('#fdNation').isVisible());
+ await page.evaluate(()=>go('cups'));assert(await page.locator('#fdCupDashboard').isVisible());assert(await page.locator('#fdCupDraw').isVisible());assert(await page.locator('#fdCupBracket').isVisible());await page.evaluate(()=>window.__cupViewBefore=JSON.stringify(S));await page.locator('#fdCupBracket input[name=mine]').check();await page.getByRole('button',{name:'Turları filtrele',exact:true}).click();assert(await page.evaluate(()=>fdCupOnlyMine&&JSON.stringify(S)===__cupViewBefore));await page.locator('#fdCupBracket input[name=mine]').uncheck();await page.getByRole('button',{name:'Turları filtrele',exact:true}).click();
+
  await page.evaluate(()=>{for(let i=0;i<8&&!fdLeagueFixtureNow(me());i++)advance(1)});
  await page.getByRole('button',{name:'Maç merkezi',exact:true}).click();
  assert(await page.getByRole('heading',{name:'Rakip analiz merkezi',exact:true}).isVisible());

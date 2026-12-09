@@ -520,7 +520,7 @@ function fdCalendarRows(id,start,leagueFixtures,indexFor,cups,domesticWeeks,cont
  for(let w=start;w<=52;w++){const idx=indexFor(w,leagueFixtures.length),pair=leagueFixtures[idx]?.find(x=>x.includes(id));if(pair)rows.push({week:w,kind:'league',name:'Lig',pair});
   for(const comp of cups||[]){if(comp.deferred||comp.winner||!Array.isArray(comp.teams)||comp.teams.length<2||!comp.teams.includes(id))continue;
    const weeks=comp.kind==='continental'?continentalWeeks:domesticWeeks;
-   if(weeks.includes(w))rows.push({week:w,kind:comp.kind,name:comp.name,pair:null});
+   if(weeks.includes(w)){const first=weeks.find(k=>k>=start),draw=w===first&&typeof fdCupDraw==='function'?fdCupDraw(comp):null,bye=!!draw?.byes.includes(id),pair=draw?.pairs.find(q=>q.includes(id))||null;if(!bye)rows.push({week:w,kind:comp.kind,name:comp.name,pair});}
   }
   if(rows.length>=20)break;
  }
@@ -529,7 +529,7 @@ function fdCalendarRows(id,start,leagueFixtures,indexFor,cups,domesticWeeks,cont
 function fdFixtureCalendar(c){
  if(!c)return '';const f=S.deferForeign===S.year&&c.country!=='Türkiye'?[]:fixtures(c.tier,c.country),cups=S.fdShared?[]:S.fdCups?.year===S.year?S.fdCups.competitions:[];
  const items=fdCalendarRows(c.id,S.week,f,matchIndex,cups,fdCupWeeks,fdContWeeks);
- return '<section class="card" id="fdMatchCalendar"><h3>Yaklaşan müsabaka takvimi</h3><p class="muted">Kesin lig fikstürü ve henüz elenmediğin kupaların olası tur haftaları. Kupa eşleşmesi ve katılım, tur sonuçlarıyla kesinleşir.</p>'+table(['Hafta','Ev sahibi','Deplasman','Turnuva'],items.map(q=>({cells:['H'+q.week+(q.week===S.week?' · Bu hafta':''),q.pair?esc(club(q.pair[0])?.name):'Olası kupa turu',q.pair?esc(club(q.pair[1])?.name):'Henüz kesin değil',esc(q.name)]})))+'</section>';
+ return '<section class="card" id="fdMatchCalendar"><h3>Yaklaşan müsabaka takvimi</h3><p class="muted">Kesin lig fikstürü, sıradaki kesin kupa eşleşmeleri ve olası sonraki tur haftaları. Sonraki turlar sonuçlarla kesinleşir.</p>'+table(['Hafta','Ev sahibi','Deplasman','Turnuva'],items.map(q=>({cells:['H'+q.week+(q.week===S.week?' · Bu hafta':''),q.pair?esc(club(q.pair[0])?.name):'Olası kupa turu',q.pair?esc(club(q.pair[1])?.name):'Henüz kesin değil',esc(q.name)]})))+'</section>';
 }
 function fdQuickLeagueResult(){
  const c=me(),f=fdLeagueFixtureNow(c);if(!f||S.fdShared||S.manager.retired||fdEliteBlocked())return;

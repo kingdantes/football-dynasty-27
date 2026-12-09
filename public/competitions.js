@@ -60,13 +60,23 @@ function fdCupMatch(comp,a,b){
  const report=S.fdMatchReports?.[0];if(shootout&&report?.a===a.id&&report?.b===b.id&&report.week===S.week)report.shootout=shootout;
  return {a:a.id,b:b.id,g1:x.g1,g2:x.g2,winner,penalty,round:comp.round,week:S.week,...(shootout?{penaltyScore:shootout.scores}:{} )};
 }
+// Single source of truth for the upcoming draw and the executed knockout round.
+function fdCupDraw(comp){
+ if(!comp||comp.deferred||comp.winner||!Array.isArray(comp.teams)||comp.teams.length<2)return {pairs:[],byes:[]};
+ const teams=comp.teams.slice(),target=2**Math.floor(Math.log2(teams.length)),n=teams.length===target?0:2*target-teams.length,byes=teams.splice(0,n),pairs=[];
+ for(let i=0;i<teams.length;i+=2){if(i+1<teams.length)pairs.push([teams[i],teams[i+1]]);else byes.push(teams[i])}
+ return {pairs,byes};
+}
+function fdCupNextWeek(comp,week){
+ if(!comp||comp.deferred||comp.winner||comp.teams?.length<2)return null;
+ const weeks=comp.kind==='continental'?fdContWeeks:fdCupWeeks;
+ return weeks.find(w=>w>=week)??null;
+}
 function fdCupRound(comp){
  if(comp.deferred||comp.winner||comp.teams.length<2)return;
  comp.round++;
- let teams=comp.teams.slice(),next=[],target=2**Math.floor(Math.log2(teams.length)),byes=2*target-teams.length;
- if(teams.length===target)byes=0;
- if(byes>0)next.push(...teams.splice(0,byes));
- for(let i=0;i<teams.length;i+=2){let a=club(teams[i]),b=club(teams[i+1]);if(!b){next.push(a.id);continue}let x=fdCupMatch(comp,a,b);comp.matches.push(x);next.push(x.winner);
+ const draw=fdCupDraw(comp),next=draw.byes.slice();
+ for(const pair of draw.pairs){let a=club(pair[0]),b=club(pair[1]);if(!a||!b)throw Error('Kupa eşleşmesi kulüp kimliği geçersiz');let x=fdCupMatch(comp,a,b);comp.matches.push(x);next.push(x.winner);
   if([a.id,b.id].includes(S.manager.club))log(comp.name+': '+a.name+' '+x.g1+'–'+x.g2+' '+b.name+(x.penalty?' · penaltılarda '+club(x.winner).name:''));
  }
  comp.teams=next;
@@ -83,11 +93,48 @@ endSeason=function(){
  for(let c of S.clubs)c.fdLastRank=rankings(c.tier,c.country).findIndex(x=>x.id===c.id)+1;
  fdCupEnd();fdInitCups();
 };
-let fdCupView='';
+let fdCupView='',fdCupOnlyMine=false,fdCupRoundFilter='all';
+function fdCupSelect(value){if(!(S.fdCups?.competitions||[]).some(q=>q.id===value))return;fdCupView=value;fdCupRoundFilter='all';render()}
+function fdCupFilter(form){
+ const round=form.elements.namedItem('round')?.value,own=!!form.elements.namedItem('mine')?.checked;
+ if(round!=='all'&&(!/^\d+$/.test(round)||Number(round)<1||Number(round)>8))return;
+ fdCupRoundFilter=round;fdCupOnlyMine=own;render();
+}
+function fdCupRoundGroups(comp,mine,round='all'){
+ const rows=(Array.isArray(comp?.matches)?comp.matches:[]).filter(q=>q&&Number.isInteger(q.round)&&q.round>0&&(mine==null||q.a===mine||q.b===mine)&&(round==='all'||q.round===Number(round))),map=new Map();
+ for(const row of rows){if(!map.has(row.round))map.set(row.round,[]);map.get(row.round).push(row)}
+ return [...map.entries()].sort((a,b)=>b[0]-a[0]).map(([round,matches])=>({round,matches}));
+}
+function fdCupStatus(comp,id){
+ if(!id||!comp)return '—';
+ if(comp.winner===id)return 'Şampiyon';
+ if(comp.teams?.includes(id))return comp.deferred?'Gelecek sezon':'Turnuvada';
+ if(comp.matches?.some(q=>[q.a,q.b].includes(id)))return 'Elendi';
+ return 'Katılım kaydı yok';
+}
+function fdCupMatchCard(x,selected){
+ const a=club(x.a),b=club(x.b),mine=[x.a,x.b].includes(me()?.id),name=c=>esc(c?.name||'—'),crest=c=>c?fdVisualEmblem(c):'';
+ return '<article class="fd-cup-match '+(mine?'fd-cup-mine':'')+'"><div class="'+(x.winner===x.a?'fd-cup-winner':'')+'">'+crest(a)+'<span>'+name(a)+'</span><b>'+x.g1+'</b></div><div class="'+(x.winner===x.b?'fd-cup-winner':'')+'">'+crest(b)+'<span>'+name(b)+'</span><b>'+x.g2+'</b></div>'+(x.penalty?'<small>Penaltılar '+(Array.isArray(x.penaltyScore)?x.penaltyScore.join(' – '):'· skor kaydı yok')+'</small>':'')+'<small>H'+x.week+' · Tur atlayan: '+name(club(x.winner))+'</small></article>';
+}
+function fdCupDrawPanel(comp,c){
+ const draw=fdCupDraw(comp),week=fdCupNextWeek(comp,S.week);
+ if(week===null)return '<section class="card" id="fdCupDraw"><h3>Sıradaki tur</h3><p>Bekleyen kesin eşleşme yok.</p></section>';
+ const mine=c?draw.pairs.find(q=>q.includes(c.id)):null;
+ const pairCard=pair=>'<article class="fd-cup-match '+(c&&pair.includes(c.id)?'fd-cup-mine':'')+'">'+pair.map(id=>'<div>'+fdVisualEmblem(club(id))+'<span>'+esc(club(id)?.name||'—')+'</span></div>').join('')+'</article>';
+ return '<section class="card" id="fdCupDraw"><div class="fd-kicker">KESİNLEŞMİŞ EŞLEŞMELER</div><h3>Tur '+(comp.round+1)+' · H'+week+'</h3><p class="muted">Bu eşleşmeler mevcut kura sırasından hesaplanır ve gerçek kupa motoru aynı sırayı kullanır. Sonraki turlar sonuçlardan sonra belli olur.</p>'+(mine?'<p><b>Senin maçın:</b> '+esc(club(mine[0])?.name)+' – '+esc(club(mine[1])?.name)+'</p>':c&&draw.byes.includes(c.id)?'<p><b>Kulübün bu turu maç yapmadan geçecek.</b></p>':'')+'<div class="fd-cup-grid">'+draw.pairs.map(pairCard).join('')+'</div>'+(draw.byes.length?'<h4>Bay geçen takımlar</h4><p>'+draw.byes.map(id=>esc(club(id)?.name||'—')).join(' · ')+'</p>':'')+'</section>';
+}
+function fdCupBracketPanel(comp,c){
+ const groups=fdCupRoundGroups(comp,fdCupOnlyMine?c?.id:null,fdCupRoundFilter),rounds=[...new Set(comp.matches.map(q=>q.round))].sort((a,b)=>a-b);
+ return '<section class="card" id="fdCupBracket"><h3>Kupa tur ağacı</h3><form class="toolbar" onsubmit="event.preventDefault();fdCupFilter(this)"><label>Tur <select name="round"><option value="all">Tümü</option>'+rounds.map(n=>'<option value="'+n+'" '+(fdCupRoundFilter===String(n)?'selected':'')+'>Tur '+n+'</option>').join('')+'</select></label>'+(c?'<label><input type="checkbox" name="mine" '+(fdCupOnlyMine?'checked':'')+'> Yalnızca kulübüm</label>':'')+'<button type="submit">Turları filtrele</button></form>'+(groups.length?'<div class="fd-cup-bracket">'+groups.map(g=>'<section class="fd-cup-column"><h4>Tur '+g.round+' · '+g.matches.length+' maç</h4>'+g.matches.map(q=>fdCupMatchCard(q,comp)).join('')+'</section>').join('')+'</div>':'<p>Bu filtrede tamamlanan maç yok.</p>')+'</section>';
+}
+function fdCupDashboard(list,c){
+ if(!c)return '';const rows=list.filter(q=>q.teams?.includes(c.id)||q.matches?.some(m=>m.a===c.id||m.b===c.id)||q.winner===c.id);
+ return '<section class="card" id="fdCupDashboard"><h3>Kulübümün kupa sezonu</h3><div class="fd-cup-grid">'+rows.map(q=>'<button class="fd-cup-tournament" data-comp="'+esc(q.id)+'" onclick="fdCupSelect(this.dataset.comp)"><strong>'+esc(q.name)+'</strong><span>'+fdCupStatus(q,c.id)+' · Tur '+q.round+'</span></button>').join('')+'</div>'+(rows.length?'':'<p>Bu sezon kulübün için kayıtlı kupa katılımı yok.</p>')+'</section>';
+}
 function fdCupsPage(){
  let c=me(),cups=fdCups(),list=cups.competitions;if(!list.length)return '<h2>Kupalar</h2><p>Bu dünyada kupa için yeterli kulüp yok.</p>';
  let selected=list.find(x=>x.id===fdCupView)||list.find(x=>x.id==='dom-'+c?.country)||list[0];
- return '<h2>Kupalar ve uluslararası turnuvalar</h2><p class="muted">Geçici tek maçlı eleme formatı. Kıtasal katılım ilk sezonda itibar, sonraki sezonda lig sırası ve itibar üzerinden simüle edilir. Gerçek turnuva takvimi veya resmi UEFA/FIFA kuralları değildir.</p><label>Turnuva <select onchange="fdCupView=this.value;render()">'+list.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===selected.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'+(selected.deferred?'<div class="notice">Bu eski kariyere kupalar sezon ortasında eklendi. Turnuva gelecek sezon başlayacak.</div>':'')+'<div class="cards">'+metric('Tur',selected.round)+metric('Kalan takım',selected.teams.length)+metric('Şampiyon',esc(club(selected.winner)?.name||'—'))+'</div>'+((selected.winner&&club(selected.winner)&&typeof fdMomentCard==='function')?fdMomentCard('champion','KUPA ŞAMPİYONU',club(selected.winner).name+' · '+selected.name,'cup:'+selected.id+':'+selected.winner):'')+'<h3>Sonuçlar</h3>'+table(['Tur','Ev sahibi','Skor','Deplasman','Tur atlayan'],selected.matches.slice().reverse().map(x=>({mine:[x.a,x.b].includes(c?.id),cells:[x.round,esc(club(x.a)?.name),x.g1+'–'+x.g2+(x.penalty?' (P)':''),esc(club(x.b)?.name),esc(club(x.winner)?.name)]})))+'<h3>Kalan takımlar</h3><p>'+selected.teams.map(id=>esc(club(id)?.name)).join(' · ')+'</p><h3>Şampiyonluk geçmişi</h3>'+table(['Sezon','Şampiyon'],(S.fdCupHistory||[]).flatMap(h=>h.winners.filter(x=>x.name===selected.name).map(x=>({cells:[h.year,esc(club(x.winner)?.name||'—')]}))))}
+ return '<h2>Kupalar ve uluslararası turnuvalar</h2><p class="muted">Geçici tek maçlı eleme formatı. Kıtasal katılım ilk sezonda itibar, sonraki sezonda lig sırası ve itibar üzerinden simüle edilir. Gerçek turnuva takvimi veya resmi UEFA/FIFA kuralları değildir.</p><label>Turnuva <select aria-label="Kupa turnuvası" onchange="fdCupSelect(this.value)">'+list.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===selected.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'+(!S.fdShared?fdCupDashboard(list,c):'')+(selected.deferred?'<div class="notice">Bu eski kariyere kupalar sezon ortasında eklendi. Turnuva gelecek sezon başlayacak.</div>':'')+'<div class="cards">'+metric('Tur',selected.round)+metric('Kalan takım',selected.teams.length)+metric('Şampiyon',esc(club(selected.winner)?.name||'—'))+'</div>'+(!S.fdShared?fdCupDrawPanel(selected,c)+fdCupBracketPanel(selected,c):'')+((selected.winner&&club(selected.winner)&&typeof fdMomentCard==='function')?fdMomentCard('champion','KUPA ŞAMPİYONU',club(selected.winner).name+' · '+selected.name,'cup:'+selected.id+':'+selected.winner):'')+'<h3>Sonuçlar</h3>'+table(['Tur','Ev sahibi','Skor','Deplasman','Tur atlayan'],selected.matches.slice().reverse().map(x=>({mine:[x.a,x.b].includes(c?.id),cells:[x.round,esc(club(x.a)?.name),x.g1+'–'+x.g2+(x.penalty?' (P)':''),esc(club(x.b)?.name),esc(club(x.winner)?.name)]})))+'<h3>Kalan takımlar</h3><p>'+selected.teams.map(id=>esc(club(id)?.name)).join(' · ')+'</p><h3>Şampiyonluk geçmişi</h3>'+table(['Sezon','Şampiyon'],(S.fdCupHistory||[]).flatMap(h=>h.winners.filter(x=>x.name===selected.name).map(x=>({cells:[h.year,esc(club(x.winner)?.name||'—')]}))))}
 // Archive indices remain those of the original save, regardless of view filters.
 let fdArchiveView={competition:'',result:'all'};
 function fdArchiveRows(reports,clubId,competition='',result='all'){
