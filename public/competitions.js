@@ -32,7 +32,7 @@ play=function(a,b){
  fdV07Play(a,b);
  if(isMine){const result=S.last[0];if(!result||result.a!==a.id||result.b!==b.id)return;
   let rows=[];for(let p of roster(a.id).concat(roster(b.id))){let old=pre.get(p.id);if(old&&p.apps>old[0])rows.push({id:p.id,name:p.name,club:p.club,pos:p.pos,goals:p.goals-old[1],assists:(p.fdAssists||0)-old[2],minutes:(p.fdMinutes||0)-old[3],rating:fdExactResult?.sides.find(z=>z.id===p.club)?.players[p.id]?.matchRating??Number(p.form.toFixed(1)),fitness:p.fitness,injury:p.injury})}
-  S.fdMatchReports=S.fdMatchReports||[];S.fdMatchReports.unshift({...result,year:S.year,competition:fdCompetitionContext,rows,detail:fdExactResult?{ref:fdExactResult.ref,sides:fdExactResult.sides.map(({players,line,bench,slots,...stats})=>stats),events:fdExactResult.events,shots:fdExactResult.shotLog||null,shotsTruncated:!!fdExactResult.shotsTruncated,...(fdExactResult.telemetry?{telemetry:fdExactResult.telemetry}:{})}:null});S.fdMatchReports=S.fdMatchReports.slice(0,24);
+  S.fdMatchReports=S.fdMatchReports||[];S.fdMatchReports.unshift({...result,year:S.year,competition:fdCompetitionContext,rows,...(fdExactResult?.engineModel==='spatial-v1'?{engineModel:'spatial-v1',duration:fdExactResult.minute}:{}),detail:fdExactResult?{ref:fdExactResult.ref,sides:fdExactResult.sides.map(({players,line,bench,slots,...stats})=>stats),events:fdExactResult.events,shots:fdExactResult.shotLog||null,shotsTruncated:!!fdExactResult.shotsTruncated,...(fdExactResult.telemetry?{telemetry:fdExactResult.telemetry}:{})}:null});S.fdMatchReports=S.fdMatchReports.slice(0,24);
  }
 };
 // Individual kicks, early clinch, sudden death, equal eligible kicker counts.
