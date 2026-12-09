@@ -52,6 +52,7 @@ jobs:
           node tests/foundation.cjs
           node tests/match-intelligence.cjs
           node tests/spatial-engine.cjs
+          node tests/spatial-view.cjs
           node tests/spatial-career.cjs
           node tests/shared-room.cjs
           FD_SPATIAL_WORLD=1 node tests/world-smoke.cjs
