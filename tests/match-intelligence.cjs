@@ -577,7 +577,7 @@ console.log('Dated scouting assessment, read-only transfer shortlist and contrac
 run(slice(contracts,'function fdScoutBudget(','function fdScoutQueue('));
 assert(run('(()=>{const c={cash:100000,revenue:1000000},a=fdScoutBudget(c,70,2),b=fdScoutBudget({...c,cash:80500},70,2);return a.ok&&a.cost===1000&&a.slots===3&&a.weeks===2&&a.available===20000&&!b.ok&&!fdScoutBudget(c,70,5).ok&&!fdScoutBudget(c,70,2,500).ok})()'));
 assert(run('fdScoutDiscover([scoutFixture(1,{club:2}),scoutFixture(2,{club:3}),scoutFixture(3,{club:1})],{id:1},{country:"Türkiye",countryFor:p=>p.club===2?"Türkiye":"İngiltere"}).map(p=>p.id).join(",")==="1"'));
-run(slice(contracts,'function fdRenewRoleChange(','function fdRenewPreview('));
+run(slice(contracts,'const fdRolesContract=','function fdContracts(')+slice(contracts,'function fdTerm(','// Match-by-match promised playing time')+slice(contracts,'function fdRenewRoleChange(','function fdRenewPreview('));
 assert(run('(()=>{const p={club:1,fdTerm:{role:"rotation",bonus:50,release:2000},fdRoleTrack:{matches:[0]},fdTransferRequest:{active:true}};return fdRenewRoleChange(p,"keep")&&p.fdTransferRequest.active&&fdRenewRoleChange(p,"star")&&p.fdTerm.role==="star"&&p.fdTerm.bonus===50&&p.fdTerm.release===2000&&!p.fdRoleTrack&&!p.fdTransferRequest&&!fdRenewRoleChange(p,"invalid")})()'));
 console.log('Scouting market and budget limits plus contractual role changes passed');
 

@@ -331,12 +331,13 @@ function fdTransferArchivePanel(c){
 function fdReleaseEvaluation(p,c,team,d,week){
  if(!p||!c||p.club!==c.id||!Number.isFinite(p.wage)||p.wage<0||!Number.isFinite(p.contract)||p.contract<=0||!Number.isInteger(week)||week<1||week>52)return {ok:false,reason:'Geçersiz sözleşme.'};
  const months=Math.max(0,p.contract*12-Math.floor((week-1)*12/52)),cost=Math.ceil(p.wage*months),remaining=team.filter(q=>q.id!==p.id);
- const reason=[...(d.loans||[]),...(d.pre||[])].some(q=>q.player===p.id)?'Kiralık veya ön sözleşmeli futbolcu.':remaining.length<16||!remaining.some(q=>q.pos==='GK')?'Asgari kadro veya kaleci şartı ihlal ediliyor.':!Number.isFinite(cost)||!Number.isFinite(c.cash)||!Number.isFinite(c.revenue)||c.cash-cost<c.revenue*.08?'Nakit rezervi yetersiz.':'';
+ const reason=![...team].some(q=>q.id===p.id)?'Futbolcu kadroda değil.':p.fdSaleProtection===c.id?'Önce satış korumasını kaldır.':[...(d.loans||[]),...(d.pre||[])].some(q=>q.player===p.id)?'Kiralık veya ön sözleşmeli futbolcu.':remaining.length<16||!remaining.some(q=>q.pos==='GK')?'Asgari kadro veya kaleci şartı ihlal ediliyor.':!Number.isFinite(cost)||!Number.isFinite(c.cash)||!Number.isFinite(c.revenue)||c.cash-cost<c.revenue*.08?'Nakit rezervi yetersiz.':'';
  return {ok:!reason,reason,months,cost};
 }
 function fdReleaseDialog(id){
  const p=playerById(id),c=me();if(!p||!c||p.club!==c.id||S.fdShared||S.manager.retired||fdEliteBlocked())return;
  const q=fdReleaseEvaluation(p,c,roster(c.id),S.fdDeals||{},S.week);
+ if(!Number.isFinite(q.cost)){message=q.reason;render();return}
  showModal('<h2>'+esc(p.name)+' · Sözleşme feshi</h2><p>Bu oyun kuralında kalan sabit maaşın tamamı tazminat olarak ödenir. Primler dahil değildir.</p><p>'+q.months+' ay · '+money(q.cost)+' tazminat</p><p>'+esc(q.reason||'Mali ve kadro koşulları uygun.')+'</p>'+(q.ok?'<button id="fdReleaseConfirm" onclick="fdReleaseApply('+id+','+q.cost+')">Feshi onayla</button> ':'')+'<button onclick="closeModal()">Vazgeç</button>');
 }
 function fdReleaseApply(id,quoted){
