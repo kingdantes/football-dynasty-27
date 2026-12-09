@@ -130,3 +130,6 @@ Career snapshot now maps reflexes, handling, one-on-one, aerial command and rush
 
 ### Positional familiarity and mentality
 Career adapter retains natural position and existing fit() value (including secondary positions) for starters and bench. Technical/mental effective skills scaled .65+.35*familiarity; physical speed retained. Substitutes use fit for the destination slot and auto-sub gain calculation. Team mentality transferred from career, modest depth and shot selection adjustments; live selector supports defense/balanced/attack. 25 source test groups passed. Synthetic tests verify monotonic effects, not real-world tactical balance or browser interaction. No deployment.
+
+### Strict integration release gate
+Session-only strict mode records attempted, successful and fallback physical quick matches; errors propagate in CI rather than silently using legacy engine. Full-world smoke asserts at least 20 attempts, every attempt successful and no fallback before disabling opt-in. Browser suite now exercises actual live career route, mentality, play/pause, cancelled close confirmation and confirmed cancellation with career unchanged. Source tests passed; browser/full-world CI execution pending. No production enablement or deployment.
