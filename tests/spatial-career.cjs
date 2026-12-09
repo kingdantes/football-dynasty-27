@@ -56,3 +56,24 @@ console.log('Spatial opt-in league integration: real result application, points,
  const cancelled=C.liveSession(m,engine);assert(cancelled.cancel());assert(!cancelled.cancel());rejected=false;try{cancelled.finish(()=>true)}catch(e){rejected=true}assert(rejected);
  console.log('Spatial live session: isolated state, tactics, completion guard, stale rejection and cancellation passed');
 }
+
+{
+ const m=fixture(),s=F.create(m.sides.map(squad),82,{knockout:true});
+ // Drive actual period boundaries with a controlled goalless fixture.
+ for(const length of [F.HALF,F.HALF,4500,4500]){s.tick=s.clock.start+length-1;F.step(s);if(!s.shootout)assert(F.resume(s))}
+ assert(s.shootout);const before=JSON.stringify(s.stats),score=JSON.stringify(s.score);
+ while(!s.finished&&s.shootout.kicks.length<120)assert(F.shootoutKick(s));
+ assert(s.finished);assert.equal(JSON.stringify(s.stats),before);assert.equal(JSON.stringify(s.score),score);
+ const result=C.project(m,s);assert.equal(result.minute,120);assert(result.extraTime);assert.equal(result.knockoutWinner,m.sides[s.winner].id);assert.deepEqual(result.shootout.scores,s.shootout.score);assert.equal(result.shootout.kicks.length,s.shootout.kicks.length);assert.equal(result.sides.reduce((n,q)=>n+q.goals,0),0);assert.equal(result.shotLog.length,0);
+ console.log('Spatial knockout projection: actual extra-time periods and isolated shootout passed');
+}
+const cupSource=fs.readFileSync('public/competitions.js','utf8');
+const cupRun=new Function('fixture', 'C','F','assert',`
+ const a={id:1,stats:{p:7,pts:11}},b={id:2,stats:{p:7,pts:8}},S={week:8,last:[],fdMatchReports:[]};let fdCompetitionContext='league',fdSpatialCupContext=false,fdExactResult=null;
+ function fdShootout(){throw Error('Physical shootout must never be rerolled')}
+ function play(a,b){assert(fdSpatialCupContext);a.stats.p++;b.stats.p++;S.last.unshift({a:1,b:2,g1:1,g2:1});fdExactResult={a:1,b:2,knockoutWinner:2,extraTime:true,shootout:{winner:2,scores:[3,4],kicks:[]}};S.fdMatchReports.unshift({a:1,b:2,week:8})}
+ `+slice(cupSource,'function fdCupMatch(','// Single source of truth')+`
+ const r=fdCupMatch({name:'Test Cup',round:2},a,b);assert.equal(r.winner,2);assert.deepEqual(r.penaltyScore,[3,4]);assert(r.extraTime);assert.equal(a.stats.p,7);assert.equal(b.stats.pts,8);assert.equal(fdSpatialCupContext,false);assert.equal(fdCompetitionContext,'league');assert.equal(S.fdMatchReports[0].shootout.winner,2);assert(S.fdMatchReports[0].extraTime);
+ `);
+cupRun(fixture,C,F,assert);
+console.log('Spatial cup progression: original shootout winner, restored league table and report passed');
