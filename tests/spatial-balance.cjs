@@ -11,4 +11,4 @@ for(const [name,a,b,press,build] of scenarios)for(const seed of [7,42,219]){
  rows.push({name,seed,score:g.score,addedMinutes:(g.tick-F.FULL)/300,stats:g.stats});
 }
 const sum=k=>rows.reduce((n,r)=>n+r.stats.reduce((m,q)=>m+q[k],0),0);
-console.log(JSON.stringify({matches:rows.length,goals:sum('goals'),shots:sum('shots'),onTarget:sum('onTarget'),passes:sum('passes'),completed:sum('completed'),passRate:sum('completed')/sum('passes'),fouls:sum('fouls'),yellows:sum('yellows'),reds:sum('reds'),penalties:sum('penalties'),corners:sum('corners'),addedMinutes:rows.map(r=>r.addedMinutes),results:rows.map(r=>({name:r.name,seed:r.seed,score:r.score}))},null,2));
+console.log(JSON.stringify({matches:rows.length,goals:sum('goals'),xg:sum('xg'),bigChances:sum('bigChances'),shots:sum('shots'),onTarget:sum('onTarget'),passes:sum('passes'),completed:sum('completed'),passRate:sum('completed')/sum('passes'),fouls:sum('fouls'),yellows:sum('yellows'),reds:sum('reds'),penalties:sum('penalties'),corners:sum('corners'),addedMinutes:rows.map(r=>r.addedMinutes),results:rows.map(r=>({name:r.name,seed:r.seed,score:r.score}))},null,2));
