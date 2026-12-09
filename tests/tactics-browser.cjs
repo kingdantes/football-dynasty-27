@@ -321,7 +321,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:'Devre / maç sonu',exact:true}).click();assert.equal(await page.evaluate(()=>fdLive.minute),45);
  await page.getByRole('button',{name:'Devre / maç sonu',exact:true}).click();assert.equal(await page.evaluate(()=>fdLive.minute),90);
  const liveWeek=await page.evaluate(()=>S.week);await page.getByRole('button',{name:'Maçı kaydet ve haftayı tamamla',exact:true}).click();assert.equal(await page.evaluate(()=>S.week),liveWeek+1);
- await page.evaluate(()=>{go('match');window.__archiveBefore=JSON.stringify(S)});
+ await page.evaluate(()=>{go('matches');window.__archiveBefore=JSON.stringify(S)});
  assert(await page.locator('#fdMatchArchive').isVisible());
  await page.getByLabel('Rapor sonucu',{exact:true}).selectOption('win');
  assert(await page.evaluate(()=>{const expected=fdArchiveRows(S.fdMatchReports,me().id,'','win').map(q=>q.index).join(',');return [...document.querySelectorAll('.fd-archive-match')].map(n=>n.dataset.reportIndex).join(',')===expected&&JSON.stringify(S)===__archiveBefore}));
