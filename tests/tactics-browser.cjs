@@ -27,7 +27,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
   assert((await banner.evaluate(n=>getComputedStyle(n).backgroundImage)).includes(scene+'.webp'));
   await page.screenshot({path:'ui-previews/11-cinematic-'+key+'.png',animations:'disabled'});
  }
- await page.evaluate(()=>fdFoundationSetTab('academy'));assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'academy');
+ await page.evaluate(()=>{go('operations');fdFoundationSetTab('academy')});assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'academy');
  await page.evaluate(()=>go('squad'));
  assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'locker');
  await page.setViewportSize({width:390,height:844});
@@ -35,6 +35,14 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.screenshot({path:'ui-previews/12-cinematic-squad-mobile.png',animations:'disabled'});
  await page.setViewportSize({width:1280,height:900});
  assert.equal(await page.locator('.fd-slot').count(),11);assert(await page.locator('.fd-roster-grid').isVisible());await page.evaluate(()=>fdRosterChoose('start'));assert.equal(await page.locator('.fd-roster-player').count(),11);await page.evaluate(()=>fdRosterChoose('bench'));assert(await page.evaluate(()=>document.querySelectorAll('.fd-roster-player').length===chooseBench(me(),choose(me(),S.mode,S.formation,true),S.mode).length));await page.getByRole('button',{name:'Kadro tablosu',exact:true}).click();assert(await page.locator('.fd-roster-desk table').isVisible());await page.evaluate(()=>{fdRosterViewSet('cards');fdRosterReset()});
+ const cards=page.locator('.fd-collectible');
+ assert(await cards.count()>0);
+ assert(await page.evaluate(()=>Array.from(document.querySelectorAll('.fd-collectible')).every(n=>{const name=n.querySelector('.fd-roster-name')?.textContent,p=roster(me().id).find(p=>p.name===name);return !!p&&n.dataset.role===fdCardIdentity(p).role&&n.dataset.tier===fdCardIdentity(p).tier&&n.querySelector('.fd-card-score strong')?.textContent===String(fdCardIdentity(p).ability)})));
+ await cards.first().scrollIntoViewIfNeeded();await page.screenshot({path:'ui-previews/13-player-cards-desktop.png',animations:'disabled'});
+ await page.setViewportSize({width:390,height:844});
+ assert(await cards.first().evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+ await cards.first().scrollIntoViewIfNeeded();await page.screenshot({path:'ui-previews/13-player-cards-mobile.png',animations:'disabled'});
+ await page.setViewportSize({width:1280,height:900});
  await page.locator('.fd-slot-main').first().click();
  assert.equal(await page.locator('.fd-pos-grid .fd-pos').count(),12);
  assert(await page.locator('.fd-slot.poor').count()>0);
@@ -52,6 +60,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.locator('.fd-attribute-row').count()>=28);
  assert(await page.locator('.fd-dossier-highlights>div').count()<=4);
  assert.equal(await page.evaluate(()=>JSON.stringify(S)),profileBefore);
+ assert(await page.locator('.fd-player-hero[data-role][data-tier]').isVisible());
  fs.mkdirSync('ui-previews',{recursive:true});
  await page.screenshot({path:'ui-previews/09-player-dossier-desktop.png',animations:'disabled'});
  await page.setViewportSize({width:390,height:844});
