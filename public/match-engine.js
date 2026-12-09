@@ -484,11 +484,23 @@ function fdLiveStart(){
  fdLiveStartFixture(f,null);
 }
 function fdLiveCupStart(id){if(!fdSpatialCareerEnabled||S.fdShared||S.worldVersion!==5||S.manager.retired||fdLive)return;const cup=fdSpatialCupFixture(id);if(cup)fdLiveStartFixture(cup.pair,cup)}
+// Kickoff preparation may lazily initialize club staff or tactical records.
+function fdLivePrepare(f,cup){
+ const career=S,isolated=!S.fdShared&&S.worldVersion===5,priorContext=fdCompetitionContext;
+ if(isolated){S=JSON.parse(JSON.stringify(career));invalidateRoster()}
+ let original=[];
+ try{
+  const a=club(f[0]),b=club(f[1]),pool=roster(a.id).concat(roster(b.id)),recovery={};
+  original=pool.map(p=>[p,p.fitness,p.injury]);if(cup)fdCompetitionContext=cup.name;
+  for(const p of pool){p.fitness=clamp(p.fitness+rnd(8,15),0,100);p.injury=Math.max(0,p.injury-1);recovery[p.id]=[p.fitness,p.injury]}
+  const match=fdCreateMatch(a,b,true);match.recovery=recovery;if(cup){match.cupId=cup.id;match.cupRound=cup.round}return match
+ }finally{
+  fdCompetitionContext=priorContext;
+  if(isolated){S=career;invalidateRoster()}else for(const [p,fitness,injury] of original){p.fitness=fitness;p.injury=injury}
+ }
+}
 function fdLiveStartFixture(f,cup){
- const a=club(f[0]),b=club(f[1]),pool=roster(a.id).concat(roster(b.id)),original=pool.map(p=>[p,p.fitness,p.injury]),recovery={};
- const priorContext=fdCompetitionContext;if(cup)fdCompetitionContext=cup.name;
- try{for(let p of pool){p.fitness=clamp(p.fitness+rnd(8,15),0,100);p.injury=Math.max(0,p.injury-1);recovery[p.id]=[p.fitness,p.injury]}fdLive=fdCreateMatch(a,b,true);fdLive.recovery=recovery;if(cup){fdLive.cupId=cup.id;fdLive.cupRound=cup.round}}
- finally{fdCompetitionContext=priorContext;for(let [p,fitness,injury] of original){p.fitness=fitness;p.injury=injury}}
+ fdLive=fdLivePrepare(f,cup);
  let opened=false;try{opened=fdSpatialOpenLive(fdLive)}catch(error){fdLive=null;throw error}
  if(!opened){if(cup){fdLive=null;alert('Fiziksel kupa maçı açılamadı. Haftayı normal şekilde ilerletebilirsin.');return}if(fdSpatialCareerEnabled&&fdSpatialCareerSupported())alert('Fiziksel maç ekranı açılamadı; bu maç klasik motorla açılıyor.');fdLiveRender()}
 }
