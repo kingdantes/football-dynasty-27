@@ -44,11 +44,35 @@ function fdVenueStands(scene,occupancy){
  return '<g aria-hidden="true">'+rows.join('')+'</g>';
 }
 function fdMotionTransform(x,y){return 'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)'}
+// A moment is a presentation of recorded state, never a second simulation.
+function fdMatchMoment(m){
+ const minute=m.minute||0,events=m.events||[],v=m.visual||{};
+ const goal=events.slice().reverse().find(e=>e.kind==='goal'&&e.minute<=minute);
+ const score=(m.sides||[]).map(s=>s.goals||0).join(' – ');
+ if(goal&&minute-goal.minute<=3){
+  const side=(m.sides||[]).find(s=>s.id===goal.team);
+  return {kind:'goal',title:'GOL · '+goal.minute+'′',detail:[goal.player,side?.name,score].filter(Boolean).join(' · '),key:'goal:'+goal.minute+':'+goal.team+':'+score};
+ }
+ if(!m.finished&&minute!==45&&v.kind==='shot'){
+  const side=(m.sides||[]).find(s=>s.id===v.team);
+  return {kind:'shot',title:'ŞUT · '+minute+'′',detail:side?.name||'Hücum',key:'shot:'+minute+':'+v.team};
+ }
+ return {kind:'neutral',title:m.finished?'MAÇ SONU':minute===45?'DEVRE ARASI':'MAÇ YAYINI',detail:score,key:'neutral:'+minute+':'+score};
+}
+function fdMomentCard(kind,title,detail,key=''){
+ const safe=['goal','shot','signing','champion','neutral'].includes(kind)?kind:'neutral';
+ return '<section class="fd-moment fd-moment-'+safe+'" data-moment="'+safe+'" data-moment-key="'+esc(key)+'" aria-label="Maç ve kariyer olayı"><div class="fd-moment-copy"><small>DYNASTY 27 · '+(safe==='neutral'?'CANLI':'TEMSİLİ GÖRSEL')+'</small><strong>'+esc(title)+'</strong><p>'+esc(detail)+'</p></div></section>';
+}
+function fdMatchMomentHTML(m){const x=fdMatchMoment(m);return fdMomentCard(x.kind,x.title,x.detail,x.key)}
+function fdMomentRefresh(root,m){
+ const node=root.querySelector('.fd-match-moment'),x=fdMatchMoment(m);
+ if(node&&node.firstElementChild?.dataset.momentKey!==x.key)node.innerHTML=fdMomentCard(x.kind,x.title,x.detail,x.key);
+}
 function fdVisualPitch(m){
  const [a,b]=m.sides,v=m.visual||{x:50,y:50,kind:'kickoff'},nodes=[],venue=fdVenueInfo(club(a.id));
  for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],visible=!!p&&!p.red&&!p.injury,[x,y]=fdMotionCoordinates(m,s,i);nodes.push('<g class="fd-motion-player" data-side="'+s.id+'" data-slot="'+i+'" data-player="'+(p?id:'')+'" style="display:'+(visible?'':'none')+';transform:'+fdMotionTransform(x,y)+'"><ellipse cy="1.4" rx="2.7" ry="1.4" fill="#0007"/><circle r="2.45" fill="'+(s.home?'#f2cd59':'#8dcaff')+'" stroke="#142b24" stroke-width=".65"/><text y=".75" text-anchor="middle" fill="#10242c" font-size="2.4" font-weight="900">'+(i+1)+'</text><title>'+esc(p?.name||'Boş')+'</title></g>')});
  const x=8+v.x*1.04,y=8+v.y*.64;
- return fdVenueBanner(m)+'<div class="card fd-visual-card fd-studio-pitch" data-event="'+esc(v.kind)+'"><div class="fd-visual-head"><b>MAÇ SAHASI</b><small class="fd-motion-label">'+esc(club(v.team)?.name||'Başlama')+' · '+esc(({goal:'Gol',shot:'Şut',possession:'Oyun akışı'})[v.kind]||'Başlama')+'</small></div><svg class="fd-live-pitch" viewBox="0 0 120 80" role="img" aria-label="Canlı şematik futbol sahası"><defs><linearGradient id="fdGrass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#32794d"/><stop offset="1" stop-color="#194f36"/></linearGradient></defs><rect width="120" height="80" fill="#10232f"/>'+fdVenueStands(venue.scene,venue.occupancy)+'<rect x="8" y="8" width="104" height="64" rx="1" fill="url(#fdGrass)"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(8+i*10.4)+'" y="8" width="10.4" height="64" fill="'+(i%2?'#ffffff':'#000000')+'" opacity=".075"/>').join('')+'<g fill="none" stroke="#d0e7d3" stroke-width=".38"><rect x="9" y="9" width="102" height="62"/><path d="M60 9V71 M9 20H25V60H9 M111 20H95V60H111 M9 31H15V49H9 M111 31H105V49H111 M9 35H5V45H9 M111 35H115V45H111"/><circle cx="60" cy="40" r="9"/><path d="M25 34Q31 40 25 46M95 34Q89 40 95 46"/></g>'+nodes.join('')+'<g class="fd-motion-ball" style="transform:'+fdMotionTransform(x,y)+'"><circle r="2.1" fill="none" stroke="#fff" opacity=".6" stroke-width=".35"/><circle r="1" fill="#fff" stroke="#172b22" stroke-width=".25"/></g></svg><small>Maç motorunun olaylarından türetilen şematik hareketler; fiziksel top ve oyuncu takibi değildir.</small></div>';
+ return fdVenueBanner(m)+'<div class="fd-match-moment">'+fdMatchMomentHTML(m)+'</div><div class="card fd-visual-card fd-studio-pitch" data-event="'+esc(v.kind)+'"><div class="fd-visual-head"><b>MAÇ SAHASI</b><small class="fd-motion-label">'+esc(club(v.team)?.name||'Başlama')+' · '+esc(({goal:'Gol',shot:'Şut',possession:'Oyun akışı'})[v.kind]||'Başlama')+'</small></div><svg class="fd-live-pitch" viewBox="0 0 120 80" role="img" aria-label="Canlı şematik futbol sahası"><defs><linearGradient id="fdGrass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#32794d"/><stop offset="1" stop-color="#194f36"/></linearGradient></defs><rect width="120" height="80" fill="#10232f"/>'+fdVenueStands(venue.scene,venue.occupancy)+'<rect x="8" y="8" width="104" height="64" rx="1" fill="url(#fdGrass)"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(8+i*10.4)+'" y="8" width="10.4" height="64" fill="'+(i%2?'#ffffff':'#000000')+'" opacity=".075"/>').join('')+'<g fill="none" stroke="#d0e7d3" stroke-width=".38"><rect x="9" y="9" width="102" height="62"/><path d="M60 9V71 M9 20H25V60H9 M111 20H95V60H111 M9 31H15V49H9 M111 31H105V49H111 M9 35H5V45H9 M111 35H115V45H111"/><circle cx="60" cy="40" r="9"/><path d="M25 34Q31 40 25 46M95 34Q89 40 95 46"/></g>'+nodes.join('')+'<g class="fd-motion-ball" style="transform:'+fdMotionTransform(x,y)+'"><circle r="2.1" fill="none" stroke="#fff" opacity=".6" stroke-width=".35"/><circle r="1" fill="#fff" stroke="#172b22" stroke-width=".25"/></g></svg><small>Maç motorunun olaylarından türetilen şematik hareketler; fiziksel top ve oyuncu takibi değildir.</small></div>';
 }
 function fdBroadcastReplacePanel(root,selector,html){
  const old=root.querySelector(selector);if(!old)return null;
@@ -64,6 +88,7 @@ function fdBroadcastRefresh(m,forceSquad=false){
  const duration=Math.max(100,fdAutoSpeed*.82)+'ms',slots=new Map(Array.from(pitch.querySelectorAll('.fd-motion-player'),n=>[n.dataset.side+':'+n.dataset.slot,n]));
  for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],node=slots.get(s.id+':'+i);if(!node)return;node.style.display=!p||p.red||p.injury?'none':'';node.style.transitionDuration=duration;node.style.transform=fdMotionTransform(...fdMotionCoordinates(m,s,i));if(node.dataset.player!==String(p?id:'')){node.dataset.player=p?String(id):'';node.querySelector('title').textContent=p?.name||'Boş'}});
  const stage=pitch.closest('.fd-studio-pitch');if(stage)stage.dataset.event=v.kind;
+ fdMomentRefresh(root,m);
  fdBroadcastControlsRefresh();
  const ball=pitch.querySelector('.fd-motion-ball');if(ball){ball.style.transform=fdMotionTransform(8+v.x*1.04,8+v.y*.64);ball.style.transitionDuration=Math.max(100,fdAutoSpeed*.82)+'ms'}
  const label=root.querySelector('.fd-motion-label');if(label)label.textContent=(club(v.team)?.name||'Başlama')+' · '+(({goal:'Gol',shot:'Şut',possession:'Oyun akışı'})[v.kind]||'Başlama');
