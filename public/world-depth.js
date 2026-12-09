@@ -2,8 +2,9 @@
 // V1.0 visual match view. Locations are schematic, not tracked player coordinates.
 let fdAutoTimer=null,fdAutoSpeed=850;
 function fdStopAuto(){if(fdAutoTimer!==null){clearInterval(fdAutoTimer);fdAutoTimer=null}}
-function fdToggleAuto(){if(!fdLive||fdLive.finished)return;if(fdAutoTimer!==null){fdStopAuto();fdLiveRender();return}fdAutoTimer=setInterval(fdBroadcastTick,fdAutoSpeed);fdLiveRender()}
-function fdSetAutoSpeed(v){let n=Number(v);if(![350,850,1600].includes(n))return;let running=fdAutoTimer!==null;fdStopAuto();fdAutoSpeed=n;if(running)fdToggleAuto();else fdLiveRender()}
+function fdBroadcastControlsRefresh(){const root=$('modalContent'),button=root.querySelector('button[onclick="fdToggleAuto()"]');if(button)button.textContent=fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat';}
+function fdToggleAuto(){if(!fdLive||fdLive.finished)return;if(fdAutoTimer!==null)fdStopAuto();else fdAutoTimer=setInterval(fdBroadcastTick,fdAutoSpeed);fdBroadcastControlsRefresh()}
+function fdSetAutoSpeed(v){let n=Number(v);if(![350,850,1600].includes(n))return;let running=fdAutoTimer!==null;fdStopAuto();fdAutoSpeed=n;if(running)fdToggleAuto();else fdBroadcastControlsRefresh()}
 function fdPitchXY(side,i){let pos=side.slots[i],all=side.slots.map((v,j)=>v===pos?j:-1).filter(j=>j>=0),k=all.indexOf(i),spread=(k-(all.length-1)/2)*19;let row={GK:[6,50],LB:[21,13],CB:[18,50],RB:[21,87],DM:[33,50],LM:[42,13],CM:[43,50],RM:[42,87],AM:[55,50],LW:[57,13],ST:[62,50],RW:[57,87]}[pos]||[40,50];let x=row[0],y=row[1]+spread;if(side.home===false){x=100-x;y=100-y}return [x,clamp(y,7,93)]}
 function fdMotionCoordinates(m,s,i){
  const [x,y]=fdPitchXY(s,i),v=m.visual||{x:50,y:50},p=s.players[s.line[i]],own=v.team===s.id,dir=s.home?1:-1;
@@ -13,20 +14,23 @@ function fdMotionCoordinates(m,s,i){
 function fdMotionTransform(x,y){return 'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)'}
 function fdVisualPitch(m){
  const [a,b]=m.sides,v=m.visual||{x:50,y:50,kind:'kickoff'},nodes=[];
- for(const s of m.sides)s.line.forEach((id,i)=>{const p=s.players[id];if(!p||p.red||p.injury)return;const [x,y]=fdMotionCoordinates(m,s,i);nodes.push('<g class="fd-motion-player" data-player="'+id+'" style="transform:'+fdMotionTransform(x,y)+'"><ellipse cy="1.4" rx="2.7" ry="1.4" fill="#0007"/><circle r="2.45" fill="'+(s.home?'#f2cd59':'#8dcaff')+'" stroke="#142b24" stroke-width=".65"/><text y=".75" text-anchor="middle" fill="#10242c" font-size="2.4" font-weight="900">'+(i+1)+'</text><title>'+esc(p.name)+'</title></g>')});
+ for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],visible=!!p&&!p.red&&!p.injury,[x,y]=fdMotionCoordinates(m,s,i);nodes.push('<g class="fd-motion-player" data-side="'+s.id+'" data-slot="'+i+'" data-player="'+(p?id:'')+'" style="display:'+(visible?'':'none')+';transform:'+fdMotionTransform(x,y)+'"><ellipse cy="1.4" rx="2.7" ry="1.4" fill="#0007"/><circle r="2.45" fill="'+(s.home?'#f2cd59':'#8dcaff')+'" stroke="#142b24" stroke-width=".65"/><text y=".75" text-anchor="middle" fill="#10242c" font-size="2.4" font-weight="900">'+(i+1)+'</text><title>'+esc(p?.name||'Boş')+'</title></g>')});
  const x=8+v.x*1.04,y=8+v.y*.64;
  return '<div class="card fd-visual-card fd-studio-pitch" data-event="'+esc(v.kind)+'"><div class="fd-visual-head"><b>MAÇ SAHASI</b><small class="fd-motion-label">'+esc(club(v.team)?.name||'Başlama')+' · '+esc(({goal:'Gol',shot:'Şut',possession:'Oyun akışı'})[v.kind]||'Başlama')+'</small></div><svg class="fd-live-pitch" viewBox="0 0 120 80" role="img" aria-label="Canlı şematik futbol sahası"><rect width="120" height="80" fill="#142a31"/><g fill="#324a50">'+[1,3,5,75,77,79].map(y=>'<rect x="2" y="'+y+'" width="116" height=".8" rx=".3"/>').join('')+'</g><rect x="8" y="8" width="104" height="64" rx="1" fill="#236044"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(8+i*10.4)+'" y="8" width="10.4" height="64" fill="'+(i%2?'#ffffff':'#000000')+'" opacity=".045"/>').join('')+'<g fill="none" stroke="#c1ddc6" stroke-width=".35"><rect x="9" y="9" width="102" height="62"/><path d="M60 9V71 M9 20H25V60H9 M111 20H95V60H111 M9 31H15V49H9 M111 31H105V49H111 M9 35H5V45H9 M111 35H115V45H111"/><circle cx="60" cy="40" r="9"/><path d="M25 34Q31 40 25 46M95 34Q89 40 95 46"/></g>'+nodes.join('')+'<g class="fd-motion-ball" style="transform:'+fdMotionTransform(x,y)+'"><circle r="2.1" fill="none" stroke="#fff" opacity=".6" stroke-width=".35"/><circle r="1" fill="#fff" stroke="#172b22" stroke-width=".25"/></g></svg><small>Maç motorunun olaylarından türetilen şematik hareketler; fiziksel top ve oyuncu takibi değildir.</small></div>';
 }
 function fdBroadcastRefresh(m){
  const root=$('modalContent'),pitch=root.querySelector('.fd-live-pitch'),v=m.visual||{x:50,y:50,kind:'kickoff'};
  if(!pitch){fdLiveRender();return}
- for(const s of m.sides)s.line.forEach((id,i)=>{const p=s.players[id],node=pitch.querySelector('[data-player="'+id+'"]');if(node){node.style.display=p.red||p.injury?'none':'';node.style.transform=fdMotionTransform(...fdMotionCoordinates(m,s,i));node.style.transitionDuration=Math.max(100,fdAutoSpeed*.82)+'ms'}});
+ const duration=Math.max(100,fdAutoSpeed*.82)+'ms',slots=new Map(Array.from(pitch.querySelectorAll('.fd-motion-player'),n=>[n.dataset.side+':'+n.dataset.slot,n]));
+ for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],node=slots.get(s.id+':'+i);if(!node)return;node.style.display=!p||p.red||p.injury?'none':'';node.style.transitionDuration=duration;node.style.transform=fdMotionTransform(...fdMotionCoordinates(m,s,i));if(node.dataset.player!==String(p?id:'')){node.dataset.player=p?String(id):'';node.querySelector('title').textContent=p?.name||'Boş'}});
+ const stage=pitch.closest('.fd-studio-pitch');if(stage)stage.dataset.event=v.kind;
+ fdBroadcastControlsRefresh();
  const ball=pitch.querySelector('.fd-motion-ball');if(ball){ball.style.transform=fdMotionTransform(8+v.x*1.04,8+v.y*.64);ball.style.transitionDuration=Math.max(100,fdAutoSpeed*.82)+'ms'}
  const label=root.querySelector('.fd-motion-label');if(label)label.textContent=(club(v.team)?.name||'Başlama')+' · '+(({goal:'Gol',shot:'Şut',possession:'Oyun akışı'})[v.kind]||'Başlama');
  const head=root.querySelector('h2');if(head)head.textContent='Canlı maç · '+m.minute+"′";
  const center=root.querySelector('.fd-score-center');if(center){center.firstElementChild.innerHTML=m.sides[0].goals+'<span>:</span>'+m.sides[1].goals;center.lastElementChild.textContent=m.minute+'′'}
  const progress=root.querySelector('.fd-match-progress');if(progress){progress.setAttribute('aria-valuenow',String(m.minute));progress.firstElementChild.style.width=m.minute/90*100+'%'}
- const replace=(selector,html)=>{const old=root.querySelector(selector);if(old){const t=document.createElement('template');t.innerHTML=html;old.replaceWith(t.content.firstElementChild)}};
+ const replace=(selector,html)=>{const old=root.querySelector(selector);if(old){const scroll=old.scrollTop,t=document.createElement('template');t.innerHTML=html;const next=t.content.firstElementChild;old.replaceWith(next);next.scrollTop=scroll}};
  replace('.fd-studio-stats',fdStudioStats(m));
  if(m.events.length!==fdStudioView.events)replace('.fd-studio-events',fdStudioEventPanel(m));
  if(m.minute%3===0||m.events.length!==fdStudioView.events)replace('.fd-studio-squad',fdStudioSquad(m));
@@ -34,10 +38,8 @@ function fdBroadcastRefresh(m){
 }
 function fdBroadcastTick(){
  const m=fdLive;if(!m||m.finished){fdStopAuto();return}
- const before=m.sides.map(s=>s.line.join(',')+':'+s.subs).join('|');fdRunMatch(m,m.minute+1);
+ fdRunMatch(m,m.minute+1);
  if(m.finished||m.minute===45){fdStopAuto();fdLiveRender();return}
- const after=m.sides.map(s=>s.line.join(',')+':'+s.subs).join('|');
- if(before!==after){fdLiveRender();return}
  fdBroadcastRefresh(m);
 }
 function fdAutoControls(m){if(m.finished)return '';return '<div class="toolbar"><button class="primary" onclick="fdToggleAuto()">'+(fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat')+'</button><label>Maç hızı <select onchange="fdSetAutoSpeed(this.value)">'+[[1600,'Yavaş'],[850,'Normal'],[350,'Hızlı']].map(([v,t])=>'<option value="'+v+'" '+(v===fdAutoSpeed?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'}

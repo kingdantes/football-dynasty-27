@@ -48,6 +48,13 @@ jobs:
           node tests/career-hub-browser.cjs
           node tests/stadium-ui-browser.cjs
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-browser-previews
+          path: ui-previews/
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
         with:
           name: max-world-candidate
           path: |
