@@ -13,3 +13,6 @@ Next: robust possession/loose-ball handling, calibrate rates over many seeded ma
 
 ### Initial calibration
 Reduce instant return passes and immediate repeated decisions; shot spread now responds to distance, pressure, and finishing. Goalkeepers react to projected shot trajectories, saves count only for on-target flights, and loose-pass identity remains intact. Six 10-minute seeded trials are an exploratory smoke sample, not a release-quality balance study. Full 90-minute calibration, laws, and live integration remain open.
+
+### Match clock and second calibration
+Explicit 45/90-minute stops, halftime resumption and switched ends; goal attribution and goalkeeper projection follow actual attacking direction. Longer decision intervals, safer passing-lane weighting, fewer speculative shots and more realistic stoppage durations. Non-kickoff restart takers now travel to the restart location. Four complete seeded matches exercised in development. Laws, restart positioning and fatigue still require refinement; no changes to live engine or release label.

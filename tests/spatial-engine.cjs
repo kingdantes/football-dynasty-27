@@ -11,3 +11,11 @@ assert(F.speed({...p,fitness:40})<F.speed({...p,fitness:100}));
 function shot(y,keeper){const s=F.create(input,99);for(const p of s.players){p.x=40;p.y=5;p.vx=p.vy=0}if(keeper){const k=s.players.find(p=>p.team===1&&p.pos==='GK');k.x=103;k.y=y;}s.ball={x:102,y,vx:24,vy:0,owner:null,flight:{kind:'shot',team:0,from:'0:110',receiver:null,tx:106,ty:y,remaining:1}};s.stats[0].shots=1;F.step(s);return s}
 assert.equal(shot(34,false).score[0],1);assert.equal(shot(20,false).score[0],0);assert.equal(shot(34,true).stats[1].saves,1);assert.equal(shot(34,true).score[0],0);
 console.log('Spatial experimental kernel: 3000 deterministic steps, continuous bounded motion, immutable source, offside, actual goal crossing and keeper interception passed');
+
+// Full match clock, explicit halftime pause and reversed attacking directions.
+const long=F.create(input,42);while(!long.halfTime)F.step(long);
+assert.equal(long.tick,F.HALF);const frozen=JSON.stringify(long);F.step(long);assert.equal(JSON.stringify(long),frozen);
+assert.equal(F.resume(long),true);assert.equal(long.half,2);assert(long.players.every(p=>p.dir===(p.team===0?-1:1)));assert.equal(F.resume(long),false);
+while(!long.finished)F.step(long);assert.equal(long.tick,F.FULL);assert(long.stats.every(q=>q.completed<=q.passes&&q.onTarget<=q.shots));
+const final=JSON.stringify(long);F.step(long);assert.equal(JSON.stringify(long),final);
+console.log('Spatial clock: halftime, side switch and full-time stop passed');
