@@ -469,3 +469,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @media(max-width:1050px){.fd-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){.fd-workspace-tile{min-height:126px;padding:10px;gap:3px}.fd-workspace-icon{top:9px;left:10px;padding:5px}.fd-workspace-icon svg{width:17px;height:17px}.fd-workspace-title{font-size:14px}.fd-workspace-tile small{font-size:10px}.fd-mobile-jump{gap:5px}.fd-mobile-jump label{font-size:10px}.fd-mobile-sections{padding:7px 9px;font-size:11px}.fd-hub-slot-art{min-height:100px}}
 @media(max-width:340px){.fd-workspace-grid{grid-template-columns:1fr}.fd-mobile-jump label{display:none}}
+
+/* Transfer workspace: no new artwork or duplicated contract calculations. */
+.fd-transfer-desk{min-width:0;margin:12px 0 16px;border-top:2px solid var(--accent)}
+.fd-transfer-presets{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 5px}
+.fd-transfer-presets button{min-height:38px;white-space:normal}
+.fd-transfer-compare-head{margin:16px 0 8px;flex-wrap:wrap}
+.fd-transfer-compare-head h4{margin:0}
+.fd-transfer-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:9px 0}
+.fd-transfer-picks article{display:flex;flex-direction:column;gap:7px;min-width:0;border:1px solid var(--line);background:var(--panel);padding:10px;border-radius:9px}
+.fd-transfer-picks article b,.fd-transfer-picks article small{display:block;overflow-wrap:anywhere}
+.fd-transfer-pick-portrait,.fd-market-kit{position:relative;isolation:isolate;overflow:hidden}
+.fd-transfer-pick-portrait{width:60px;height:60px;border-radius:8px;background:var(--raised)}
+.fd-market-kit{flex-basis:58px;height:64px}
+.fd-market-role-fit{border-left:2px solid var(--accent);padding-left:8px;line-height:1.45}
+.fd-market-compare-pick{width:100%;white-space:normal;min-height:38px;font-size:11px}
+.fd-market-compare-pick[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.fd-market-player-grid .fd-market-kit:after{content:"TEMSİLİ";position:absolute;bottom:1px;left:0;right:0;font-size:6px;letter-spacing:.3px;text-align:center;color:#fff;background:#0c1928b0;z-index:3}
+@media(max-width:600px){.fd-transfer-picks{grid-template-columns:1fr}.fd-transfer-picks article{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center}.fd-transfer-pick-portrait{width:48px;height:48px}.fd-transfer-picks article button{grid-column:1/-1}.fd-transfer-presets button{flex:1 1 29%;font-size:12px}}
+:root[data-fd-theme=contrast] .fd-market-kit:after{display:none}
