@@ -299,3 +299,9 @@ run(slice(correctionSrc,'function fdProfileAttributeRows(','function fdProfileAt
 assert(run('(()=>{const p={pos:"ST",attrs:{"Bitiricilik":19,"Markaj":20,"Soğukkanlılık":16,"İlk kontrol":14,"Kafa vuruşu":12,"Öngörü":null}};const a=fdProfileKeyAttributes(p);return a.length===4&&a[0].name==="Bitiricilik"&&!a.some(r=>r.name==="Markaj")})()'));
 assert(run('(()=>{const a=fdProfileAttributeRows({attrs:{Pas:0,Markaj:21,Bitiricilik:15}},"Teknik");return a.find(r=>r.name==="Pas").value===null&&a.find(r=>r.name==="Markaj").value===null&&a.find(r=>r.name==="Bitiricilik").value===15})()'));
 console.log('Global club identity and read-only attribute dossier passed');
+
+// Bounded shortlist must be identical to a complete sort, including deterministic ties.
+assert(run('(()=>{const all=Array.from({length:2500},(_,i)=>({p:{id:i+1},score:(i*73)%31,fee:(i*19)%13,wage:800}));const top=[];for(const x of all)fdRecruitShortlist(top,x);return top.length===48&&JSON.stringify(top)===JSON.stringify(all.slice().sort(fdRecruitCompare).slice(0,48))})()'));
+assert(run('(()=>{const top=[];for(const id of [8,5,2,1,4])fdRecruitShortlist(top,{p:{id},score:10,fee:100},3);return top.map(x=>x.p.id).join(",")==="1,2,4"})()'));
+assert(run('(()=>{const top=[];fdRecruitShortlist(top,{p:{id:2},score:2,fee:100});return top.length===1&&top[0].p.id===2})()'));
+console.log('Bounded AI transfer shortlist preserves complete-sort ranking and tie breaks');
