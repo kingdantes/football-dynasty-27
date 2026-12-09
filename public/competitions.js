@@ -88,8 +88,28 @@ function fdCupsPage(){
  let c=me(),cups=fdCups(),list=cups.competitions;if(!list.length)return '<h2>Kupalar</h2><p>Bu dünyada kupa için yeterli kulüp yok.</p>';
  let selected=list.find(x=>x.id===fdCupView)||list.find(x=>x.id==='dom-'+c?.country)||list[0];
  return '<h2>Kupalar ve uluslararası turnuvalar</h2><p class="muted">Geçici tek maçlı eleme formatı. Kıtasal katılım ilk sezonda itibar, sonraki sezonda lig sırası ve itibar üzerinden simüle edilir. Gerçek turnuva takvimi veya resmi UEFA/FIFA kuralları değildir.</p><label>Turnuva <select onchange="fdCupView=this.value;render()">'+list.map(x=>'<option value="'+esc(x.id)+'" '+(x.id===selected.id?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></label>'+(selected.deferred?'<div class="notice">Bu eski kariyere kupalar sezon ortasında eklendi. Turnuva gelecek sezon başlayacak.</div>':'')+'<div class="cards">'+metric('Tur',selected.round)+metric('Kalan takım',selected.teams.length)+metric('Şampiyon',esc(club(selected.winner)?.name||'—'))+'</div>'+((selected.winner&&club(selected.winner)&&typeof fdMomentCard==='function')?fdMomentCard('champion','KUPA ŞAMPİYONU',club(selected.winner).name+' · '+selected.name,'cup:'+selected.id+':'+selected.winner):'')+'<h3>Sonuçlar</h3>'+table(['Tur','Ev sahibi','Skor','Deplasman','Tur atlayan'],selected.matches.slice().reverse().map(x=>({mine:[x.a,x.b].includes(c?.id),cells:[x.round,esc(club(x.a)?.name),x.g1+'–'+x.g2+(x.penalty?' (P)':''),esc(club(x.b)?.name),esc(club(x.winner)?.name)]})))+'<h3>Kalan takımlar</h3><p>'+selected.teams.map(id=>esc(club(id)?.name)).join(' · ')+'</p><h3>Şampiyonluk geçmişi</h3>'+table(['Sezon','Şampiyon'],(S.fdCupHistory||[]).flatMap(h=>h.winners.filter(x=>x.name===selected.name).map(x=>({cells:[h.year,esc(club(x.winner)?.name||'—')]}))))}
+// Archive indices remain those of the original save, regardless of view filters.
+let fdArchiveView={competition:'',result:'all'};
+function fdArchiveRows(reports,clubId,competition='',result='all'){
+ return (Array.isArray(reports)?reports:[]).map((r,index)=>({r,index})).filter(({r})=>{
+  if(!r||competition&&r.competition!==competition)return false;
+  if(result==='all')return true;
+  if(!clubId||![r.a,r.b].includes(clubId))return false;
+  const diff=r.a===clubId?r.g1-r.g2:r.g2-r.g1;
+  return result==='win'?diff>0:result==='draw'?diff===0:result==='loss'?diff<0:false;
+ });
+}
+function fdArchiveFilter(key,value){
+ if(key==='competition'){if(value!==''&&!(S.fdMatchReports||[]).some(r=>r.competition===value))return;}
+ else if(key==='result'){if(!['all','win','draw','loss'].includes(value))return;}
+ else return;
+ fdArchiveView[key]=value;render();
+}
 function fdMatchPage(){
- const reports=S.fdMatchReports||[];return '<h2>Maç merkezi ve analiz</h2><p class="muted">Maç motoru istatistikleri ve yaklaşık oyuncu değerlendirmeleri. Lig maçını canlı yönetebilir veya haftayı otomatik ilerletebilirsin.</p>'+(reports.length?reports.map((r,i)=>'<div class="card"><small>'+esc(r.competition)+' · '+r.year+' / H'+r.week+'</small><h3>'+esc(club(r.a)?.name)+' '+r.g1+'–'+r.g2+' '+esc(club(r.b)?.name)+'</h3><button onclick="fdMatchReport('+i+')">Maç raporunu aç</button></div>').join(''):'<p>Henüz oynanan maç yok.</p>')}
+ const reports=S.fdMatchReports||[],c=me(),competitions=[...new Set(reports.map(r=>r.competition).filter(v=>typeof v==='string'&&v))].sort((a,b)=>a.localeCompare(b,'tr'));
+ const competition=competitions.includes(fdArchiveView.competition)?fdArchiveView.competition:'',result=c?fdArchiveView.result:'all',rows=fdArchiveRows(reports,c?.id,competition,result);
+ return '<h2>Maç merkezi ve analiz</h2><p class="muted">Maç motoru istatistikleri ve yaklaşık oyuncu değerlendirmeleri. Lig maçını canlı yönetebilir veya haftayı otomatik ilerletebilirsin.</p><section class="card" id="fdMatchArchive"><h3>Maç raporu arşivi</h3><p class="muted">Son '+reports.length+' kayıtlı maç · '+rows.length+' sonuç. Sonuç filtresi mevcut kulübünün normal maç skoruna göredir; penaltı tur sonucu ayrı değerlendirilmez.</p><div class="toolbar"><label>Turnuva <select aria-label="Rapor turnuvası" onchange="fdArchiveFilter(\'competition\',this.value)"><option value="">Tümü</option>'+competitions.map(v=>'<option value="'+esc(v)+'" '+(competition===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'+(c?'<label>Sonuç <select aria-label="Rapor sonucu" onchange="fdArchiveFilter(\'result\',this.value)">'+[['all','Tümü'],['win','Galibiyet'],['draw','Beraberlik'],['loss','Mağlubiyet']].map(([v,t])=>'<option value="'+v+'" '+(result===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>':'')+'</div>'+(rows.length?rows.map(({r,index})=>'<article class="card fd-archive-match" data-report-index="'+index+'"><small>'+esc(r.competition)+' · '+r.year+' / H'+r.week+'</small><h3>'+esc(club(r.a)?.name)+' '+r.g1+'–'+r.g2+' '+esc(club(r.b)?.name)+'</h3><button onclick="fdMatchReport('+index+')">Maç raporunu aç</button></article>').join(''):'<p>Bu filtrede kayıtlı maç yok.</p>')+'</section>';
+}
 // Historical report analysis uses only recorded rows, never a player's current club or attributes.
 function fdReportLeaders(r,id){
  const rows=(Array.isArray(r?.rows)?r.rows:[]).filter(p=>p&&p.club===id&&Number.isFinite(p.minutes)&&p.minutes>0);

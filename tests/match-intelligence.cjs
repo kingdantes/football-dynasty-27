@@ -542,3 +542,7 @@ const reportReviewSource=fs.readFileSync('public/competitions.js','utf8');
 run(slice(reportReviewSource,'function fdReportLeaders(','function fdReportReviewPanel('));
 assert(run('(()=>{const r={rows:[{id:1,club:10,minutes:90,rating:8,goals:1},{id:2,club:10,minutes:45,rating:6,assists:1},{id:3,club:10,minutes:15,rating:10,goals:2},{id:4,club:20,minutes:90,rating:9},{id:5,club:10,minutes:60,rating:null}]},raw=JSON.stringify(r),q=fdReportLeaders(r,10);return q.played===4&&q.eligible===2&&q.avg===7&&q.best.id===1&&q.lowest.id===2&&q.production[0].id===3&&fdReportLeaders(r,99).avg===null&&JSON.stringify(r)===raw})()'));
 console.log('Historical match review: recorded team identity, minimum minutes, null rating and read-only leaders passed');
+
+run(slice(reportReviewSource,'function fdArchiveRows(','function fdArchiveFilter('));
+assert(run('(()=>{const a=[{a:1,b:2,g1:2,g2:1,competition:"Lig"},{a:3,b:1,g1:1,g2:1,competition:"Kupa"},{a:2,b:1,g1:2,g2:0,competition:"Lig"},{a:3,b:4,g1:0,g2:1,competition:"Lig"}],raw=JSON.stringify(a);return fdArchiveRows(a,1,"Lig","all").map(q=>q.index).join(",")==="0,2,3"&&fdArchiveRows(a,1,"","win")[0].index===0&&fdArchiveRows(a,1,"","draw")[0].index===1&&fdArchiveRows(a,1,"Lig","loss")[0].index===2&&fdArchiveRows(a,99,"","loss").length===0&&JSON.stringify(a)===raw})()'));
+console.log('Match archive filters: original indices, home and away results, competition and read-only state passed');
