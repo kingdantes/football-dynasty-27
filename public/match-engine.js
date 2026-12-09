@@ -109,6 +109,32 @@ function fdAdaptiveCoachPlan(s,other,minute){
  if(men>0&&gap<=0&&minute>=35){Object.assign(p,{tactic:'attack',press:condition>=72?'high':'normal',tempo:'normal',width:'high'});return finish('Sayısal üstünlük · alan kullanımı')}
  return finish('Başlangıç planına dönüş');
 }
+// Reorganize only the existing eleven, never insert a bench player or resurrect a dismissal.
+function fdFormationPlan(s,formation){
+ if(s.mine||!s.slots||!s.roles||!Object.hasOwn(formationMap,formation))return null;
+ const slots=formationMap[formation],ids=s.line.slice();
+ if(ids.length!==11||slots.length!==11||new Set(ids).size!==11||ids.some(id=>!id||!s.players[id]||s.players[id].red||s.players[id].injury))return null;
+ const players=ids.map(id=>s.players[id]);
+ const weights=slots.map(pos=>players.map(p=>{const f=fit(pos,p);return f>=.5?f*100:-10000}));
+ const assignment=fdAssignment(weights),line=assignment.map(i=>ids[i]),fits=assignment.map((j,i)=>weights[i][j]/100);
+ if(fits.some(v=>v<.5)||new Set(line).size!==11)return null;
+ const roles=line.map((id,i)=>{const prev=s.roles[ids.indexOf(id)],pos=slots[i];return prev&&fdRoleDefs[prev.role]?.pos.includes(pos)?{...prev}:fdSlotRole(null,formation,i,pos)});
+ return {formation,slots:slots.slice(),line,roles,mean:fits.reduce((n,v)=>n+v,0)/11};
+}
+function fdFormationResponse(m,s,other){
+ if(s.mine||!s.formation||!s.slots||!s.roles||s.line.length!==11||fdActive(s).length!==11)return false;
+ const now=m.minute,gap=s.goals-other.goals;
+ if(now<46||now-(s.fdShapeLast??-20)<12)return false;
+ if(!s.fdShapeBase)s.fdShapeBase=s.formation;
+ const base=s.fdShapeBase,targets=gap<0&&now>=65?['3-5-2','4-4-2']:gap>0&&now>=70?['4-2-3-1']: [base];
+ const current=s.line.reduce((n,id,i)=>n+fit(s.slots[i],s.players[id]),0)/11;
+ const options=targets.filter(v=>v!==s.formation).map(v=>fdFormationPlan(s,v)).filter(p=>p&&p.mean>=Math.max(.70,current-.065));
+ options.sort((a,b)=>b.mean-a.mean||targets.indexOf(a.formation)-targets.indexOf(b.formation));
+ const q=options[0];if(!q)return false;
+ const previous=s.formation;s.formation=q.formation;s.slots=q.slots;s.line=q.line;s.roles=q.roles;s.fdShapeLast=now;
+ fdEvent(m,s,'tactic',null,previous+' → '+q.formation+' · '+(gap<0?'Gol arayışı':gap>0?'Skoru koruma':'Başlangıç dizilişi'));
+ return true;
+}
 function fdAdaptiveCoachAdjust(m,s,other){
  if(s.mine)return;
  const now=m.minute,events=m.events||[];let incident=false;
@@ -118,11 +144,13 @@ function fdAdaptiveCoachAdjust(m,s,other){
  if(!urgent&&now-(s.fdCoachLastChange??-10)<5)return;
  if(!s.fdCoachBase)s.fdCoachBase=fdCoachSnapshot(s);
  const q=fdAdaptiveCoachPlan(s,other,now),before=fdCoachSnapshot(s);
- if(!q||Object.keys(before).every(k=>q[k]===before[k]))return;
- s.tactic=q.tactic;Object.assign(s.instructions,{press:q.press,tempo:q.tempo,width:q.width});
- if(s.team)Object.assign(s.team,{line:q.line,build:q.build});
- s.fdCoachLastChange=now;s.fdCoachReason=q.reason;
- fdEvent(m,s,'tactic',null,q.reason);
+ if(q&&!Object.keys(before).every(k=>q[k]===before[k])){
+  s.tactic=q.tactic;Object.assign(s.instructions,{press:q.press,tempo:q.tempo,width:q.width});
+  if(s.team)Object.assign(s.team,{line:q.line,build:q.build});
+  s.fdCoachLastChange=now;s.fdCoachReason=q.reason;
+  fdEvent(m,s,'tactic',null,q.reason);
+ }
+ fdFormationResponse(m,s,other);
 }
 function fdScoreAdjust(m,s,other){
  if(S.worldVersion===5){fdAdaptiveCoachAdjust(m,s,other);return}
