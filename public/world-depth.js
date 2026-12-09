@@ -219,10 +219,20 @@ function fdStudioNextBoundary(minute){return Math.min(minute<45?45:90,minute+15)
 function fdStudioRows(s,other){
  return s.line.map((id,i)=>{const p=s.players[id];return {slot:i,id,name:p?.name||'Boş',pos:s.slots[i],fitness:p?Math.round(p.fitness):0,minutes:p?.minutes||0,rating:p?fdMatchRating(p,s.goals-other.goals):null,goals:p?.goals||0,assists:p?.assists||0,yellow:p?.yellow||0,red:!!p?.red,injury:!!p?.injury,fit:p?Math.round(fit(s.slots[i],p)*100):0}});
 }
+// Preserve the actual eleven slot rows; additional participants are shown from the match snapshot.
+function fdStudioParticipantRows(s,other,view='pitch',order='position'){
+ const pitch=fdStudioRows(s,other).map(r=>({...r,state:'pitch'})),ids=new Set(s.line.filter(id=>id!=null));
+ const extra=Object.values(s.players).filter(p=>p&&!ids.has(p.id)).map(p=>({slot:null,id:p.id,name:p.name,pos:p.pos,fitness:Math.round(p.fitness),minutes:p.minutes||0,rating:fdMatchRating(p,s.goals-other.goals),goals:p.goals||0,assists:p.assists||0,yellow:p.yellow||0,red:!!p.red,injury:!!p.injury,fit:null,state:p.used?'off':'bench'}));
+ let rows=view==='all'?[...pitch.filter(r=>r.id!=null),...extra]:view==='bench'?extra.filter(r=>r.state==='bench'):view==='off'?extra.filter(r=>r.state==='off'):pitch;
+ if(order==='fitness')rows=rows.slice().sort((a,b)=>Number(!a.id)-Number(!b.id)||a.fitness-b.fitness||a.id-b.id);
+ if(order==='rating')rows=rows.slice().sort((a,b)=>Number(b.rating!==null)-Number(a.rating!==null)||(b.rating??0)-(a.rating??0)||a.id-b.id);
+ if(order==='minutes')rows=rows.slice().sort((a,b)=>b.minutes-a.minutes||a.id-b.id);
+ return rows;
+}
 function fdStudioRisk(r){return r.red?'Kırmızı kart':r.injury?'Sakatlık':!r.id?'Boş':r.fitness<60?'Kritik kondisyon':r.yellow?'Sarı kart':r.fitness<75?'Yorgun':'Hazır'}
 function fdStudioShare(a,b){return a+b>0?Math.round(a/(a+b)*100):50}
-let fdStudioView={match:null,events:0,filter:'all'};
-function fdStudioSync(m){if(fdStudioView.match!==m){fdStudioView.match=m;fdStudioView.filter='all';fdAutoPauseNotice=''}fdStudioView.events=m.events.length}
+let fdStudioView={match:null,events:0,filter:'all',squadView:'pitch',squadSort:'position'};
+function fdStudioSync(m){if(fdStudioView.match!==m){fdStudioView.match=m;fdStudioView.filter='all';fdStudioView.squadView='pitch';fdStudioView.squadSort='position';fdAutoPauseNotice=''}fdStudioView.events=m.events.length}
 function fdStudioHighlight(){
  const m=fdLive;if(!m||m.finished)return;fdStopAuto();
  const from=m.events.length,end=fdStudioNextBoundary(m.minute);
@@ -245,10 +255,15 @@ function fdStudioSelectOut(i){
  if(!fdLive||fdLive.finished)return;fdStopAuto();fdBroadcastControlsRefresh();
  const el=$('fdSubOut');if(el){el.value=String(i);fdLiveRefreshSub(true);el.focus?.();el.scrollIntoView?.({block:'center'})}
 }
+function fdStudioSetSquad(key,value){
+ if(!fdLive||!(key==='squadView'?['pitch','all','bench','off']:key==='squadSort'?['position','fitness','rating','minutes']:[]).includes(value))return;
+ fdStudioView[key]=value;fdBroadcastReplacePanel($('modalContent'),'.fd-studio-squad',fdStudioSquad(fdLive));
+}
 function fdStudioSquad(m){
  const s=m.sides.find(x=>x.mine),other=m.sides.find(x=>x!==s);if(!s||!other)return '';
- const rows=fdStudioRows(s,other);
- return '<section class="card fd-studio-squad"><div class="fd-section-top"><div><div class="fd-elite-eyebrow">KARAR DESTEK</div><h3>Canlı oyuncu performansı</h3></div><small>'+s.subs+'/'+(s.subLimit||5)+' değişiklik</small></div><p>Maç puanı anlık hesaplanır; nihai puan değildir. Kart, sakatlık, kondisyon ve mevki uyumu gerçek maç durumundan alınır.</p>'+table(['Oyuncu','Mevki','Kondisyon','Puan','G/A','Uyum','Durum',''],rows.map(r=>({cells:[esc(r.name),esc(r.pos),'<div class="fd-live-fitness"><span class="'+(r.fitness<60?'bad':r.fitness<75?'warn':'good')+'">%'+r.fitness+'</span><progress max="100" value="'+r.fitness+'"></progress></div>',r.rating===null?'—':r.rating.toFixed(1),r.goals+'/'+r.assists,r.fit+'%',esc(fdStudioRisk(r)),!m.finished&&r.id&&!r.red?'<button onclick="fdStudioSelectOut('+r.slot+')">Değiştir</button>':'—']})))+'</section>';
+ const rows=fdStudioParticipantRows(s,other,fdStudioView.squadView,fdStudioView.squadSort);
+ const select=(key,label,items)=>'<label>'+label+' <select aria-label="'+label+'" onfocus="fdLivePauseForDecision()" onchange="fdStudioSetSquad(\''+key+'\',this.value)">'+items.map(([v,t])=>'<option value="'+v+'" '+(fdStudioView[key]===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>';
+ return '<section class="card fd-studio-squad"><div class="fd-section-top"><div><div class="fd-elite-eyebrow">KARAR DESTEK</div><h3>Canlı oyuncu performansı</h3></div><small>'+s.subs+'/'+(s.subLimit||5)+' değişiklik</small></div><p>Maç puanı anlık hesaplanır; nihai puan değildir. Kart, sakatlık, kondisyon ve mevki uyumu gerçek maç durumundan alınır.</p><div class="toolbar">'+select('squadView','Oyuncu görünümü',[['pitch','Sahadaki 11 mevki'],['all','Tüm maç kadrosu'],['bench','Kullanılmamış yedekler'],['off','Oyundan çıkanlar']])+select('squadSort','Performans sırası',[['position','Kadro sırası'],['fitness','Düşük kondisyon'],['rating','Yüksek maç puanı'],['minutes','Oynanan dakika']])+'</div>'+(rows.length?table(['Oyuncu','Mevki','Dakika','Kondisyon','Puan','G/A','Uyum','Durum',''],rows.map(r=>({cells:[esc(r.name),esc(r.pos),r.minutes,'<div class="fd-live-fitness"><span class="'+(r.fitness<60?'bad':r.fitness<75?'warn':'good')+'">%'+r.fitness+'</span><progress max="100" value="'+r.fitness+'"></progress></div>',r.rating===null?'—':r.rating.toFixed(1),r.goals+'/'+r.assists,r.fit===null?'—':r.fit+'%',esc(r.state==='off'?'Oyundan çıktı'+(r.injury?' · Sakat':''):r.state==='bench'?'Kullanılmadı':fdStudioRisk(r)),!m.finished&&r.state==='pitch'&&r.id&&!r.red?'<button onclick="fdStudioSelectOut('+r.slot+')">Değiştir</button>':'—']}))):'<p class="muted">Bu görünümde henüz futbolcu yok.</p>')+'</section>';
 }
 function fdCoachDuel(m){
  const labels={attack:'Hücum',balanced:'Dengeli',defense:'Savunma',low:'Düşük',normal:'Normal',high:'Yüksek',deep:'Derin',direct:'Direkt',mixed:'Karma',short:'Kısa'};

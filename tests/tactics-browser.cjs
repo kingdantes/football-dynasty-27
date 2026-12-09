@@ -292,6 +292,17 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  const choice=await page.evaluate(()=>{const s=fdLive.sides.find(x=>x.mine);window.__controlPitch=document.querySelector('.fd-live-pitch');window.__controlNodes=[...__controlPitch.querySelectorAll('.fd-motion-player')];for(let i=0;i<s.slots.length;i++){const id=s.bench.find(id=>fdCanSub(s,i,id));if(id!=null)return {slot:i,id,side:s.id,subs:s.subs}}return null});
  assert(choice);
  await page.locator('#fdSubOut').selectOption(String(choice.slot));await page.locator('#fdSubIn').selectOption(String(choice.id));await page.locator('#fdSubConfirm').click();
+ await page.evaluate(()=>{window.__participantBefore=JSON.stringify(fdLive)});
+ await page.getByLabel('Oyuncu görünümü',{exact:true}).selectOption('off');
+ assert.equal(await page.locator('.fd-studio-squad tbody tr').count(),1);
+ assert(await page.locator('.fd-studio-squad').getByText('Oyundan çıktı',{exact:true}).isVisible());
+ await page.getByLabel('Oyuncu görünümü',{exact:true}).selectOption('all');
+ assert.equal(await page.locator('.fd-studio-squad tbody tr').count(),await page.evaluate(()=>Object.keys(fdLive.sides.find(s=>s.mine).players).length));
+ await page.getByLabel('Performans sırası',{exact:true}).selectOption('fitness');
+ assert(await page.evaluate(()=>JSON.stringify(fdLive)===__participantBefore&&__controlPitch===document.querySelector('.fd-live-pitch')));
+ await page.getByLabel('Oyuncu görünümü',{exact:true}).selectOption('pitch');
+ await page.getByLabel('Performans sırası',{exact:true}).selectOption('position');
+
  assert(await page.evaluate(q=>{const s=fdLive.sides.find(x=>x.mine),pitch=document.querySelector('.fd-live-pitch'),slot=pitch.querySelector('[data-side="'+q.side+'"][data-slot="'+q.slot+'"]');return s.subs===q.subs+1&&s.line[q.slot]===q.id&&pitch===__controlPitch&&__controlNodes.length===22&&__controlNodes.every((n,i)=>n===pitch.querySelectorAll('.fd-motion-player')[i])&&slot?.dataset.player===String(q.id)&&slot.querySelector('title').textContent===s.players[q.id].name},choice));
  await page.getByLabel('Maç olaylarını filtrele').selectOption('cards');assert.equal(await page.getByLabel('Maç olaylarını filtrele').inputValue(),'cards');assert(await page.evaluate(()=>__controlPitch===document.querySelector('.fd-live-pitch')));
  await page.locator('select[onchange^="fdLiveTactic"]').selectOption('attack');assert(await page.evaluate(()=>fdLive.sides.find(x=>x.mine).tactic==='attack'&&__controlPitch===document.querySelector('.fd-live-pitch')));
