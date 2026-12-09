@@ -16,3 +16,6 @@ Reduce instant return passes and immediate repeated decisions; shot spread now r
 
 ### Match clock and second calibration
 Explicit 45/90-minute stops, halftime resumption and switched ends; goal attribution and goalkeeper projection follow actual attacking direction. Longer decision intervals, safer passing-lane weighting, fewer speculative shots and more realistic stoppage durations. Non-kickoff restart takers now travel to the restart location. Four complete seeded matches exercised in development. Laws, restart positioning and fatigue still require refinement; no changes to live engine or release label.
+
+### Further balance and fatigue
+Lower shot frequency via possession and decision criteria, distance/pressure-sensitive aim, goalkeeper reaction reach, fatigue from movement and press intensity, and more meaningful close tackles. Six seeded complete matches sampled; still exploratory, not league-wide calibration. Real career integration remains disabled.

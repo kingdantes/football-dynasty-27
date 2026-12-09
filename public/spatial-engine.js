@@ -92,10 +92,10 @@ const FDSpatial=(()=>{
  }
  function decision(s,p){
   const g={x:p.dir===1?W:0,y:H/2},distance=dist(p,g),opp=s.players.filter(q=>q.team!==p.team),near=Math.min(30,...opp.map(q=>dist(p,q))),options=passOptions(s,p),best=options[0];
-  const quality=clamp(.18+p.finishing*.025+(24-distance)*.012-Math.max(0,4-near)*.045,.12,.83);
-  if(p.pos!=='GK'&&distance<23&&rand(s)<quality*.28){
+  const quality=clamp(.15+p.finishing*.022+(21-distance)*.012-Math.max(0,4-near)*.055,.10,.75);
+  if(p.pos!=='GK'&&distance<21&&s.tick-s.possessedSince>=7&&rand(s)<quality*.115){
    // Aim is chosen before the flight; only crossing the goal line scores.
-   const spread=6.5+(20-p.finishing)*.45+distance*.14+Math.max(0,5-near)*.65,ty=H/2+(rand(s)*2-1)*spread;
+   const spread=8+(20-p.finishing)*.55+distance*.23+Math.max(0,5-near)*.85,ty=H/2+(rand(s)*2-1)*spread;
    kick(s,p,g.x+(p.dir===1?1:-1),ty,'shot');return
   }
   if(best&&(near<3.5||s.tick-s.possessedSince>20||best.score>27||p.pos==='GK')){
@@ -121,7 +121,7 @@ const FDSpatial=(()=>{
   for(const p of s.players){
    if(p.key===f.from&&f.remaining>.35)continue;
    const dx=next.x-a.x,dy=next.y-a.y,l=dx*dx+dy*dy;if(l<1e-9)continue;
-   const t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/l,0,1),d=segmentDistance(p,a,next),radius=p.pos==='GK'?1.5:1.05;
+   const t=clamp(((p.x-a.x)*dx+(p.y-a.y)*dy)/l,0,1),d=segmentDistance(p,a,next),radius=p.pos==='GK'&&f.kind==='shot'?1.65+.055*p.anticipation:p.pos==='GK'?1.5:1.05;
    if(d<=radius&&(f.kind!=='shot'||p.team!==f.team))hits.push({p,t})
   }
   let boundary=null;
@@ -150,10 +150,10 @@ const FDSpatial=(()=>{
   s.tick++;if(s.tick===HALF){s.halfTime=true;emit(s,'halfTime',null);return s}if(s.tick>=FULL){s.finished=true;emit(s,'fullTime',null);return s}if(s.restart){restart(s);return s}
   let p=owner(s);const press=pressers(s,p);
   const loose=!p&&s.ball.flight?.kind==='loose'?s.players.reduce((a,b)=>dist(a,s.ball)<=dist(b,s.ball)?a:b):null;
-  for(const q of s.players)move(q,q===loose?s.ball:target(s,q,p,press));
+  for(const q of s.players){const before=Math.hypot(q.vx,q.vy);move(q,q===loose?s.ball:target(s,q,p,press));q.fitness=Math.max(30,q.fitness-DT*(.0014+.0022*before/speed(q))*(s.teams[q.team].press==='high'?1.16:1));const max=speed(q),v=Math.hypot(q.vx,q.vy);if(v>max){q.vx*=max/v;q.vy*=max/v}}
   if(p){s.ball.x=p.x;s.ball.y=p.y;
    const rival=s.players.filter(q=>q.team!==p.team&&dist(q,p)<1.25).sort((a,b)=>dist(a,p)-dist(b,p))[0];
-   if(rival&&rand(s)<clamp(.03+(rival.tackling-p.control)*.007,.01,.17)){s.stats[rival.team].tackles++;emit(s,'tackle',rival,{from:p.key});take(s,rival);return s}
+   if(rival&&rand(s)<clamp(.075+(rival.tackling-p.control)*.009,.015,.22)){s.stats[rival.team].tackles++;emit(s,'tackle',rival,{from:p.key});take(s,rival);return s}
    if(s.tick>=s.decisionTick)decision(s,p)
   }else if(s.ball.flight)flight(s);
   return s
