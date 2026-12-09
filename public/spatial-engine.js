@@ -47,7 +47,7 @@ const FDSpatial=(()=>{
   return Math.round(clamp(base*(delivery==='header'?.72:1)*(setPiece==='freeKick'?.7:1),.005,.88)*1000)/1000;
  }
  function tackleChance(defender,carrier){return clamp(.075+(skill(defender,'tackling')-skill(carrier,'control'))*.006+(skill(defender,'anticipation')-skill(carrier,'dribbling'))*.004+(skill(defender,'strength')-skill(carrier,'balance'))*.002,.012,.22)}
- function contactFoulRisk(defender,carrier,style,inBox=false){const base=clamp(.15+(style==='hard'?.12:style==='easy'?-.07:0)+(skill(carrier,'dribbling')-skill(defender,'tackling'))*.012,.05,.42);return base*(inBox?(style==='hard'?.65:style==='easy'?.24:.38):1)*(defender.yellow?(style==='hard'?.88:.70):1)}
+ function contactFoulRisk(defender,carrier,style,inBox=false){const base=clamp(.15+(style==='hard'?.12:style==='easy'?-.07:0)+(skill(carrier,'dribbling')-skill(defender,'tackling'))*.012,.05,.42);return base*(inBox?(style==='hard'?.45:style==='easy'?.12:.18):1)*(defender.yellow?(style==='hard'?.88:.70):1)}
  // Most contact fouls are careless; reckless/violent challenges are a smaller tail.
  function challengeSeverity(defender,style,roll){const exponent=style==='hard'?1.2:style==='easy'?2.7:2.0;return clamp(Math.pow(clamp(roll,0,1),exponent)+(10-skill(defender,'tackling'))*.004+(100-finite(defender.fitness,90))*.0005-(defender.yellow?.05:0),0,1)}
  function reactionRadius(p,kind){return kind==='shot'&&p.pos==='GK'?1.35+.052*skill(p,'anticipation')+.035*skill(p,'positioning'):p.pos==='GK'?1.5:.73+.032*skill(p,'control')}
