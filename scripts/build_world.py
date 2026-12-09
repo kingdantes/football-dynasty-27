@@ -34,10 +34,35 @@ for r in read('squad',True):
     title=s(r['club']); q=s(r.get('player_qid')); key=q or 'name:'+title+':'+s(r['player'])
     locations[key].add(title)
     sq[title][key]=r
+# Only completed 2025/26 league records with an exact player ID and club identity.
+# Missing/ambiguous statistics stay missing; no zero imputation or all-competition totals.
+evidence=C.defaultdict(set)
+stat_paths=[p for p in root.rglob('stat_club.*.parquet') if p.parent.name=='stat_club']
+if len(stat_paths)==1:
+    cols={c[0] for c in db.execute("SELECT * FROM read_parquet(?) LIMIT 0",[str(stat_paths[0])]).description}
+    required={'player_qid','club_link','club_qid','season','competition_group','apps','goals'}
+    if required <= cols:
+        assists='assists' if 'assists' in cols else 'NULL'
+        query=f"SELECT player_qid,club_link,club_qid,season,apps,goals,{assists} FROM read_parquet(?) WHERE lower(competition_group)='league' AND apps BETWEEN 1 AND 60 AND season LIKE '2025%'"
+        for q,link,cqid,season,apps,goals,assists in db.execute(query,[str(stat_paths[0])]).fetchall():
+            if not re.fullmatch(r'2025\s*[-–—/]\s*(26|2026)',s(season)) or not re.fullmatch(r'Q\d+',s(q)): continue
+            if goals is not None and not 0<=goals<=apps*3: goals=None
+            if assists is not None and not 0<=assists<=apps*3: assists=None
+            row=(apps,goals,assists)
+            if cqid: evidence[(q,'qid:'+s(cqid))].add(row)
+            if link: evidence[(q,'link:'+s(link))].add(row)
+def prior_league_record(q,title):
+    if not q: return None
+    cqid=s(clubs.get(title,{}).get('wikidata_qid'))
+    rows=set(evidence.get((q,'link:'+title),set()))
+    if cqid: rows.update(evidence.get((q,'qid:'+cqid),set()))
+    if len(rows)!=1: return None
+    apps,goals,assists=next(iter(rows))
+    return dict(apps=apps,goals=goals,assists=assists)
 def player(key,r):
     q=s(r.get('player_qid')); p=profiles.get(q,{}); b=births.get(q,{})
     raw=s(r.get('position'))
-    return dict(key=key,name=s(r['player']),nationality=s(r.get('nationality')),position=raw,birth=s(b.get('birth_date')) if b.get('precision')==11 else '',height=p.get('height_cm'),birthplace=s(p.get('birth_place')),shirt=s(r.get('shirt_number')),source=wiki(r.get('source_title') or r['club'],s(r.get('source_lang')) or 'en'))
+    return dict(key=key,name=s(r['player']),nationality=s(r.get('nationality')),position=raw,birth=s(b.get('birth_date')) if b.get('precision')==11 else '',height=p.get('height_cm'),birthplace=s(p.get('birth_place')),shirt=s(r.get('shirt_number')),priorLeague=prior_league_record(q,s(r['club'])),source=wiki(r.get('source_title') or r['club'],s(r.get('source_lang')) or 'en'))
 def gk(p):
     return bool(re.search(r'(^GK$|^G$|goalkeeper|kaleci|gardien|torwart|portero|portiere|guarda-redes)',p['position'],re.I))
 members=C.defaultdict(set)
@@ -75,6 +100,6 @@ assert len({p['key'] for l in active for c in l['clubs'] for p in c['players']})
 data=dict(schema=1,season='2026/27',asOf=str(today),source='OpenFootballBase Data 1.40.0 / Wikipedia / Wikidata',sourceURL='https://github.com/florentfougeres/OpenFootballBase-Data',license='Wikipedia CC BY-SA 4.0; Wikidata CC0. Logo rights vary by source; no image files redistributed.',leagues=leagues)
 out=pathlib.Path('public/world-data.js')
 out.write_text('window.FD_WORLD='+json.dumps(data,ensure_ascii=False,default=str,separators=(',',':')).replace('</','<\\/')+';\n',encoding='utf8')
-report=dict(countries=len({x['countryCode'] for x in leagues}),leagues=len(leagues),playableLeagues=len(active),playableCountries=len({x['countryCode'] for x in active}),clubs=sum(len(x['clubs']) for x in leagues),playableClubs=sum(len(x['clubs']) for x in active),playablePlayers=active_players,excluded=[dict(code=x['code'],reasons=x['reasons']) for x in leagues if not x['playable']],ambiguousIdentities=sum(len(v)>1 for v in locations.values()))
+report=dict(countries=len({x['countryCode'] for x in leagues}),leagues=len(leagues),playableLeagues=len(active),playableCountries=len({x['countryCode'] for x in active}),clubs=sum(len(x['clubs']) for x in leagues),playableClubs=sum(len(x['clubs']) for x in active),playablePlayers=active_players,playersWithPriorLeague=sum(bool(p['priorLeague']) for l in active for c in l['clubs'] for p in c['players']),priorLeagueCoverageByLeague={l['code']:sum(bool(p['priorLeague']) for c in l['clubs'] for p in c['players']) for l in active},excluded=[dict(code=x['code'],reasons=x['reasons']) for x in leagues if not x['playable']],ambiguousIdentities=sum(len(v)>1 for v in locations.values()))
 pathlib.Path('world-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
 print(json.dumps(report,ensure_ascii=False,indent=2))
