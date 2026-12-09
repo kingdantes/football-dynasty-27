@@ -390,3 +390,18 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-prep-player b{color:var(--accent)}.fd-prep-player span{overflow-wrap:anywhere}.fd-prep-player small{font-variant-numeric:tabular-nums}
 .fd-opposition details{margin-top:12px}.fd-opposition summary{cursor:pointer;font-weight:700;padding:8px 0}
 @media(max-width:650px){.fd-prep-recs,.fd-prep-lines{grid-template-columns:1fr}}
+
+/* Historical shot analytics — all values derive from recorded shot events. */
+.fd-shot-analytics{margin:12px 0;min-width:0}
+.fd-shot-legend{display:flex;flex-wrap:wrap;gap:7px 14px;margin:10px 0;font-size:12px}
+.fd-shot-legend span{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+.fd-shot-legend i{display:inline-block;flex:none;width:12px;height:4px;border-radius:3px}
+.fd-shot-legend span:last-child i{outline:1px dashed var(--mut);outline-offset:2px}
+.fd-xg-flow{display:block;width:100%;height:auto;max-height:340px}
+.fd-shot-intervals{display:grid;gap:8px;margin:10px 0 16px}
+.fd-shot-interval{display:grid;grid-template-columns:52px minmax(0,1fr) 78px;align-items:center;gap:7px;font-size:11px;font-variant-numeric:tabular-nums}
+.fd-shot-interval>span{text-align:right}
+.fd-shot-interval-bars{display:flex;flex-direction:column;gap:3px;background:var(--surface);padding:4px;border-radius:4px}
+.fd-shot-interval-bars span{display:block;height:6px;border-radius:2px}
+.fd-shot-map-card{min-width:0}.fd-shot-map-card .fd-shotmap{width:100%;max-height:260px}
+@media(max-width:400px){.fd-shot-interval{grid-template-columns:45px minmax(0,1fr) 66px;gap:4px;font-size:10px}}
