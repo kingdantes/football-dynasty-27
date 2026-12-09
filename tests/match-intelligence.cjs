@@ -722,3 +722,5 @@ assert(run('(()=>{const a={pos:"GK",fitness:100},b={pos:"RW",fitness:100},c={pos
 console.log('Continuous presentation: start continuity, role-specific bounded motion, pass receiver synchronization, keeper anchor and immutable data passed');
 
 assert(run('(()=>{const scene={ball:[{p:[0,0],t:0},{p:[1,1],t:.2,kind:"receive",carrier:"a"},{p:[2,2],t:.5,kind:"carry",carrier:"a"},{p:[4,4],t:.7,kind:"pass",carrier:"b"},{p:[5,5],t:1,kind:"carry",carrier:"b"}]};return fdSceneCarrierAt(scene,.1)===null&&fdSceneCarrierAt(scene,.3)==="a"&&fdSceneCarrierAt(scene,.6)===null&&fdSceneCarrierAt(scene,.8)==="b"&&fdSceneCarrierAt(scene,1)==="b"})()'));
+
+require('./spatial-engine.cjs');

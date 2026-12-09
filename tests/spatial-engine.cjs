@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict'),F=require('../public/spatial-engine.js');
+const positions=['GK','LB','CB','CB','RB','DM','CM','AM','LW','RW','ST'];
+function team(id,home,press='normal'){return {id,press,players:positions.map((pos,i)=>({id:id*100+i,pos,x:home?[6,23,20,20,23,35,43,54,62,62,70][i]:105-[6,23,20,20,23,35,43,54,62,62,70][i],y:[34,10,24,44,58,34,22,42,8,60,34][i],fitness:90,passing:13,finishing:13,ability:70}))}}
+const input=[team(1,true),team(2,false,'high')],raw=JSON.stringify(input),a=F.create(input,123),b=F.create(input,123);
+for(let i=0;i<3000;i++){const prior=a.players.map(p=>({x:p.x,y:p.y})),stopped=!!a.restart;F.step(a);F.step(b);for(const [j,p] of a.players.entries()){assert(Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=1&&p.x<=104&&p.y>=1&&p.y<=67);if(!stopped)assert(Math.hypot(p.x-prior[j].x,p.y-prior[j].y)<=F.speed(p)*F.DT+1e-7)}assert(Number.isFinite(a.ball.x)&&Number.isFinite(a.ball.y));if(a.ball.owner)assert(a.players.some(p=>p.key===a.ball.owner))}
+assert.deepEqual(a,b);assert.equal(JSON.stringify(input),raw);assert(a.stats.some(x=>x.passes>0));assert(a.stats.every(x=>x.completed<=x.passes&&x.onTarget<=x.shots));
+assert.equal(F.segmentDistance({x:5,y:2},{x:0,y:0},{x:10,y:0}),2);
+const s=F.create(input,7),p=s.players.find(p=>p.team===0&&p.pos==='ST');p.x=90;p.y=34;s.players.filter(q=>q.team===1).forEach(q=>q.x=70);assert(F.offside(s,{...p,x:60},p,90));assert(!F.offside(s,{...p,x:95},p,90));
+assert(F.speed({...p,fitness:40})<F.speed({...p,fitness:100}));
+function shot(y,keeper){const s=F.create(input,99);for(const p of s.players){p.x=40;p.y=5;p.vx=p.vy=0}if(keeper){const k=s.players.find(p=>p.team===1&&p.pos==='GK');k.x=103;k.y=y;}s.ball={x:102,y,vx:24,vy:0,owner:null,flight:{kind:'shot',team:0,from:'0:110',receiver:null,tx:106,ty:y,remaining:1}};s.stats[0].shots=1;F.step(s);return s}
+assert.equal(shot(34,false).score[0],1);assert.equal(shot(20,false).score[0],0);assert.equal(shot(34,true).stats[1].saves,1);assert.equal(shot(34,true).score[0],0);
+console.log('Spatial experimental kernel: 3000 deterministic steps, continuous bounded motion, immutable source, offside, actual goal crossing and keeper interception passed');
