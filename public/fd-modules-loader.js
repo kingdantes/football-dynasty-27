@@ -39,6 +39,9 @@
     'shooting-detail.js',
     'objective-tracker.js',
     'value-tracker.js',
+    'pressing-depth.js',
+    'defense-depth.js',
+    'season-summary.js',
     'setpiece-depth.js',
     'youth-pathway.js',
     'media-interaction.js',
@@ -50,7 +53,10 @@
     'contract-satisfaction.js',
     'shooting-detail.js',
     'objective-tracker.js',
-    'value-tracker.js'
+    'value-tracker.js',
+    'pressing-depth.js',
+    'defense-depth.js',
+    'season-summary.js'
   ];
   let loaded = 0;
   function loadNext() {
