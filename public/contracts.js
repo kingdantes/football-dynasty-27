@@ -169,7 +169,7 @@ function fdSubmitDeal(id){const p=playerById(id),c=me(),t=fdReadDeal(),reason=fd
  }
 }
 const fdDealOldMove=move;
-move=function(p,b,fee,wage,years){delete p.fdTerm;delete p.fdRoleTrack;fdDealOldMove(p,b,fee,wage,years)};
+move=function(p,b,fee,wage,years){delete p.fdTerm;delete p.fdRoleTrack;delete p.fdTransferRequest;fdDealOldMove(p,b,fee,wage,years)};
 const fdDealWillingness=willingness;
 willingness=function(p,c,w){if(S?.fdDeals&&(S.fdDeals.loans.some(x=>x.player===p.id)||S.fdDeals.pre.some(x=>x.player===p.id)))return 0;return fdDealWillingness(p,c,w)};
 const fdDealFin=clubFinances;

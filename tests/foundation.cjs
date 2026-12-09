@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({console});const run=s=>vm.runInContext(s,ctx,{timeout:2000});
-run('let S=null;let playerProfile=()=>{},offerDialog=()=>{},move=()=>{},advance=()=>{},fdMatchReport=()=>{},endSeason=()=>{},fdRolesPage=()=>null,fdEliteDashboard=()=>null');
+run('let S=null;let playerProfile=()=>{},offerDialog=()=>{},move=()=>{},advance=()=>{},fdMatchReport=()=>{},endSeason=()=>{},fdRolesPage=()=>null,fdEliteDashboard=()=>null,fdSquadMoodPanel=()=>null');
 run(fs.readFileSync('public/foundation.js','utf8'));
 const html=fs.readFileSync('public/index.html','utf8');run(html.slice(html.indexOf('function fdMarketNameKey('),html.indexOf('function fdMarketSortRows(')));
 assert.equal(run('fdFoundationSystems.length'),41);
@@ -83,3 +83,8 @@ assert(run('(()=>{const t=[{id:1,pos:"CM",locked:true},{id:2,pos:"ST"},{id:3,pos
 assert(run('(()=>{const c={id:1,cash:1e6,budget:5e5,revenue:1e6},a={id:2,club:3,fee:1e5,wage:1000,interest:80,sellerSize:17},b={...a,id:3},before=JSON.stringify([c,a,b]),q=fdCompletionTransferPlan([a,b],c,600000,20000,true);return q.ok&&q.fee===200000&&q.annual===24000&&q.threeYear===272000&&Math.abs(q.payrollRoom-56000)<.001&&JSON.stringify([c,a,b])===before})()'));
 assert(run('(()=>{const c={id:1,cash:1e6,budget:150000,revenue:1e6},a={id:2,club:3,fee:1e5,wage:1000,interest:50,sellerSize:16},b={...a,id:3,interest:80};const q=fdCompletionTransferPlan([a,b],c,680000,0,false);return !q.ok&&q.issues.length===3&&q.checks[0].issues.length===2&&q.checks[1].issues.length===1&&fdCompletionTransferPlan([a,a],c,0,0,true)===null})()'));
 console.log('Completion: portfolio cost, aggregate seller depth, individual interest, budget/payroll and read-only plan passed');
+
+assert(run('(()=>{const p={id:1,club:1,fdTerm:{role:"star"},morale:60,ambition:80,loyalty:50},bad={status:{unhappy:true}},good={status:{unhappy:false}};for(let i=0;i<3;i++)if(fdCompletionRequestStep(p,bad,true,100+i))return false;const before=JSON.stringify(p);if(fdCompletionRequestStep(p,bad,false,104)!==null||JSON.stringify(p)!==before)return false;if(fdCompletionRequestStep(p,bad,true,105)!=="requested"||fdCompletionActiveRequests([p]).length!==1)return false;if(fdCompletionRequestStep(p,bad,true,106)!==null)return false;for(let i=0;i<2;i++)if(fdCompletionRequestStep(p,good,true,107+i))return false;return fdCompletionRequestStep(p,good,true,109)==="withdrawn"&&!p.fdTransferRequest})()'));
+assert(run('(()=>{const p={id:1,club:1,fdTerm:{role:"star"},morale:80,ambition:60,loyalty:90},bad={status:{unhappy:true}};for(let i=0;i<8;i++)fdCompletionRequestStep(p,bad,true,100+i);if(fdCompletionActiveRequests([p]).length)return false;p.morale=55;if(fdCompletionRequestStep(p,bad,true,110)!=="requested")return false;p.club=2;return fdCompletionActiveRequests([p]).length===0})()'));
+assert(run('(()=>{const p={wage:1000},b={wage:1200,agent:800,years:3,role:"starter"},raw=JSON.stringify([p,b]),q=fdCompletionAgentPackages(p,b);return q.length===3&&q[0].total===44000&&q[1].agent<q[0].agent&&q[2].years===4&&q[2].wage<=q[0].wage&&q.every(x=>x.total===x.wage*12*x.years+x.agent)&&JSON.stringify([p,b])===raw})()'));
+console.log('Completion: sustained match-based transfer requests, recovery, club isolation and fictional agent packages passed');

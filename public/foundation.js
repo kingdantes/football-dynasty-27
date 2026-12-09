@@ -1646,6 +1646,61 @@ function fdCompletionPlanPanel(c){
  return '<section class="card fd-transfer-plan"><div class="fd-kicker">SPORTİF PLANLAMA</div><h3>Toplu transfer planı · '+rows.length+' futbolcu</h3><p class="muted">Kalıcı transfer, tahmini peşin bonservis, varsayılan %20 maaş artışı (yuvarlanmış), 3 yıl, prim ve komisyon hariç. Bu bir senaryodur; teklifler gönderilmez. Gerçek teklif ayrıca doğrulanır.</p><div class="cards">'+metric('Peşin bonservis',money(plan.fee))+metric('Yıllık ek maaş',money(plan.annual))+metric('3 yıl toplam maliyet',money(plan.threeYear))+metric('Kalan bütçe',money(plan.budgetLeft))+metric('Kalan nakit',money(plan.cashLeft))+metric('Yıllık maaş kapasitesi',money(plan.payrollRoom))+'</div><p class="notice" role="status">'+result+'</p>'+table(['Futbolcu','Bonservis','Aylık maaş','Temel kontrol','İşlem'],rows.map((r,i)=>({cells:[esc(picks[i].name),money(r.fee),money(r.wage),plan.checks[i].issues.length?plan.checks[i].issues.map(esc).join(' · '):'Görüşülebilir','<button onclick="offerDialog('+r.id+')">Görüşmeyi aç</button>']})))+'<small>Satıcı kadro ve maaş sınırları toplu olarak kontrol edilir. Diğer kulüplerin eşzamanlı kararları ve pazarlık sonucunu öngörmez.</small></section>';
 }
 
+
+/* Eligible-match transfer requests, for the managed solo club only. No forced transfers. */
+function fdCompletionRequestStep(p,concern,eligible,when){
+ if(!p||!eligible||!Number.isSafeInteger(when)||!Number.isSafeInteger(p.club)||p.club<=0)return null;
+ const role=p.fdTerm?.role,old=p.fdTransferRequest;
+ if(!role||!concern?.status){if(old)delete p.fdTransferRequest;return null}
+ const previous=old?.club===p.club&&old.role===role?old:null;
+ if(!concern.status.unhappy&&!previous)return null;
+ const x=previous?{...previous}:{club:p.club,role,unhappy:0,recovered:0,active:false,requested:null};
+ let event=null;
+ if(concern.status.unhappy){
+  x.unhappy=Math.min(12,x.unhappy+1);x.recovered=0;
+  const ambitious=(p.ambition??60)>=80,loyal=(p.loyalty??60)>=80,threshold=4+Number(loyal);
+  if(!x.active&&x.unhappy>=threshold&&(p.morale<=65||ambitious)){x.active=true;x.requested=when;event='requested'}
+ }else{
+  x.unhappy=0;x.recovered=Math.min(3,x.recovered+1);
+  if(x.recovered>=3){event=x.active?'withdrawn':null;delete p.fdTransferRequest;return event}
+ }
+ p.fdTransferRequest=x;return event;
+}
+function fdCompletionActiveRequests(team){
+ return team.filter(p=>p.fdTransferRequest?.active===true&&p.fdTransferRequest.club===p.club&&p.fdTransferRequest.role===p.fdTerm?.role&&p.club>0).slice().sort((a,b)=>a.fdTransferRequest.requested-b.fdTransferRequest.requested||a.id-b.id);
+}
+function fdCompletionRequestPanel(c){
+ if(!c||S.fdShared)return '';
+ const team=roster(c.id),rows=fdCompletionActiveRequests(team),listed=fdSportClub(S,c.id)?.listed||[];
+ return '<section class="card fd-request-desk"><div class="fd-kicker">SOYUNMA ODASI</div><h3>Transfer talepleri · '+rows.length+'</h3><p class="muted">Süregelen sözleşme rolü memnuniyetsizliği, moral ve kurgusal kişilik özellikleri talebi tetikleyebilir. Yalnızca uygun maçlar sayılır; üç memnun uygun maçtan sonra talep geri çekilebilir. Otomatik satış, maaş değişimi veya kadro cezası uygulanmaz.</p>'+(rows.length?table(['Oyuncu','Gerekçe','Sonraki adım'],rows.map(p=>{const q=p.fdTransferRequest,w=fdRoleStatus(p),pct=v=>Number.isFinite(v)?Math.round(v*100)+'%':'—';return {cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>','Forma beklentisi '+pct(w?.target)+' · Son uygun maçlar '+pct(w?.share)+' · Moral '+p.morale+'%','<button onclick="fdSportToggleList('+p.id+')">'+(listed.includes(p.id)?'Satış listesinden çıkar':'Satış listesine al')+'</button> <button onclick="fdRenewDialog('+p.id+')">Sözleşmeyi görüş</button>']}})):'<p>Şu anda etkin bir transfer talebi yok.</p>')+'</section>';
+}
+const fdCompletionMoodBefore=fdSquadMoodPanel;
+fdSquadMoodPanel=function(c){return fdCompletionMoodBefore(c)+fdCompletionRequestPanel(c)};
+
+/* Alternative fictional-agent packages use the same real offer form and acceptance rules. */
+function fdCompletionAgentPackages(p,base){
+ if(!p||!base||![p.wage,base.wage,base.agent].every(Number.isFinite)||p.wage<0||base.wage<800||base.agent<0||!Number.isInteger(base.years)||base.years<1||base.years>5)return [];
+ const round=v=>Math.max(800,Math.ceil(v/100)*100),commission=v=>Math.max(0,Math.round(v/100)*100);
+ const choices=[
+ {key:'standard',title:'Temsilci önerisi',wage:base.wage,agent:base.agent,years:base.years,role:base.role},
+ {key:'salary',title:'Yüksek maaş, düşük komisyon',wage:round(base.wage*1.06),agent:commission(base.agent*.35),years:base.years,role:base.role},
+ {key:'security',title:'Uzun sözleşme, daha düşük maaş',wage:round(Math.max(p.wage*.95,base.wage*.95)),agent:commission(base.agent*1.15),years:Math.min(5,base.years+1),role:base.role}
+ ];
+ return choices.map(q=>({...q,total:q.wage*12*q.years+q.agent}));
+}
+function fdCompletionAgentSelect(id,key){
+ const p=playerById(id),c=me();if(!p||!c||p.club===c.id||S.fdShared||S.manager.retired||$('fdDealType')?.value==='loan')return;
+ const q=fdCompletionAgentPackages(p,fdMegaAgent(p)).find(x=>x.key===key);if(!q||!$('wage')||!$('fdAgent')||!$('years')||!$('fdRole'))return;
+ $('wage').value=q.wage;$('fdAgent').value=q.agent;$('years').value=q.years;$('fdRole').value=q.role;fdPreviewDeal(id);
+ const label=$('fdAgentPackageStatus');if(label)label.textContent=q.title+' forma aktarıldı. Henüz teklif gönderilmedi.';
+}
+function fdCompletionAgentPanel(p){
+ const a=fdMegaAgent(p),choices=fdCompletionAgentPackages(p,a);
+ return '<div class="card fd-agent-options"><h3>Temsilciyle alternatif şartlar</h3><p>'+esc(a.name)+' · '+esc(a.style)+' · Kurgusal ajans. Aşağıdaki seçenekler pazarlık taslağıdır; temsilci veya kulüp tarafından kabul edilmiş değildir. Kiralık görüşmede kullanılmaz.</p><div class="fd-agent-packages">'+choices.map(q=>'<article><h4>'+esc(q.title)+'</h4><small>'+q.years+' yıl · '+esc(fdRolesContract[q.role])+'</small><p>Aylık '+money(q.wage)+'<br>Komisyon '+money(q.agent)+'</p><strong>'+money(q.total)+'</strong><small>Toplam sabit sözleşme maliyeti</small><button onclick="fdCompletionAgentSelect('+p.id+',\''+q.key+'\')">Bu şartları uygula</button></article>').join('')+'</div><p id="fdAgentPackageStatus" role="status"></p><small>Bonservis, performans primleri ve diğer ücretler hariç. Mevcut transfer kuralları her seçeneği yeniden değerlendirir.</small></div>';
+}
+const fdCompletionAgentBefore=offerDialog;
+offerDialog=function(id){fdCompletionAgentBefore(id);const p=playerById(id),c=me();if(p&&c&&p.club!==c.id&&!S.fdShared&&$('fdDealType'))$('modalContent').insertAdjacentHTML('beforeend',fdCompletionAgentPanel(p))};
+
 // Stable item IDs track the original grouped list, not invented completion percentages.
 // Audio is excluded by the manager's explicit silent-game requirement.
 function fdCompletionItems(systems){

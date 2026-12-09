@@ -371,6 +371,11 @@ function fdApplyMatch(m,a,b){
    let x=s.players[p.id];if(typeof fdDevMarkSenior==='function')fdDevMarkSenior(p,c,x?.minutes||0);if(!S.fdShared&&typeof fdCompetitionContext!=='undefined'&&fdCompetitionContext==='league')fdLeagueExposureStep(p,c.id,x?.minutes||0);
    const eligible=!wasSuspended&&!p.injury&&!x?.injury&&(p.fitness>=70||x?.minutes>=45);
    const concern=fdRoleMatch(p,x?.minutes||0,eligible);
+   if(!S.fdShared&&c.id===S.manager.club&&typeof fdCompletionRequestStep==='function'){
+    const request=fdCompletionRequestStep(p,concern,eligible,S.year*52+S.week);
+    if(request==='requested')log(p.name+' sürekli forma süresi endişesi nedeniyle transfer talebinde bulundu.');
+    else if(request==='withdrawn')log(p.name+' transfer talebini geri çekti.');
+   }
    if(concern?.newConcern&&c.id===S.manager.club)log(p.name+' sözleşmesindeki oynama süresi beklentisinden memnun değil.');
    if(concern?.resolved&&c.id===S.manager.club)log(p.name+' forma süresi endişesini geride bıraktı.');
    if(!x||!x.minutes){if(!p.fdTerm?.role&&p.ability>=c.quality&&!p.injury&&!wasSuspended)p.morale=clamp(p.morale-1,20,100);continue}

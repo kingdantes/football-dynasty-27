@@ -143,6 +143,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.locator('#fdSaleCounter').fill('999999999');await page.getByRole('button',{name:'Karşı teklif gönder',exact:true}).click();assert((await page.locator('#fdSaleCounterResult').textContent()).includes('kabul etmiyor'));assert.equal(await page.evaluate(()=>playerById(__saleTest.id).club),await page.evaluate(()=>__saleTest.club));
  await page.evaluate(()=>{fdSaleOptions=window.__saleOptions;closeModal()});
  await page.getByRole('button',{name:'Teknik ekip',exact:true}).first().click();
+ assert(await page.locator('.fd-request-desk').isVisible());
  await page.getByRole('button',{name:'Konuş',exact:true}).first().click();
  await page.locator('#fdQuestion').fill('En iyi ilk 11 kimlerden oluşmalı?');
  await page.locator('#modalContent').getByRole('button',{name:'Gönder',exact:true}).click();
@@ -180,7 +181,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:'Sonraki',exact:true}).click();assert.equal(await page.evaluate(()=>marketPage),1);
  await page.locator('#fdMarketForm [name="query"]').fill('___no_such_football_player___');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();assert.equal(await page.evaluate(()=>marketPage),0);assert(await page.getByText('Arama kriterlerine uygun oyuncu bulunamadı.',{exact:false}).isVisible());
  await page.getByRole('button',{name:'Filtreleri temizle',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),50);
- await page.getByRole('button',{name:'Teklif yap',exact:true}).first().click();assert(await page.locator('#fdDealType').isVisible());assert(await page.locator('#fdDeferred').isVisible());await page.getByRole('button',{name:'Öneriyi forma uygula',exact:true}).click();assert(Number(await page.locator('#fdAgent').inputValue())>0);await page.evaluate(()=>closeModal());
+ await page.getByRole('button',{name:'Teklif yap',exact:true}).first().click();assert(await page.locator('#fdDealType').isVisible());assert(await page.locator('#fdDeferred').isVisible());await page.getByRole('button',{name:'Öneriyi forma uygula',exact:true}).click();assert(Number(await page.locator('#fdAgent').inputValue())>0);
+ assert.equal(await page.locator('.fd-agent-packages article').count(),3);
+ const agentBefore=await page.evaluate(()=>JSON.stringify(S));
+ await page.locator('.fd-agent-packages article').nth(1).getByRole('button',{name:'Bu şartları uygula',exact:true}).click();
+ assert((await page.locator('#fdAgentPackageStatus').textContent()).includes('Henüz teklif gönderilmedi'));
+ assert.equal(await page.evaluate(()=>JSON.stringify(S)),agentBefore);
+ await page.evaluate(()=>closeModal());
  await page.getByRole('button',{name:'Antrenman',exact:true}).click();assert(await page.getByText('Bireysel planlar',{exact:true}).isVisible());assert(await page.getByRole('heading',{name:'Yeni mevki eğitimi',exact:true}).isVisible());assert(await page.getByRole('heading',{name:'Altyapı ve genç oyuncu yolu',exact:true}).isVisible());
  await page.getByRole('button',{name:'Yönetim & basın',exact:true}).click();await page.getByRole('button',{name:'Basın toplantısı düzenle',exact:true}).click();await page.locator('#modalContent .feed button').first().click();assert(await page.getByText('Basın toplantısı tamamlandı.',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Milli takımlar',exact:true}).click();assert(await page.locator('#fdNation').isVisible());

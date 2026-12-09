@@ -498,3 +498,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-selection-report{margin:12px 0}.fd-selection-report td:last-child{white-space:normal;min-width:160px}.fd-selection-report td:first-child button{white-space:normal;text-align:left}
 
 .fd-transfer-plan{margin:12px 0}.fd-transfer-plan .cards{grid-template-columns:repeat(3,minmax(0,1fr))}.fd-transfer-plan td:nth-child(4){white-space:normal;min-width:140px}@media(max-width:650px){.fd-transfer-plan .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.fd-agent-packages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.fd-agent-packages article{border:1px solid var(--line);padding:12px;border-radius:10px;display:flex;flex-direction:column;gap:6px;min-width:0}.fd-agent-packages article h4,.fd-agent-packages article p{margin:0}.fd-agent-packages article button{margin-top:auto}.fd-request-desk td:last-child{white-space:normal;min-width:150px}@media(max-width:650px){.fd-agent-packages{grid-template-columns:1fr}}
