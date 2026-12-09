@@ -431,3 +431,14 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-replay-range{width:100%;min-width:0;margin:0}
 .fd-replay-progress{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:400px){.fd-replay .fd-replay-scrub{grid-template-columns:minmax(0,1fr) 34px}.fd-replay-scrub input{grid-column:1}.fd-replay-progress{grid-column:2}}
+
+/* Broadcast camera and selected-pass overlay; independent of simulation time. */
+.fd-camera-controls{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0 9px}
+.fd-camera-controls label{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mut)}
+.fd-camera-controls select{max-width:100%;font-size:12px;min-height:34px;padding:4px 8px}
+.fd-carrier-ring{visibility:hidden}.fd-motion-player[data-carrier=true] .fd-carrier-ring{visibility:visible}
+.fd-pitch-name{display:none;fill:#fff;font-size:2.25px;font-weight:700;paint-order:stroke;stroke:#112826;stroke-width:.7;stroke-linejoin:round;pointer-events:none}
+.fd-studio-pitch[data-names=all] .fd-pitch-name,.fd-studio-pitch[data-names=carrier] .fd-motion-player[data-carrier=true] .fd-pitch-name{display:block}
+.fd-chain-trail,.fd-chain-flight{pointer-events:none}.fd-chain-flight{transform-box:view-box;transform-origin:0 0}
+.fd-chain-caption{min-height:1.4em;overflow-wrap:anywhere;color:#e0c58d;line-height:1.45;font-size:11px;margin:8px 0 4px}
+@media(prefers-reduced-motion:reduce){.fd-chain-flight{display:none!important}}
