@@ -40,6 +40,11 @@ function fdMotionCoordinates(m,s,i){
  const [x,y]=fdPitchXY(s,i),v=m.visual||{x:50,y:50},pos=s.slots[i],own=v.team===s.id,dir=s.home?1:-1;
  const bx=Number.isFinite(v.x)?v.x:50,by=Number.isFinite(v.y)?v.y:50;
  if(v.team===s.id&&v.carrier!=null&&v.carrier===s.line?.[i]&&pos!=='GK'&&['possession','shot'].includes(v.kind))return [8+clamp(bx-2*dir,3,97)*1.04,8+clamp(by,3,97)*.64];
+ // The new model displays the same role-aware targets used by the pass engine.
+ if(m.telemetry&&s.line?.[i]!=null&&pos!=='GK'){
+  const [tx,ty]=fdRoleMovement(s,i,own,m.minute||0);
+  return [8+tx*1.04,8+ty*.64];
+ }
  // Anchor the goalkeeper and use slot-specific movement for outfield players.
  if(pos==='GK')return [8+clamp(x,3,97)*1.04,8+clamp(50+(by-50)*.16,32,68)*.64];
  const defense=['CB','LB','RB'].includes(pos),wide=['LB','RB','LM','RM','LW','RW'].includes(pos);
