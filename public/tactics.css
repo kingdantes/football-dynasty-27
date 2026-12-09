@@ -566,3 +566,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-transfer-cost details{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px}
 .fd-transfer-cost summary{cursor:pointer}.fd-transfer-cost input{max-width:110px}
 @media(max-width:480px){.fd-transfer-cost .metric{font-size:16px}.fd-transfer-cost .cards .card{padding:8px}}
+
+/* Negotiation comparison desk */
+.fd-negotiation-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fd-negotiation-slot{display:flex;flex-direction:column;gap:7px;padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0;background:rgba(127,150,170,.05)}
+.fd-negotiation-slot strong{font-size:20px;overflow-wrap:anywhere}.fd-negotiation-slot .toolbar{margin-top:auto}
+.fd-negotiation details{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px}.fd-negotiation summary{cursor:pointer}
+@media(max-width:900px){.fd-negotiation-grid{grid-template-columns:1fr}}
