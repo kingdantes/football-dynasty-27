@@ -259,3 +259,16 @@ assert(run('fdMarketBuiltin("bosman").status==="bosman"&&fdMarketBuiltin("young"
 assert(run('fdMarketPrefNormalize({view:"cards",saved:Array(9).fill({name:"A",filter:{}})}).saved.length===6'));
 assert(run('fdMarketSortRows([{id:1,value:10,wage:200},{id:2,value:20,wage:100}],"wage")[0].id===2'));
 console.log('Transfer workspace: scan summary, budget parity, presets, bounded saved filters and salary sorting passed');
+
+run(slice(cupSrc,'function fdContGroupBuild(','function fdContGroupRound('));
+assert(run('(()=>{const f=fdContGroupBuild(Array.from({length:32},(_,i)=>i+1));return f.groups.length===8&&new Set(f.groups.flatMap(g=>g.teams)).size===32})()'));
+assert(run('fdContGroupBuild([1,2,3,4,5,6,7])===null&&fdContGroupBuild(Array.from({length:30},(_,i)=>i+1)).groups.length===4'));
+assert(run('(()=>{const t=[1,2,3,4],pairs=[0,1,2].flatMap(i=>fdContGroupPairs(t,i));return new Set(pairs.map(x=>x.slice().sort().join())).size===6&&[0,1,2].every(i=>new Set(fdContGroupPairs(t,i).flat()).size===4)})()'));
+assert(run('(()=>{const f=fdContGroupBuild([1,2,3,4,5,6,7,8]),g=f.groups[0];fdContGroupResult(g,g.teams[0],g.teams[1],1,1);return g.rows[g.teams[0]].pts===1&&g.rows[g.teams[1]].pts===1&&fdContQualifiers(f.groups).length===4})()'));
+const negotiationSrc=fs.readFileSync('public/contracts.js','utf8');
+run(slice(negotiationSrc,'function fdNegotiationFeePlans(','let fdNegotiationCurrent='));
+assert(run('fdNegotiationFeePlans(1000000,"permanent").every(p=>p.fee+.92*p.deferred>=949999.99)'));
+assert(run('fdNegotiationFeePlans(1000000,"loan").every(p=>p.deferred===0)&&fdNegotiationFeePlans(1000000,"pre")[0].fee===0'));
+assert(run('fdNegotiationFeePlans(1000000,"permanent",500000).some(p=>p.fee===500000&&p.deferred===0)'));
+assert(run('fdNegotiationWages({wage:10000},"loan",20000).every(w=>w<=10000&&w>=800)'));
+console.log('Continental group draws, points, qualifiers and negotiation fee/wage plans passed');
