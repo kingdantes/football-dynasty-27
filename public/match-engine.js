@@ -451,12 +451,22 @@ function fdMatchBase(a,b){
  if(m&&m.year===S.year&&m.week===S.week&&m.a===a.id&&m.b===b.id){fdPendingMatch=null;fdApplyMatch(m,a,b);return}
  const fresh=fdCreateMatch(a,b),result=fdSpatialLeagueResult(fresh)||fdRunMatch(fresh);fdApplyMatch(result,a,b);
 }
+function fdSpatialLiveCurrent(m,career){
+ if(fdLive!==m||S!==career||m.year!==S.year||m.week!==S.week||S.fdShared||S.worldVersion!==5)return false;
+ const f=fdLeagueFixtureNow(me());return !!f&&f[0]===m.a&&f[1]===m.b
+}
+function fdSpatialOpenLive(m){
+ if(!fdSpatialCareerEnabled||S.fdShared||S.worldVersion!==5||typeof FDSpatialView==='undefined'||typeof FDSpatialCareer==='undefined'||typeof FDSpatial==='undefined')return false;
+ const career=S;
+ try{return FDSpatialView.openCareer(m,{current:()=>fdSpatialLiveCurrent(m,career),finish:result=>{if(!fdSpatialLiveCurrent(m,career))throw Error('Maç artık geçerli değil');fdLive=result;fdLiveFinish()},cancel:()=>{if(fdLive===m)fdLiveCancel()}})}
+ catch(error){console.warn('Spatial live trial could not start',error);return false}
+}
 function fdLiveStart(){
  let c=me(),f=fdLeagueFixtureNow(c);if(!f||S.manager.retired||fdLive)return;
  const a=club(f[0]),b=club(f[1]),pool=roster(a.id).concat(roster(b.id)),original=pool.map(p=>[p,p.fitness,p.injury]),recovery={};
  try{for(let p of pool){p.fitness=clamp(p.fitness+rnd(8,15),0,100);p.injury=Math.max(0,p.injury-1);recovery[p.id]=[p.fitness,p.injury]}fdLive=fdCreateMatch(a,b,true);fdLive.recovery=recovery}
  finally{for(let [p,fitness,injury] of original){p.fitness=fitness;p.injury=injury}}
- fdLiveRender();
+ if(!fdSpatialOpenLive(fdLive))fdLiveRender();
 }
 function fdLiveSubChoices(s,slot){
  if(!Number.isInteger(slot)||slot<0||slot>=s.slots.length)return [];
