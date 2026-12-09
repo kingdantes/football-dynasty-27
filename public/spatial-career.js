@@ -30,11 +30,11 @@ const FDSpatialCareer=(()=>{
   const name=(team,id)=>out.sides[team]?.players[id]?.name||'';
   for(const e of state.careerEvents){
    if(out.events.length>=170)break;
-   const team=e.type==='goal'?e.scoringTeam:e.team;if(team!==0&&team!==1){if(e.type==='halfTime')out.events.push({minute:45,team:out.sides[0].id,kind:'half',player:'',detail:'Devre arası'});continue}
-   const minute=Math.min(duration,Math.max(1,Math.ceil(e.second/60)-(e.second>2700?Math.round(state.clock.firstExtra/300):0)));
-   out.events.push({minute,team:out.sides[team].id,kind:e.type==='substitution'?'sub':e.type,player:name(e.team,e.player),detail:e.type==='goal'?(e.team!==team?'Kendi kalesine':e.assist!==null&&e.assist!==undefined?'Asist: '+name(team,e.assist):''):e.type==='red'&&e.secondYellow?'İkinci sarı kart':e.type==='substitution'?name(team,e.out):''});
+   const team=e.type==='goal'?e.scoringTeam:e.team;if(team!==0&&team!==1){if(e.type==='halfTime'||e.type==='extraTime')out.events.push({minute:e.minute??45,period:e.period,addedMinute:e.addedMinute||0,team:out.sides[0].id,kind:'half',player:'',detail:e.type==='extraTime'?'Uzatma başlıyor':e.period===3?'Uzatma devre arası':'Devre arası'});continue}
+   const minute=Math.min(duration,Math.max(1,e.minute??Math.ceil(e.second/60)));
+   out.events.push({minute,period:e.period,addedMinute:e.addedMinute||0,team:out.sides[team].id,kind:e.type==='substitution'?'sub':e.type,player:name(e.team,e.player),detail:e.type==='goal'?(e.team!==team?'Kendi kalesine':e.assist!==null&&e.assist!==undefined?'Asist: '+name(team,e.assist):''):e.type==='red'&&e.secondYellow?'İkinci sarı kart':e.type==='substitution'?name(team,e.out):''});
   }
-  out.shotLog=state.shotRecords.map(r=>({minute:r.minute,team:out.sides[r.team].id,player:name(r.team,r.player),creator:r.creator===null?'':name(r.team,r.creator),kind:r.kind,xg:r.xg,on:r.on,goal:r.goal,x:r.x,y:r.y}));
+  out.shotLog=state.shotRecords.map(r=>({minute:r.minute,period:r.period,addedMinute:r.addedMinute||0,team:out.sides[r.team].id,player:name(r.team,r.player),creator:r.creator===null?'':name(r.team,r.creator),kind:r.kind,xg:r.xg,on:r.on,goal:r.goal,x:r.x,y:r.y}));
   if(state.knockout){out.knockoutWinner=out.sides[state.winner].id;if(state.shootout){const q=state.shootout;out.shootout={scores:q.score.slice(),winner:out.knockoutWinner,kicks:q.kicks.map(k=>({side:out.sides[k.team].id,name:name(k.team,k.player),goal:k.result==='goal',result:k.result,round:k.round}))}}}
   return out
  }
