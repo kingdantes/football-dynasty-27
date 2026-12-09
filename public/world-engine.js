@@ -53,11 +53,57 @@ function position(raw,index){
   let p=String(raw||'').toLowerCase().trim();
   if(/^(gk|g)$|goalkeeper|kaleci|gardien|torwart|portero|portiere|guarda-redes/.test(p))return 'GK';
   if(/^(lb|rb|cb|dm|cm|am|lw|rw|lm|rm|st)$/.test(p))return p.toUpperCase();
-  if(/left.back|left.full.back|sol bek/.test(p))return 'LB';if(/right.back|right.full.back|sağ bek/.test(p))return 'RB';if(/centre.back|center.back|central.defen|stoper/.test(p))return 'CB';if(/centre.forward|center.forward|striker|santrafor|santrfor/.test(p))return 'ST';if(/left.wing|sol kanat/.test(p))return 'LW';if(/right.wing|sağ kanat/.test(p))return 'RW';if(/defensive.midfield|ön libero/.test(p))return 'DM';if(/attacking.midfield|ofansif orta/.test(p))return 'AM';if(/central.midfield|centre.midfield|center.midfield|merkez orta/.test(p))return 'CM';
+  if(/left.back|left.full.back|sol bek/.test(p))return 'LB';if(/right.back|right.full.back|sağ bek/.test(p))return 'RB';if(/centre.back|center.back|central.defen|stoper/.test(p))return 'CB';if(/centre.forward|center.forward|striker|santrafor|santrfor/.test(p))return 'ST';if(/left.wing.back|sol kanat bek/.test(p))return 'LB';if(/right.wing.back|sağ kanat bek/.test(p))return 'RB';if(/left.wing|sol kanat/.test(p))return 'LW';if(/right.wing|sağ kanat/.test(p))return 'RW';if(/defensive.midfield|ön libero/.test(p))return 'DM';if(/attacking.midfield|ofansif orta/.test(p))return 'AM';if(/central.midfield|centre.midfield|center.midfield|merkez orta/.test(p))return 'CM';
+  if(/left.midfield|sol orta|linkes mittelfeld/.test(p))return 'LM';if(/right.midfield|sağ orta|rechtes mittelfeld/.test(p))return 'RM';if(/centre.half|innenverteidiger|défenseur central|defensa central|difensore centrale/.test(p))return 'CB';if(/left.wing.back|sol kanat bek|linksverteidiger|arrière gauche|lateral izquierdo/.test(p))return 'LB';if(/right.wing.back|sağ kanat bek|rechtsverteidiger|arrière droit|lateral derecho/.test(p))return 'RB';
   if(/defen|savun|^df$|^d$|verteid|défens|defens/.test(p))return ['CB','LB','RB','CB'][index%4];
   if(/midfield|orta saha|^mf$|^m$|mittelfeld|milieu|medio|centro/.test(p))return ['CM','DM','AM','CM','LM','RM'][index%6];
   if(/forward|forvet|striker|attack|^fw$|^f$|sturm|attaquant|delanter|attacc/.test(p))return ['ST','LW','RW','ST'][index%4];
   return ['CB','CM','ST','LB','RB','DM','AM','LW','RW'][index%9];
+}
+// Global model v2: same scale for every club, deterministic identity-based variation.
+function fdPlayerUnit(key,salt){
+ let h=2166136261;for(const ch of String(key)+'|'+salt){h=Math.imul(h^ch.charCodeAt(0),16777619)}h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;return (h>>>0)/4294967296;
+}
+const fdAttributeRoles={
+ GK:[['Refleks','Top tutma','Bire bir','Hava hakimiyeti','Ayakla oyun','Çıkışlar','Konsantrasyon','Pozisyon alma','Sıçrama'],['Bitiricilik','Top sürme','Orta','Uzaktan şut','Top kapma','Markaj','Kafa vuruşu','Duran top','Hız','Dayanıklılık']],
+ CB:[['Markaj','Top kapma','Kafa vuruşu','Pozisyon alma','Güç','Sıçrama','Konsantrasyon','Cesaret'],['Bitiricilik','Top sürme','Orta','Duran top']],
+ LB:[['Orta','Hız','Hızlanma','Dayanıklılık','Top kapma','Markaj','Çalışkanlık'],['Bitiricilik','Uzaktan şut']],
+ RB:[['Orta','Hız','Hızlanma','Dayanıklılık','Top kapma','Markaj','Çalışkanlık'],['Bitiricilik','Uzaktan şut']],
+ DM:[['Top kapma','Markaj','Pas','Pozisyon alma','Öngörü','Takım oyunu','Dayanıklılık'],['Bitiricilik','Orta']],
+ CM:[['Pas','Oyun görüşü','Karar alma','İlk kontrol','Takım oyunu','Dayanıklılık','Teknik'],['Kafa vuruşu','Markaj']],
+ AM:[['Oyun görüşü','Pas','Teknik','Top sürme','İlk kontrol','Uzaktan şut','Soğukkanlılık'],['Markaj','Top kapma','Sıçrama']],
+ LW:[['Hız','Hızlanma','Top sürme','Orta','Çeviklik','İlk kontrol'],['Markaj','Top kapma','Kafa vuruşu']],
+ RW:[['Hız','Hızlanma','Top sürme','Orta','Çeviklik','İlk kontrol'],['Markaj','Top kapma','Kafa vuruşu']],
+ LM:[['Orta','Pas','Hız','Dayanıklılık','Çalışkanlık','Takım oyunu'],['Kafa vuruşu','Markaj']],
+ RM:[['Orta','Pas','Hız','Dayanıklılık','Çalışkanlık','Takım oyunu'],['Kafa vuruşu','Markaj']],
+ ST:[['Bitiricilik','Soğukkanlılık','Kafa vuruşu','Öngörü','Pozisyon alma','İlk kontrol'],['Markaj','Top kapma','Orta']]
+};
+function fdInitialPlayerModel(p,c,evidence){
+ const key=p.sourceKey||String(p.id),unit=s=>fdPlayerUnit(key,s),age=p.birthDate?p.age:25;
+ const n=Number(evidence?.apps)||0,confidence=Math.min(1,n/24);
+ const known=(v)=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
+ const scoring=known(evidence?.goals)&&n>=8?Math.min(1,evidence.goals/n):null;
+ const creating=known(evidence?.assists)&&n>=8?Math.min(1,evidence.assists/n):null;
+ const attack=['ST','LW','RW','AM'].includes(p.pos),mid=['CM','AM','LM','RM','DM','LW','RW'].includes(p.pos);
+ // Club quality remains a prior, not an observed player rating. No penalty for missing records.
+ let ability=clamp(Math.round(c.quality-4+(unit('ability')-.5)*14-(age<20?6:age>34?3:0)+Math.min(4,n/8)+(attack&&scoring!==null?Math.round(scoring*5*confidence):0)),28,95);
+ const verified=fdVerifiedPosition(p.name,p.sourceKey,p.birthDate);if(verified)ability=verified.initialAbility;
+ let growth=age<=20?10+unit('potential')*14:age<=24?5+unit('potential')*10:age<=28?unit('potential')*5:unit('potential')*2;
+ let potential=clamp(Math.round(ability+growth),ability,98);
+ const [strong,weak]=fdAttributeRoles[p.pos]||fdAttributeRoles.CM,attrs={};
+ const style=unit('style'),speed=['Hız','Hızlanma','Çeviklik'],tech=['Pas','Teknik','İlk kontrol','Top sürme','Oyun görüşü'];
+ for(const [group,keys] of Object.entries(attrGroups))for(const k of keys){
+  let value=3+ability*.15+(strong.includes(k)?2.3:weak.includes(k)?-4:0)+(unit(k)-.5)*3;
+  if(group==='Kalecilik'&&p.pos!=='GK')value=2+unit(k)*3;
+  if(p.pos==='GK'&&group==='Teknik'&&weak.includes(k))value-=3;
+  if(p.pos!=='GK'&&speed.includes(k))value+=(style-.5)*2.5-(age>29?Math.min(4,(age-29)*.48):0);
+  if(tech.includes(k))value+=(.5-style)*2;
+  if(group==='Zihinsel'&&['Karar alma','Konsantrasyon','Liderlik'].includes(k))value+=clamp((age-25)*.12,-1.5,1.5);
+  if(k==='Bitiricilik'&&attack&&scoring!==null)value+=Math.min(2.5,scoring*3*confidence);
+  if(k==='Pas'&&mid&&creating!==null)value+=Math.min(2,creating*4*confidence);
+  attrs[k]=clamp(Math.round(value),1,20);
+ }
+ return {ability,potential,attrs,fdAttributeModel:2,fdRatingEvidence:n>=8?'prior-league':'role-estimate'};
 }
 function facilities(c){
  let base=clamp(Math.round(c.rep/6),3,18);
@@ -92,9 +138,11 @@ seedRoster=function(c){
    if(/^\d{4}-\d{2}-\d{2}$/.test(x.birth||'')){let age=2026-Number(x.birth.slice(0,4))-(x.birth.slice(5)>'07-01'?1:0);if(age>=14&&age<=60)p.age=age;else p.birthDate=null;}
    p.heightVerified=Number(x.height)>=130&&Number(x.height)<=230;if(p.heightVerified)p.height=Number(x.height);
    p.birthplace=x.birthplace||'';p.shirt=x.shirt||'';p.languages={};const native=countryLanguages[p.nat];const local=countryLanguages[c.country];if(native)p.languages[native]=100;if(local&&local!==native)p.languages[local]=rnd(20,85); // explicitly simulated language estimates
-   p.ability=clamp(c.quality+rnd(-12,7)-(p.age<20?8:0),28,95);p.potential=clamp(p.ability+(p.age<24?rnd(4,24):rnd(0,5)),p.ability,98);
-   fdCorrectSourcePosition(p,true);p.wage=Math.max(800,Math.round(Math.pow(Math.max(5,p.ability-35),2.3)*4/100)*100);
-   for(let [group,keys] of Object.entries(attrGroups))for(let k of keys){let base=p.ability/5+(posBoost[p.pos]?.includes(k)?2:0)-(group==='Kalecilik'&&p.pos!=='GK'?9:0);p.attrs[k]=clamp(Math.round(base+rnd(-3,3)),1,20);}
+   fdCorrectSourcePosition(p,false);
+   if(!p.fdPositionSource)p.fdPositionSource=Array.from({length:9},(_,i)=>position(x.position,i)).every(v=>v===p.pos)?'source-specific':'role-estimate';
+   if(x.priorLeague)p.fdPriorLeague={...x.priorLeague};
+   Object.assign(p,fdInitialPlayerModel(p,c,x.priorLeague));
+   p.wage=Math.max(800,Math.round(Math.pow(Math.max(5,p.ability-35),2.3)*4/100)*100);
    updateValue(p);
  }
 };
@@ -160,6 +208,8 @@ playerProfile=function(id){
  oldPlayerProfile(id);let p=S.players.find(x=>x.id===id);if(!p||p.dataSource!=='real-source')return;
  const el=$('modalContent'),notice=el.querySelector('.notice');
  if(notice)notice.innerHTML='Gerçek kaynak oyuncusu · <a target="_blank" rel="noopener noreferrer" href="'+safeLink(p.sourceURL)+'">Kaynak kaydı</a>. Yetenek, potansiyel, kişilik, maaş, değer, kesin mevki, kilo ve ayak simülasyon tahminidir. '+(!p.birthDate?'Doğum tarihi bilinmiyor; yaş tahmini. ':'')+(!p.heightVerified?'Boy tahmini. ':'')+'Diller simülasyon tahminidir; doğrulanmış dil bilgisi değildir.';
+ const e=p.fdPriorLeague;
+ el.insertAdjacentHTML('beforeend','<div class="card"><h3>Özelliklerin veri dayanağı</h3><p>'+ (p.fdAttributeModel===2?'Küresel mevki modeli v2 · 1–20 puanlar oyun tahminidir.':'Önceki kariyer modeli · mevcut gelişim korunuyor.')+'</p><p>Mevki: '+(p.fdPositionSource==='source-specific'?'Kaynakta ayrıntılı':p.fdPositionSource==='role-estimate'?'Geniş kaynak rolünden tahmin':'Önceki/özel kaynak düzeltmesi')+'</p>'+(e?'<p>2025/26 aynı kulüpte kaynak lig kaydı: '+e.apps+' maç · '+(e.goals??'bilinmiyor')+' gol · '+(e.assists??'bilinmiyor')+' asist. '+(e.apps>=8?'Sınırlı performans kalibrasyonunda kullanıldı.':'Örneklem düşük; gol/asist kalibrasyonu yapılmadı.')+'</p>':'<p>Eşleşen geçmiş lig kaydı yok; mevki ve kulüp gücü tahmini kullanılıyor.</p>')+'</div>');
  el.insertAdjacentHTML('beforeend','<p>Kaynak mevki: '+esc(p.sourcePosition||'Bilinmiyor')+' · Uyruk: '+esc(p.sourceNationality||'Bilinmiyor')+' · Doğum yeri: '+esc(p.birthplace||'Bilinmiyor')+' · Forma: '+esc(p.shirt||'Bilinmiyor')+'</p>');
 };
 // AI recruitment: both solo and shared worlds use the same needs-based ranking.
