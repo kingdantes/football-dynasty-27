@@ -471,3 +471,10 @@ const calibrationOld=calibrationAggregate(false),calibrationNew=calibrationAggre
 // Relative regression guard, NOT empirical real-football calibration.
 for(const [k,tolerance] of [['passes',.06],['completed',.10],['shots',.15],['goals',.22],['xg',.18]])assert(Math.abs(calibrationNew[k]/calibrationOld[k]-1)<=tolerance,'Calibration deviation: '+k);
 console.log('Full-match calibration: 270 legacy + 270 linked fixtures',calibrationOld,calibrationNew);
+
+// Individual attributes: neutral missing values, bounded skill effects, ordered comparisons.
+assert(run('fdPassDecision({},"mixed")===.65&&fdReceiverDecision({}, {}, 15)===1&&fdShotDecision({}).frequency===1&&fdShotDecision({}).quality===0&&fdPressDecision({})===1'));
+assert(run('fdDecisionAttr({vision:NaN},"vision")===10&&fdDecisionAttr({vision:21},"vision")===10&&fdDecisionAttr({vision:null},"vision")===10'));
+assert(run('(()=>{const low={passing:5,decision:5,vision:5,control:5,anticipation:5,positioning:5,composure:5,acceleration:5,workrate:5},high=Object.fromEntries(Object.keys(low).map(k=>[k,18]));return fdPassDecision(high,"mixed")>fdPassDecision(low,"mixed")&&fdReceiverDecision(high,high,15)>fdReceiverDecision(low,low,15)&&fdShotDecision(high).frequency>fdShotDecision(low).frequency&&fdShotDecision(high).quality>fdShotDecision(low).quality&&fdPressDecision(high)>fdPressDecision(low)})()'));
+assert(run('(()=>{let n=0;for(const style of ["short","mixed","direct"])for(let i=1;i<=20;i++)for(let j=1;j<=20;j++){const p={passing:i,decision:j,vision:j,control:j,anticipation:j,positioning:j,composure:j,acceleration:j,workrate:j},before=JSON.stringify(p),a=fdPassDecision(p,style),b=fdReceiverDecision(p,p,15),c=fdShotDecision(p),d=fdPressDecision(p);if(a<.45||a>.95||b<.65||b>1.4||c.frequency<.8||c.frequency>1.22||Math.abs(c.quality)>.018||d<.65||d>1.4||!Object.values(c).every(Number.isFinite)||JSON.stringify(p)!==before)return false;n++}return n===1200})()'));
+console.log('Individual decisions: 1200 attribute combinations, bounds, monotonic comparisons and missing-value neutrality passed');
