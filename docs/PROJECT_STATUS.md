@@ -391,3 +391,11 @@ Separate candidate branch based on roster candidate 2e4948d7; prior tests are no
 ## Release v2.12.0
 
 - Integrates exact tested succession planning code from ebd6a8f85dc85b6f868d98b7add9c88223a573a7. World/tactics 48347655417 and online league 48347655471 passed. Transfer finance, negotiation and workspace navigation candidates remain separate pending integrated validation. Firebase deployment must succeed before live release is confirmed.
+
+- Mega transfer finance candidate: live read-only offer quote shows immediate cash, total budget commitment, annual wage ceiling with reserves, installment capacity and 52-week payment rate, loan-specific remaining-season fixed wages, separate hypothetical performance-bonus calculation and existing acceptance gate retained. No invented future bonuses, automatic bids or shared-rule change; no mandatory save migration. Standalone and browser assertions added; integrated CI pending.
+
+- Mega negotiation candidate: three isolated, modal-scoped offer drafts with explicit save/apply/delete, fixed-cost and current actual acceptance-gate comparison; cash versus 25/50% installment illustrations preserve the seller's weighted valuation, with total fee differences visible. No automatic transfer, save changes or shared-mode changes. Regression assertions added; integrated CI pending.
+
+## Release v2.13.0
+
+- Integrates the validated transfer finance and negotiation desk files from cec89ec3ccf2a4ab817166a1ac875b9095f181ea. World/tactics 48350462059 and online league 48350462034 passed. Workspace navigation and live pair advice excluded pending their own validation. Deployment requires the Firebase workflow to pass.
