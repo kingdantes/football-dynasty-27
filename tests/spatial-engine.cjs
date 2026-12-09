@@ -210,3 +210,14 @@ const xgame=F.create(input,29),xp=xgame.players.find(p=>p.team===0&&p.pos==='ST'
  assert(F.setTactic(normal,0,'mentality','attack'));assert.equal(normal.teams[0].mentality,'attack');assert(!F.setTactic(normal,0,'mentality','invalid'));
  console.log('Position fit: natural slot, secondary familiarity, technical penalty, preserved speed and mentality shape passed');
 }
+
+{
+ const s=F.create(input,42,{knockout:true,addedTime:true});
+ for(const [period,start,elapsed,minute,added] of [[1,0,14100,45,2],[2,14100,13501,90,1],[3,28200,4800,105,1],[4,33000,4801,120,2]]){
+  s.half=period;s.clock.start=start;s.tick=start+elapsed;const stamp=F.eventClock(s);
+  assert.equal(stamp.period,period);assert.equal(stamp.minute,minute);assert.equal(stamp.addedMinute,added);
+  const p=s.players.find(p=>p.team===0&&p.pos==='ST');F.kick(s,p,106,34,'shot');const event=s.events.at(-1),shot=s.shotRecords.at(-1);assert.equal(event.minute,minute);assert.equal(event.addedMinute,added);assert.equal(shot.minute,minute);assert.equal(shot.addedMinute,added);
+ }
+ s.half=2;s.clock.start=14100;s.tick=14101;assert.equal(F.eventClock(s).minute,46);assert.equal(F.eventClock(s).addedMinute,0);
+ console.log('Period clock: regulation stoppage, extra-time stoppage and chronological shot/event timestamps passed');
+}
