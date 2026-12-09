@@ -13,3 +13,32 @@ for(const seed of [7,42,219]){
 }
 let rejected=false;try{C.project(fixture(),F.create(fixture().sides.map(squad),1))}catch(e){rejected=true}assert(rejected);
 console.log('Spatial career projection: three complete matches, immutable input, score/shot/player accounting and incomplete-result rejection passed');
+
+const fs=require('node:fs'),vm=require('node:vm'),matchSource=fs.readFileSync('public/match-engine.js','utf8');
+const slice=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);assert(i>=0&&j>i);return s.slice(i,j)};
+const context=vm.createContext({console:{warn(){},log(){}},fixture,FDSpatialCareer:C});
+vm.runInContext("function fit(pos,p){return pos===p.pos?1:0} function fdPitchXY(s,i){const x=[6,23,20,20,23,35,43,54,62,62,70][i]/105*100,y=[34,10,24,44,58,34,22,42,8,60,34][i]/68*100;return [s.home?x:100-x,y]}"+fs.readFileSync('public/spatial-engine.js','utf8'),context);
+vm.runInContext(`
+ let S,fdExactResult,fdPendingMatch=null,fdCompetitionContext='league',legacyCalls=0;
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),club=id=>S.clubs.find(c=>c.id===id),roster=id=>S.players.filter(p=>p.club===id);
+ const fdPower=()=>70,fdRoleMatch=()=>null,fdLeagueExposureStep=()=>{},log=()=>{};
+ function fdCreateMatch(a,b){return fixture()}
+ function fdRunMatch(m){legacyCalls++;return {...m,finished:true,minute:90,sides:m.sides.map(s=>({...s,goals:0}))}}
+ function reset(){const m=fixture();S={year:m.year,week:m.week,worldVersion:5,fdShared:false,manager:{club:1},last:[],clubs:m.sides.map(s=>({id:s.id,name:'Club '+s.id,quality:65,stats:{p:0,gf:0,ga:0,w:0,d:0,l:0,pts:0}})),players:m.sides.flatMap(s=>Object.values(s.players).map(p=>({...p,club:s.id,apps:0,starts:0,goals:0,form:7,morale:70,injury:0}))) };fdCompetitionContext='league';fdPendingMatch=null;legacyCalls=0}
+`+slice(matchSource,'function fdMatchRating(','function fdScoreResponse(')+slice(matchSource,'function fdApplyMatch(','function fdLeagueFixtureNow(')+slice(matchSource,'// Development-only session switch.','function fdLiveStart('),context);
+const run=code=>vm.runInContext(code,context);
+run('reset()');assert.equal(run('fdSpatialLeagueResult(fixture())'),null);
+run('fdSpatialCareerSetEnabled(true);S.fdShared=true');assert.equal(run('fdSpatialLeagueResult(fixture())'),null);
+run("S.fdShared=false;fdCompetitionContext='cup'");assert.equal(run('fdSpatialLeagueResult(fixture())'),null);
+run("fdCompetitionContext='league';fdMatchBase(club(1),club(2))");
+assert.equal(run('legacyCalls'),0);assert.equal(run('S.last.length'),1);assert.equal(run('S.clubs.every(c=>c.stats.p===1)'),true);
+assert.equal(run('S.clubs[0].stats.gf===S.clubs[1].stats.ga&&S.clubs[1].stats.gf===S.clubs[0].stats.ga'),true);
+assert.equal(run('S.clubs.reduce((n,c)=>n+c.stats.pts,0)===(S.last[0].g1===S.last[0].g2?2:3)'),true);
+assert.equal(run('S.players.every(p=>Number.isFinite(p.form)&&p.apps===1&&p.fdMinutes<=90)'),true);
+assert.equal(run('S.players.reduce((n,p)=>n+(p.fdShots||0),0)'),run('fdExactResult.sides.reduce((n,s)=>n+s.shots,0)'));
+assert.equal(run('S.players.reduce((n,p)=>n+(p.fdOnTarget||0),0)'),run('fdExactResult.sides.reduce((n,s)=>n+s.onTarget,0)'));
+assert.equal(run('S.players.reduce((n,p)=>n+(p.fdAssists||0),0)'),run('fdExactResult.sides.reduce((n,s)=>n+s.assists,0)'));
+assert.equal(run('S.players.reduce((n,p)=>n+p.fdXg,0)>0'),true);
+const first=run('JSON.stringify(S.last[0])');run('reset();fdMatchBase(club(1),club(2))');assert.equal(run('JSON.stringify(S.last[0])'),first);
+run('fdSpatialCareerSetEnabled(false)');assert.equal(run('fdSpatialLeagueResult(fixture())'),null);
+console.log('Spatial opt-in league integration: real result application, points, goals, player season statistics, deterministic seed and scope guards passed');
