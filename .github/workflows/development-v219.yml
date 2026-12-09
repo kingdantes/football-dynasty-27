@@ -41,6 +41,7 @@ jobs:
           node --check public/save-codec.js
           node --check public/spatial-engine.js
           node --check public/spatial-view.js
+          node --check public/spatial-career.js
           node --check public/match-engine.js
           node --check public/club-life.js
           node --check public/national.js
@@ -50,6 +51,7 @@ jobs:
           node --check public/foundation.js
           node tests/foundation.cjs
           node tests/match-intelligence.cjs
+          node tests/spatial-career.cjs
           node tests/shared-room.cjs
           node tests/world-smoke.cjs
       - name: Verify browser interactions
