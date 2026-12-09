@@ -849,3 +849,9 @@ Global responsive theme tokens; local three themes, density and text sizing; qui
 
 ## v2.1.0 candidate
 Live match decision-support table, event filters, actual match comparison bars, next-event advance, synthetic optional audio, scroll/selection retention, responsive presentation. Test and live acceptance pending; no new physical tracking or worker simulation.
+
+## v2.2.0 candidate
+Transfer workspace: per-render calculation reuse; saved search profiles, preset filters, value/wage/growth sorting, real responsive player cards and budget summary. Acceptance pending; no worker or measured performance claim.
+
+## v2.3.0 candidate
+Seeded continental groups and crossover knockout, competition studio, validated alternate offer structures, restored responsive market/match CSS. Not official real competition rules. Acceptance pending.

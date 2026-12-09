@@ -66,11 +66,11 @@ const fdMarketAdvanced={status:'all',age:0,ability:0,potential:0,nat:'',affordab
 function fdMarketSet(k,v){if(k==='status'&&['all','free','expiring','bosman','loan','listed'].includes(v))fdMarketAdvanced[k]=v;else if(['age','ability','potential'].includes(k))fdMarketAdvanced[k]=clamp(Number(v)||0,0,100);else if(k==='nat')fdMarketAdvanced.nat=String(v);else if(k==='affordable')fdMarketAdvanced.affordable=!!v;else return;marketPage=0;render()}
 function fdMarketResetState(){Object.assign(fdMarketAdvanced,{status:'all',age:0,ability:0,potential:0,nat:'',affordable:false});filter='';marketCountry='';marketPos='';marketMax=0;marketPage=0;marketSort='value';fdMarketPageSize=50}
 function fdMarketReset(){fdMarketResetState();render()}
-function fdMarketEligible(p,c){
+function fdMarketEligible(p,c,scan=null){
  const f=fdMarketAdvanced,d=S.fdDeals||{pre:[],loans:[],shortlist:[],reports:[],installments:[]};
  if(f.age&&p.age>f.age||f.ability&&p.ability<f.ability||f.potential&&p.potential<f.potential||f.nat&&p.nat!==f.nat)return false;
  if(f.status==='free'&&p.club||f.status==='expiring'&&(!p.club||fdContractMonths(p)>12)||f.status==='bosman'&&!fdCanPre(p,c)||f.status==='loan'&&(!p.club||p.contract<=1||d.loans.some(x=>x.player===p.id))||f.status==='listed'&&!d.shortlist.includes(p.id))return false;
- if(f.affordable){let wage=Math.max(800,Math.round(p.wage*1.2/100)*100),fee=f.status==='bosman'?0:f.status==='loan'?Math.round(p.value*.05/1000)*1000:asking(p);if(!fdDealCheck(c,fee,f.status==='loan'?Math.max(800,Math.round(p.wage*.6/100)*100):wage)||willingness(p,c,wage)<52)return false}
+ if(f.affordable){let wage=Math.max(800,Math.round(p.wage*1.2/100)*100),fee=f.status==='bosman'?0:f.status==='loan'?Math.round(p.value*.05/1000)*1000:asking(p);if(!(scan?fdMarketScanAffordable(c,fee,f.status==='loan'?Math.max(800,Math.round(p.wage*.6/100)*100):wage,scan):fdDealCheck(c,fee,f.status==='loan'?Math.max(800,Math.round(p.wage*.6/100)*100):wage))||willingness(p,c,wage,scan)<52)return false}
  return true;
 }
 function fdMarketAdvancedHTML(){let f=fdMarketAdvanced,nations=[...new Set(S.players.map(p=>p.nat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'tr'));return '<div class="card"><h3>Ayrıntılı transfer araması</h3><div class="toolbar"><label>Sözleşme / transfer türü <select name="status">'+[['all','Tüm oyuncular'],['free','Serbest oyuncular'],['expiring','12 ay içinde sözleşmesi bitenler'],['bosman','Ön sözleşmeye uygun (Bosman)'],['loan','Kiralık görüşmesine uygun'],['listed','Takip listem']].map(([k,v])=>'<option value="'+k+'" '+(k===f.status?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label>Uyruk <select name="nat"><option value="">Tümü</option>'+nations.map(x=>'<option '+(x===f.nat?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select></label>'+[['age','Azami yaş'],['ability','Asgari yetenek'],['potential','Asgari potansiyel']].map(([k,n])=>'<label>'+n+' <input name="'+k+'" type="number" min="0" max="100" value="'+(f[k]||'')+'" placeholder="Sınır yok"></label>').join('')+'<label><input name="affordable" type="checkbox" '+(f.affordable?'checked':'')+'> Mali açıdan erişilebilir / istekli</label></div><small>Ön sözleşme ve kiralama uygunluğu mevcut oyun kurallarına göre hesaplanır. Erişilebilirlik kesin transfer garantisi değildir.</small></div>'}
@@ -79,3 +79,62 @@ const fdV11Profile=playerProfile;
 playerProfile=function(id){fdV11Profile(id);let p=playerById(id);if(!p)return;$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Ayrıntılı sezon performansı (v1.1 maçları)</h3><p>Pas: '+(p.fdCompleted||0)+' / '+(p.fdPasses||0)+' · Şut: '+(p.fdShots||0)+' · İsabet: '+(p.fdOnTarget||0)+' · Top kapma: '+(p.fdTackles||0)+' · Kurtarış: '+(p.fdSaves||0)+'</p></div>')};
 const fdV11End=endSeason;
 endSeason=function(){fdV11End();for(let p of S.players)for(let k of ['fdCompleted','fdPasses','fdShots','fdOnTarget','fdTackles','fdSaves','fdXg','fdXa','fdRatingSum','fdRatingGames'])if(p[k])p[k]=0};
+
+/* Transfer Workspace: per-render snapshot, not persistent cached economics. */
+function fdMarketSecond(team){
+ const first=Object.create(null),second=Object.create(null);
+ for(const p of team){const k=p.pos,v=p.ability;if(!Number.isFinite(v))continue;if(v>=(first[k]??-Infinity)){second[k]=first[k]??-Infinity;first[k]=v}else if(v>(second[k]??-Infinity))second[k]=v}
+ return second;
+}
+function fdMarketScanAffordable(c,fee,wage,q){
+ return [fee,wage].every(Number.isFinite)&&fee>=0&&wage>=800&&!c.ban&&fee<=c.budget&&fee<=c.cash&&q.payroll+q.reserve+wage*12<=c.revenue*.70;
+}
+function fdMarketScan(c){
+ const team=roster(c.id),d=S.fdDeals||{pre:[],loans:[]};
+ return {club:c.id,second:fdMarketSecond(team),payroll:salaryTotal(c),reserve:fdReserve(c),locked:new Set([...d.pre,...d.loans].map(x=>x.player))};
+}
+const fdMarketNameCache=new WeakMap();
+function fdMarketCachedName(p){
+ const old=fdMarketNameCache.get(p);if(old?.raw===p.name)return old.key;
+ const key=fdMarketNameKey(p.name);fdMarketNameCache.set(p,{raw:p.name,key});return key;
+}
+function fdMarketFilterNormalize(v){
+ const num=(n,max)=>Number.isFinite(Number(n))?Math.max(0,Math.min(max,Number(n))):0;
+ const str=(n,max)=>typeof n==='string'?n.slice(0,max):'';
+ return {query:str(v?.query,120),country:str(v?.country,80),position:str(v?.position,8),sort:['value','age','ability','potential','wage','cheap','growth'].includes(v?.sort)?v.sort:'value',maxValue:num(v?.maxValue,100000),status:['all','free','expiring','bosman','loan','listed'].includes(v?.status)?v.status:'all',age:num(v?.age,100),ability:num(v?.ability,100),potential:num(v?.potential,100),nat:str(v?.nat,80),affordable:v?.affordable===true,pageSize:[25,50,100].includes(v?.pageSize)?v.pageSize:50};
+}
+function fdMarketBuiltin(k){
+ const presets={young:{age:21,potential:75,sort:'potential'},bosman:{status:'bosman',sort:'ability'},free:{status:'free',sort:'ability'},loan:{status:'loan',affordable:true,sort:'ability'},expiring:{status:'expiring',sort:'ability'},cheap:{affordable:true,sort:'cheap'}};
+ return Object.hasOwn(presets,k)?fdMarketFilterNormalize(presets[k]):null;
+}
+function fdMarketPrefNormalize(v){
+ return {view:v?.view==='cards'?'cards':'table',saved:(Array.isArray(v?.saved)?v.saved:[]).filter(q=>typeof q?.name==='string'&&q.name.trim()&&q.filter&&typeof q.filter==='object').slice(0,6).map(q=>({name:q.name.trim().slice(0,40),filter:fdMarketFilterNormalize(q.filter)}))};
+}
+let fdMarketPrefs=fdMarketPrefNormalize(null);
+try{fdMarketPrefs=fdMarketPrefNormalize(JSON.parse(localStorage.getItem('fd27-market-v1')||'null'))}catch{}
+function fdMarketPrefsSave(){try{localStorage.setItem('fd27-market-v1',JSON.stringify(fdMarketPrefs))}catch{}}
+function fdMarketView(v){if(!['table','cards'].includes(v))return;fdMarketPrefs.view=v;fdMarketPrefsSave();render()}
+function fdMarketCurrentFilter(){return fdMarketFilterNormalize({query:filter,country:marketCountry,position:marketPos,sort:marketSort,maxValue:marketMax,pageSize:fdMarketPageSize,...fdMarketAdvanced})}
+function fdMarketUseFilter(raw){
+ if(!S||S.fdShared||!me()||!raw)return;const q=fdMarketFilterNormalize(raw);filter=q.query;marketCountry=q.country;marketPos=q.position;marketSort=q.sort;marketMax=q.maxValue;fdMarketPageSize=q.pageSize;
+ Object.assign(fdMarketAdvanced,{status:q.status,age:q.age,ability:q.ability,potential:q.potential,nat:q.nat,affordable:q.affordable});marketPage=0;render();
+}
+function fdMarketPreset(k){fdMarketUseFilter(fdMarketBuiltin(k))}
+function fdMarketSaveFilter(){
+ const name=String($('fdMarketPresetName')?.value||'').trim().slice(0,40);if(!name){message='Arama adına ihtiyaç var.';render();return}
+ const saved=fdMarketPrefs.saved,i=saved.findIndex(q=>q.name===name);
+ if(i>=0){if(!confirm('Bu arama güncellensin mi?'))return;saved[i]={name,filter:fdMarketCurrentFilter()}}
+ else {if(saved.length>=6){message='En fazla altı arama saklanabilir.';render();return}saved.push({name,filter:fdMarketCurrentFilter()})}
+ fdMarketPrefsSave();message='Uygulanmış arama kriterleri bu tarayıcıda saklandı.';render();
+}
+function fdMarketLoadFilter(i){if(Number.isInteger(i)&&fdMarketPrefs.saved[i])fdMarketUseFilter(fdMarketPrefs.saved[i].filter)}
+function fdMarketRemoveFilter(i){if(!Number.isInteger(i)||!fdMarketPrefs.saved[i]||!confirm('Arama şablonu silinsin mi?'))return;fdMarketPrefs.saved.splice(i,1);fdMarketPrefsSave();render()}
+function fdMarketWorkspace(c,scan,list){
+ if(S.fdShared)return '';
+ const cash=Math.max(0,Math.min(c.cash,c.budget)),headroom=Math.max(0,(c.revenue*.70-scan.payroll-scan.reserve)/12),free=list.filter(p=>!p.club).length,young=list.filter(p=>p.age<=21).length;
+ return '<section class="card fd-market-workspace"><div class="fd-section-top"><div><div class="fd-elite-eyebrow">SPORTİF DİREKTÖR / TRANSFER</div><h3>Transfer çalışma alanı</h3><p>Hazır arama profilleri mevcut filtrelerin yerini alır; hiçbir oyuncu otomatik satın alınmaz.</p></div><span class="fd-v19-tag">'+list.length+' aday</span></div><div class="fd-workspace-kpis"><div><small>Peşin harcama tavanı</small><strong>'+money(cash)+'</strong></div><div><small>Teorik aylık maaş alanı</small><strong>'+money(headroom)+'</strong></div><div><small>U21 ve serbest aday</small><strong>'+young+' / '+free+'</strong></div></div><p class="muted">Maaş alanı mevcut %70 gelir sınırına göre; prim, komisyon ve diğer giderler ayrıca değerlendirilir.</p><div class="fd-market-presets">'+[['young','Genç yetenekler'],['bosman','Bosman'],['free','Serbest'],['loan','Erişilebilir kiralık'],['expiring','Sözleşmesi bitenler'],['cheap','Ekonomik adaylar']].map(([k,t])=>'<button onclick="fdMarketPreset(\''+k+'\')">'+t+'</button>').join('')+'</div><details class="fd-market-saved"><summary>Kaydedilmiş aramalar ('+fdMarketPrefs.saved.length+'/6)</summary><p>Yalnızca uygulanmış filtreler kaydedilir; bu tarayıcıya özeldir.</p><div class="toolbar"><input id="fdMarketPresetName" maxlength="40" placeholder="Örn. Genç santrafor"><button onclick="fdMarketSaveFilter()">Aramayı kaydet</button></div>'+fdMarketPrefs.saved.map((q,i)=>'<div class="fd-market-saved-row"><b>'+esc(q.name)+'</b><button onclick="fdMarketLoadFilter('+i+')">Uygula</button><button onclick="fdMarketRemoveFilter('+i+')">Sil</button></div>').join('')+'</details><div class="fd-market-view" role="group" aria-label="Transfer görünümü"><button aria-pressed="'+(fdMarketPrefs.view==='table')+'" onclick="fdMarketView(\'table\')">Tablo görünümü</button><button aria-pressed="'+(fdMarketPrefs.view==='cards')+'" onclick="fdMarketView(\'cards\')">Kart görünümü</button></div></section>';
+}
+function fdMarketCardGrid(players,c,scan){
+ return '<div class="fd-market-card-grid">'+players.map(p=>{const q=willingness(p,c,Math.round(p.wage*1.2),scan),name=String(p.name||'').trim().split(/\s+/).slice(0,2).map(v=>v[0]||'').join('').toLocaleUpperCase('tr');
+ return '<article class="card fd-market-player"><div class="fd-market-player-head"><div class="fd-market-avatar" aria-hidden="true">'+esc(name)+'</div><div><button class="fd-market-player-name" onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button><small>'+esc(club(p.club)?.name||'Serbest')+' · '+esc(p.pos)+' · '+p.age+' yaş</small></div></div><div class="fd-market-player-metrics"><div><small>Değer</small><b>'+money(p.value)+'</b></div><div><small>Maaş / ay</small><b>'+money(p.wage)+'</b></div><div><small>Yetenek / potansiyel</small><b>'+p.ability+' / '+p.potential+'</b></div><div><small>Kalan sözleşme</small><b>'+(p.club?fdContractMonths(p)+' ay':'Serbest')+'</b></div></div><div class="fd-market-interest"><small>Görüşme isteği · tahmin</small><b>'+q+'/100</b><progress max="100" value="'+q+'"></progress></div><div class="fd-market-player-actions"><button onclick="playerProfile('+p.id+')">Profil</button><button class="primary" onclick="offerDialog('+p.id+')">Teklif yap</button></div></article>'}).join('')+'</div>';
+}
