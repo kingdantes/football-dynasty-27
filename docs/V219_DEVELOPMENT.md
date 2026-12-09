@@ -61,3 +61,6 @@ Track actual possession changes; eight-second bounded transition phase accelerat
 
 ### Vertical ball motion and aerial deliveries
 Add ball height and vertical velocity with ballistic gravity, lofted direct passes and wing crosses, reachable-height contact, nearby descending-ball contests based on heading and anticipation, and headers on reachable attacking crosses. Crossbar height is checked when crossing the goal line. Canvas and replay snapshots show airborne ball offset with its ground shadow. Aerial event counters reconcile with player records. Simplified model: no spin, physical body collision, jumping animation, bouncing or complete keeper aerial laws yet. Source tests passed, no release.
+
+### Rebounds and loose-ball contests
+Separate keeper holds from parries using control, anticipation, incoming speed and height; defensive shot blocks deflect instead of granting instant possession. Deflections preserve the last touching team for restart decisions; two opposing players can pursue predicted loose-ball location. Ground rolling loses speed, vertical impacts dissipate energy. Source regressions test both keeper outcomes, independent counts, bounce and contested recovery. Simplified physics and goalkeeper handling still need broad balance and browser validation. No production release.

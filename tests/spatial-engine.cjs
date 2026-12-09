@@ -91,3 +91,11 @@ aerial.ball={x:92,y:34,z:1.95,vz:-1,vx:12,vy:0,owner:null,flight:{kind:'pass',de
 F.step(aerial);assert.equal(aerial.stats[0].headers,1);assert.equal(aerial.stats[0].aerialsWon,1);assert.equal(aerial.stats[0].completed,1);assert.equal(aerial.stats[0].shots,1);assert.equal(aerial.ball.flight.delivery,'header');
 const over=F.create(input,99);for(const p of over.players){p.x=40;p.y=5;p.vx=p.vy=0}over.ball={x:103,y:34,z:4,vz:0,vx:24,vy:0,owner:null,flight:{kind:'shot',team:0,from:'0:110',receiver:null,tx:106,ty:34,remaining:1}};F.step(over);assert.equal(over.score[0],0);assert.equal(over.restart.kind,'goalKick');
 console.log('Spatial aerial play: ballistic delivery, airborne travel, header accounting and crossbar height passed');
+
+// Loose ball: bounce dissipates energy, rolling speed decreases, opposing players can contest.
+const bounce=F.verticalStep({z:.2,vz:-5},.2);assert(bounce.bounced&&bounce.z>=0&&bounce.vz<5);
+const roll={vx:6,vy:8};F.rollBall(roll,.2);assert(Math.hypot(roll.vx,roll.vy)<10);assert(roll.vx>0&&roll.vy>0);
+const looseGame=F.create(input,9);looseGame.ball={x:52,y:34,z:0,vz:0,vx:3,vy:0,owner:null,flight:{kind:'loose',team:1,from:'1:110',remaining:0,launchTick:-10}};const chase=F.looseChasers(looseGame);assert.equal(chase.size,2);assert(looseGame.players.filter(p=>chase.has(p.key)).some(p=>p.team===0));assert(looseGame.players.filter(p=>chase.has(p.key)).some(p=>p.team===1));
+let parries=0,holds=0;
+for(let seed=1;seed<=80;seed++){const g=F.create(input,seed*82731);for(const p of g.players){p.x=30;p.y=4;p.vx=p.vy=0}const shooter=g.players.find(p=>p.team===0&&p.pos==='ST'),keeper=g.players.find(p=>p.team===1&&p.pos==='GK');shooter.x=98;shooter.y=34;keeper.x=103;keeper.y=34;F.kick(g,shooter,106,34,'shot');F.step(g);assert.equal(g.stats[1].saves,1);if(g.stats[1].parries){parries++;assert.equal(g.ball.owner,null);assert.equal(g.ball.flight.kind,'loose');assert.equal(g.ball.flight.team,1)}else{holds++;assert.equal(g.ball.owner,keeper.key)}assert.equal(g.stats[0].onTarget,1)}
+assert(parries>0&&holds>0);console.log('Spatial rebounds: '+parries+' parries / '+holds+' holds, no double-counted saves, bounce and two-team chase passed');

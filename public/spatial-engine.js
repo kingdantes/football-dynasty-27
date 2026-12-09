@@ -32,7 +32,7 @@ const FDSpatial=(()=>{
   return {x:clamp(x,1,W-1),y:clamp(y,1,H-1)}
  }
  function rand(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
- function emit(s,type,p,extra={}){if(s.performance&&p){const row=s.performance[p.key],fields={pass:'passes',receive:'receives',interception:'interceptions',tackle:'tackles',shot:'shots',save:'saves',foul:'fouls',yellow:'yellows',red:'reds',offside:'offsides',cross:'crosses',longBall:'longBalls',header:'headers',aerialWon:'aerialsWon'};if(row&&fields[type])row[fields[type]]++;if(type==='receive'&&s.performance[extra.from]){s.performance[extra.from].completed++;const key=extra.from+'>'+p.key;if(s.connections)s.connections[key]=(s.connections[key]||0)+1}if(type==='goal'&&row&&extra.scoringTeam===p.team)row.goals++;}const e={second:Math.round(s.tick*DT*10)/10,type,team:p?.team??null,player:p?.id??null,...extra};s.events.push(e);if(s.events.length>512)s.events.shift();return e}
+ function emit(s,type,p,extra={}){if(s.performance&&p){const row=s.performance[p.key],fields={pass:'passes',receive:'receives',interception:'interceptions',tackle:'tackles',shot:'shots',save:'saves',foul:'fouls',yellow:'yellows',red:'reds',offside:'offsides',cross:'crosses',longBall:'longBalls',header:'headers',aerialWon:'aerialsWon',parry:'parries',block:'blocks',recover:'recoveries'};if(row&&fields[type])row[fields[type]]++;if(type==='receive'&&s.performance[extra.from]){s.performance[extra.from].completed++;const key=extra.from+'>'+p.key;if(s.connections)s.connections[key]=(s.connections[key]||0)+1}if(type==='goal'&&row&&extra.scoringTeam===p.team)row.goals++;}const e={second:Math.round(s.tick*DT*10)/10,type,team:p?.team??null,player:p?.id??null,...extra};s.events.push(e);if(s.events.length>512)s.events.shift();return e}
  function skill(p,k){return clamp(finite(p[k],10),1,20)}
  function speed(p){return (4.9+.17*skill(p,'acceleration'))*(.60+.40*clamp(p.fitness/100,0,1))}
  function passError(p,distance,pressure){return clamp((21-skill(p,'passing'))*.055+distance*(21-skill(p,'passing'))*.0018+Math.max(0,5-pressure)*(21-skill(p,'composure'))*.022,.12,3.8)}
@@ -41,7 +41,7 @@ const FDSpatial=(()=>{
  function reactionRadius(p,kind){return kind==='shot'&&p.pos==='GK'?1.35+.052*skill(p,'anticipation')+.035*skill(p,'positioning'):p.pos==='GK'?1.5:.73+.032*skill(p,'control')}
  function decisionDelay(p,tempo){return Math.round(clamp((tempo==='high'?7:tempo==='low'?13:10)+(10-skill(p,'decision'))*.23,4,16))}
  function makeActor(p,i,club,dir,ax,ay){const key=i+':'+p.id,t={id:club};return {key,id:p.id,team:i,club:t.id,dir,pos:p.pos,role:Object.hasOwn(roles,p.role)?p.role:defaultRole[p.pos]||'BBM',duty:['defend','support','attack'].includes(p.duty)?p.duty:'support',ax,ay,x:ax,y:ay,vx:0,vy:0,fitness:clamp(finite(p.fitness,90),0,100),acceleration:skill(p,'acceleration'),passing:skill(p,'passing'),vision:skill(p,'vision'),control:skill(p,'control'),dribbling:skill(p,'dribbling'),decision:skill(p,'decision'),finishing:skill(p,'finishing'),tackling:skill(p,'tackling'),anticipation:skill(p,'anticipation'),positioning:skill(p,'positioning'),heading:skill(p,'heading'),composure:skill(p,'composure'),workrate:skill(p,'workrate'),ability:clamp(finite(p.ability,60),1,100),yellow:0,enteredTick:0}}
- function performanceRow(p,started=false){return {id:p.id,team:p.team,pos:p.pos,started,seconds:0,heat:Array(48).fill(0),distance:0,possessionSeconds:0,passes:0,completed:0,receives:0,interceptions:0,tackles:0,shots:0,saves:0,goals:0,fouls:0,yellows:0,reds:0,offsides:0,crosses:0,longBalls:0,headers:0,aerialsWon:0,fitness:p.fitness}}
+ function performanceRow(p,started=false){return {id:p.id,team:p.team,pos:p.pos,started,seconds:0,heat:Array(48).fill(0),distance:0,possessionSeconds:0,passes:0,completed:0,receives:0,interceptions:0,tackles:0,shots:0,saves:0,goals:0,fouls:0,yellows:0,reds:0,offsides:0,crosses:0,longBalls:0,headers:0,aerialsWon:0,parries:0,blocks:0,recoveries:0,fitness:p.fitness}}
  function create(teams,seed=1){
   if(!Array.isArray(teams)||teams.length!==2||teams[0].id===teams[1].id)throw Error('Two distinct teams required');
   const players=[],seen=new Set();
@@ -55,7 +55,7 @@ const FDSpatial=(()=>{
     players.push(makeActor(p,i,t.id,dir,ax,ay));
    }
   }
-  const s={tick:0,half:1,finished:false,halfTime:false,dismissed:[],replaced:[],performance:Object.fromEntries(players.map(p=>[p.key,performanceRow(p,true)])),possessionSeconds:[0,0],connections:{},transition:{team:null,tick:0,origin:52.5,kind:'restart'},coachLog:[],restartSerial:0,substitutions:teams.map(t=>({count:0,windows:0,lastTick:null,lastWindow:null,bench:(t.bench||[]).map(p=>({...p,eligiblePositions:Array.isArray(p.eligiblePositions)?p.eligiblePositions.slice():[p.pos]})),used:[]})),seed:seed>>>0,teams:teams.map(t=>({id:t.id,press:t.press||'normal',width:t.width||'normal',line:t.line||'normal',build:t.build||'mixed',tempo:t.tempo||'normal',marking:t.marking||'zonal',tackle:t.tackle||'normal',autoSubs:t.autoSubs===true,autoTactics:t.autoTactics===true,coachTick:0})),players,score:[0,0],stats:[0,1].map(()=>({passes:0,completed:0,interceptions:0,tackles:0,shots:0,onTarget:0,saves:0,goals:0,fouls:0,yellows:0,reds:0,penalties:0,offsides:0,crosses:0,longBalls:0,headers:0,aerialsWon:0})),ball:{x:W/2,y:H/2,z:0,vz:0,vx:0,vy:0,owner:null,flight:null},restart:null,events:[],decisionTick:0,possessedSince:0};
+  const s={tick:0,half:1,finished:false,halfTime:false,dismissed:[],replaced:[],performance:Object.fromEntries(players.map(p=>[p.key,performanceRow(p,true)])),possessionSeconds:[0,0],connections:{},transition:{team:null,tick:0,origin:52.5,kind:'restart'},coachLog:[],restartSerial:0,substitutions:teams.map(t=>({count:0,windows:0,lastTick:null,lastWindow:null,bench:(t.bench||[]).map(p=>({...p,eligiblePositions:Array.isArray(p.eligiblePositions)?p.eligiblePositions.slice():[p.pos]})),used:[]})),seed:seed>>>0,teams:teams.map(t=>({id:t.id,press:t.press||'normal',width:t.width||'normal',line:t.line||'normal',build:t.build||'mixed',tempo:t.tempo||'normal',marking:t.marking||'zonal',tackle:t.tackle||'normal',autoSubs:t.autoSubs===true,autoTactics:t.autoTactics===true,coachTick:0})),players,score:[0,0],stats:[0,1].map(()=>({passes:0,completed:0,interceptions:0,tackles:0,shots:0,onTarget:0,saves:0,goals:0,fouls:0,yellows:0,reds:0,penalties:0,offsides:0,crosses:0,longBalls:0,headers:0,aerialsWon:0,parries:0,blocks:0,recoveries:0})),ball:{x:W/2,y:H/2,z:0,vz:0,vx:0,vy:0,owner:null,flight:null},restart:null,events:[],decisionTick:0,possessedSince:0};
   kickoff(s,0,false);return s
  }
  function owner(s){return s.players.find(p=>p.key===s.ball.owner)||null}
@@ -193,6 +193,29 @@ const FDSpatial=(()=>{
   p.vx=0;p.vy=0;take(s,p);s.restart=null;emit(s,'restart',p,{kind:r.kind});
   if(r.kind==='penalty'){const gx=attackEnd(s,r.team),aim=H/2+(rand(s)*2-1)*(3.6+(20-p.finishing)*.16);kick(s,p,gx+(gx===W?1:-1),aim,'shot');s.ball.flight.setPiece='penalty'}
  }
+ // Loose balls keep their actual last touch, independent of the original shot/pass.
+ function deflect(s,p,hit,f){
+  const b=s.ball,contact={x:b.x+b.vx*DT*hit.t,y:b.y+b.vy*DT*hit.t},speed=Math.hypot(b.vx,b.vy);
+  const [dx,dy]=norm(p.dir,(p.y-H/2)*.12+(rand(s)-.5)*1.8),pace=clamp(speed*.40,3,11);
+  b.owner=null;b.x=contact.x;b.y=contact.y;b.z=Math.max(0,hit.z);b.vz=hit.z>.3?1.6:0;b.vx=dx*pace;b.vy=dy*pace;
+  b.flight={kind:'loose',team:p.team,from:p.key,receiver:null,tx:b.x+dx*pace,ty:b.y+dy*pace,remaining:0,launchTick:s.tick,rebound:true};
+  s.transition.team=null;
+ }
+ function rollBall(b,dt){const speed=Math.hypot(b.vx,b.vy),next=Math.max(0,speed-2.1*dt),ratio=speed?next/speed:0;b.vx*=ratio;b.vy*=ratio}
+ function verticalStep(b,dt){
+  let z=finite(b.z,0),vz=finite(b.vz,0);if(z<=0&&vz<=0)return {z:0,vz:0,bounced:false};
+  const landing=(vz+Math.sqrt(vz*vz+2*G*Math.max(0,z)))/G;
+  if(landing>dt)return {z:Math.max(0,z+vz*dt-G*dt*dt/2),vz:vz-G*dt,bounced:false};
+  const rebound=(G*landing-vz)*.38,rest=dt-Math.max(0,landing);
+  if(rebound<1.1)return {z:0,vz:0,bounced:false};
+  return {z:Math.max(0,rebound*rest-G*rest*rest/2),vz:rebound-G*rest,bounced:true};
+ }
+ function looseChasers(s){
+  const b=s.ball;if(b.owner||b.flight?.kind!=='loose')return new Set();
+  const point={x:clamp(b.x+b.vx*.35,1,W-1),y:clamp(b.y+b.vy*.35,1,H-1)},keys=[];
+  for(let i=0;i<2;i++){const options=s.players.filter(p=>p.team===i&&(p.pos!=='GK'||inPenaltyArea(s,i,b.x,b.y))).sort((a,b)=>dist(a,point)/Math.max(1,speed(a))-dist(b,point)/Math.max(1,speed(b))||a.id-b.id);if(options[0])keys.push(options[0].key)}
+  return new Set(keys)
+ }
  function flight(s){
   const b=s.ball,f=b.flight,a={x:b.x,y:b.y},next={x:b.x+b.vx*DT,y:b.y+b.vy*DT};if(!f)return;
   const airborne=finite(b.z,0)>0||finite(b.vz,0)>0,atHeight=t=>airborne?ballHeight(b,t*DT):0;
@@ -215,7 +238,16 @@ const FDSpatial=(()=>{
    if((f.kind==='pass'||f.originalKind==='pass')&&p.team===f.team&&f.offsideKeys?.includes(p.key)){s.stats[p.team].offsides++;stop(s,'offside',1-p.team,p.x,p.y,p);return}
    if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&p.team===f.team){s.stats[f.team].completed++;s.lastPass={from:f.from,to:p.key,tick:s.tick};emit(s,'receive',p,{from:f.from})}
    else if(f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass'){s.stats[p.team].interceptions++;emit(s,'interception',p,{from:f.from})}
-   else if(f.kind==='shot'){if(p.pos==='GK'){const goalX=attackEnd(s,f.team),projected=b.vx?b.y+b.vy*(goalX-b.x)/b.vx:Infinity;if(Math.abs(projected-H/2)<=GOAL/2){s.stats[p.team].saves++;s.stats[f.team].onTarget++;emit(s,'save',p)}else emit(s,'claim',p)}else emit(s,'block',p)}else emit(s,'recover',p);
+   else if(f.kind==='shot'){
+    if(p.pos==='GK'&&inPenaltyArea(s,p.team,p.x,p.y)){
+     const goalX=attackEnd(s,f.team),travel=b.vx?(goalX-b.x)/b.vx:Infinity,projected=b.y+b.vy*travel;
+     const onTarget=travel>=0&&Math.abs(projected-H/2)<=GOAL/2&&ballHeight(b,travel)<=2.44;
+     if(onTarget){s.stats[p.team].saves++;s.stats[f.team].onTarget++;emit(s,'save',p);
+      const hold=clamp(.77+(p.control-10)*.019+(p.anticipation-10)*.012-(Math.hypot(b.vx,b.vy)-18)*.018-hit.z*.07,.24,.86);
+      if(rand(s)>hold){s.stats[p.team].parries++;emit(s,'parry',p);deflect(s,p,hit,f);return}
+     }else emit(s,'claim',p)
+    }else{s.stats[p.team].blocks++;emit(s,'block',p);deflect(s,p,hit,f);return}
+   }else{s.stats[p.team].recoveries++;emit(s,'recover',p)}
    if(hit.z>.85){s.stats[p.team].aerialsWon++;emit(s,'aerialWon',p);if(f.kind==='pass'&&f.delivery==='cross'&&p.team===f.team&&p.pos!=='GK'&&Math.abs(attackEnd(s,p.team)-p.x)<17&&Math.abs(p.y-H/2)<15){const gx=attackEnd(s,p.team),spread=4+(20-p.heading)*.42;take(s,p);kick(s,p,gx+(gx===W?1:-1),H/2+(rand(s)*2-1)*spread,'shot',null,'header',Math.min(hit.z,2.1));return}}
    take(s,p);return
   }
@@ -224,18 +256,18 @@ const FDSpatial=(()=>{
    const last=f.team,defending=attackEnd(s,0)===boundary.edge?1:0,kind=boundary.axis==='y'?'throw':last===defending?'corner':'goalKick',team=kind==='throw'?1-last:kind==='corner'?1-defending:defending;
    stop(s,kind,team,boundary.x,boundary.y,scorer);return
   }
-  b.x=next.x;b.y=next.y;b.z=atHeight(1);b.vz=airborne&&b.z>0?finite(b.vz,0)-G*DT:0;f.remaining-=DT;
-  if(f.remaining<=0&&b.z<=.01){// Loose ball is recovered only by physical proximity.
-   b.vx*=.45;b.vy*=.45;f.remaining=DT;
-   const nearest=s.players.slice().sort((p,q)=>dist(p,b)-dist(q,b)||p.id-q.id)[0];if(nearest&&dist(nearest,b)<=1.4){if((f.kind==='pass'||f.originalKind==='pass')&&nearest.team===f.team&&f.offsideKeys?.includes(nearest.key)){s.stats[nearest.team].offsides++;stop(s,'offside',1-nearest.team,nearest.x,nearest.y,nearest);return}if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&nearest.team===f.team){s.stats[f.team].completed++;s.lastPass={from:f.from,to:nearest.key,tick:s.tick};emit(s,'receive',nearest,{from:f.from})}else if(f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass'){s.stats[nearest.team].interceptions++;emit(s,'interception',nearest,{from:f.from})}take(s,nearest)}else{b.flight={...f,originalKind:f.originalKind||f.kind,kind:'loose',remaining:DT};if(Math.hypot(b.vx,b.vy)<.15){b.vx=0;b.vy=0}}}
+  b.x=next.x;b.y=next.y;const vertical=verticalStep(b,DT);b.z=vertical.z;b.vz=vertical.vz;if(vertical.bounced){b.vx*=.76;b.vy*=.76;}f.remaining-=DT;
+  if(f.remaining<=0&&b.z<=.01&&b.vz<=0){// Loose ball is recovered only by physical proximity.
+   rollBall(b,DT);f.remaining=0;
+   const nearest=s.players.filter(p=>p.key!==f.from||s.tick-(f.launchTick??-100)>=4).sort((p,q)=>dist(p,b)-dist(q,b)||p.id-q.id)[0];if(nearest&&dist(nearest,b)<=1.4){if((f.kind==='pass'||f.originalKind==='pass')&&nearest.team===f.team&&f.offsideKeys?.includes(nearest.key)){s.stats[nearest.team].offsides++;stop(s,'offside',1-nearest.team,nearest.x,nearest.y,nearest);return}if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&nearest.team===f.team){s.stats[f.team].completed++;s.lastPass={from:f.from,to:nearest.key,tick:s.tick};emit(s,'receive',nearest,{from:f.from})}else if(f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass'){s.stats[nearest.team].interceptions++;emit(s,'interception',nearest,{from:f.from})}else{s.stats[nearest.team].recoveries++;emit(s,'recover',nearest)}take(s,nearest)}else{b.flight={...f,originalKind:f.originalKind||f.kind,kind:'loose',remaining:0};if(Math.hypot(b.vx,b.vy)<.15){b.vx=0;b.vy=0}}}
  }
  function resume(s){if(!s.halfTime||s.finished)return false;for(let i=0;i<2;i++)if(s.teams[i].autoSubs)autoSubstitute(s,i);s.halfTime=false;s.half=2;for(const p of s.players){p.dir=-p.dir;p.ax=W-p.ax;p.ay=H-p.ay}kickoff(s,1);return true}
  function step(s){
   if(s.finished||s.halfTime)return s;
   s.tick++;if(s.tick%1500===0)for(let team=0;team<2;team++)if(s.teams[team].autoTactics)coachAdapt(s,team);for(const q of s.players){const row=s.performance[q.key];if(row)row.seconds+=DT}if(s.tick===HALF){s.halfTime=true;emit(s,'halfTime',null);return s}if(s.tick>=FULL){s.finished=true;emit(s,'fullTime',null);return s}if(s.restart){restart(s);return s}
   let p=owner(s);if(p){s.possessionSeconds[p.team]+=DT;s.performance[p.key].possessionSeconds+=DT}const press=pressers(s,p),marks=markingAssignments(s,p,press);
-  const loose=!p&&s.ball.flight?.kind==='loose'?s.players.reduce((a,b)=>dist(a,s.ball)<=dist(b,s.ball)?a:b):null;
-  for(const q of s.players){const before=Math.hypot(q.vx,q.vy),x=q.x,y=q.y,row=s.performance[q.key];move(q,q===loose?s.ball:target(s,q,p,press,marks));if(row){row.distance+=Math.hypot(q.x-x,q.y-y);if(s.tick%5===0){const col=clamp(Math.floor((q.dir===1?q.x:W-q.x)/W*8),0,7),r=clamp(Math.floor((q.dir===1?q.y:H-q.y)/H*6),0,5);row.heat[r*8+col]++}}q.fitness=Math.max(30,q.fitness-DT*(.0014+.0022*before/speed(q))*(1.12-.012*q.workrate)*roleProfile(q)[6]*(s.teams[q.team].press==='high'?1.16:1));const max=speed(q),v=Math.hypot(q.vx,q.vy);if(v>max){q.vx*=max/v;q.vy*=max/v}if(row)row.fitness=q.fitness}
+  const loose=looseChasers(s);
+  for(const q of s.players){const before=Math.hypot(q.vx,q.vy),x=q.x,y=q.y,row=s.performance[q.key];move(q,loose.has(q.key)?{x:clamp(s.ball.x+s.ball.vx*.25,1,W-1),y:clamp(s.ball.y+s.ball.vy*.25,1,H-1)}:target(s,q,p,press,marks));if(row){row.distance+=Math.hypot(q.x-x,q.y-y);if(s.tick%5===0){const col=clamp(Math.floor((q.dir===1?q.x:W-q.x)/W*8),0,7),r=clamp(Math.floor((q.dir===1?q.y:H-q.y)/H*6),0,5);row.heat[r*8+col]++}}q.fitness=Math.max(30,q.fitness-DT*(.0014+.0022*before/speed(q))*(1.12-.012*q.workrate)*roleProfile(q)[6]*(s.teams[q.team].press==='high'?1.16:1));const max=speed(q),v=Math.hypot(q.vx,q.vy);if(v>max){q.vx*=max/v;q.vy*=max/v}if(row)row.fitness=q.fitness}
   if(p){s.ball.x=p.x;s.ball.y=p.y;
    const rival=s.players.filter(q=>q.team!==p.team&&dist(q,p)<1.25).sort((a,b)=>dist(a,p)-dist(b,p))[0];
    if(rival&&rand(s)<tackleChance(rival,p)){const style=s.teams[rival.team].tackle,risk=clamp(.15+(style==='hard'?.12:style==='easy'?-.07:0)+(p.dribbling-rival.tackling)*.012,.05,.42);if(rand(s)<risk){foul(s,rival,p,rand(s));return s}s.stats[rival.team].tackles++;emit(s,'tackle',rival,{from:p.key});take(s,rival);return s}
@@ -336,6 +368,6 @@ const FDSpatial=(()=>{
    const [x,y]=fdPitchXY(s,i);return [{...p,pos:s.slots[i],role:s.roles?.[i]?.role,duty:s.roles?.[i]?.duty,x:x*W/100,y:y*H/100}]
   })})),seed)
  }
- return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul,setTactic,instructions,canSubstitute,substitute,substitutionAdvice,autoSubstitute,performanceReport,playerRating,teamAnalysis,managerAdvice,passError,shotSpread,tackleChance,reactionRadius,decisionDelay,roleShape,roleProfile,transitionPhase,transitionShape,pressers,pressTarget,coachAdapt,loft,ballHeight,aerialReach,kick});
+ return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul,setTactic,instructions,canSubstitute,substitute,substitutionAdvice,autoSubstitute,performanceReport,playerRating,teamAnalysis,managerAdvice,passError,shotSpread,tackleChance,reactionRadius,decisionDelay,roleShape,roleProfile,transitionPhase,transitionShape,pressers,pressTarget,coachAdapt,loft,ballHeight,aerialReach,kick,verticalStep,rollBall,looseChasers});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FDSpatial;
