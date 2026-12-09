@@ -624,3 +624,12 @@ assert(run('(()=>{const b={target:3,warnings:0},c={revenue:100000,debt:50000,sta
 const staffRenewSrc=fs.readFileSync('public/staff-social.js','utf8');run(slice(staffRenewSrc,'function fdStaffRenewEvaluation(','function fdStaffRenewDialog('));
 assert(run('(()=>{const c={cash:100000,revenue:2000000,ban:0},crew=[{id:"a",wage:1000,years:1},{id:"b",wage:500,years:2}],raw=JSON.stringify([c,crew]),q=fdStaffRenewEvaluation(c,crew,"a",1500,3);return q.ok&&q.annual===24000&&q.delta===6000&&q.total===54000&&!fdStaffRenewEvaluation(c,crew,"a",999,3).ok&&!fdStaffRenewEvaluation(c,crew,"a",1500,1).ok&&!fdStaffRenewEvaluation({...c,ban:1},crew,"a",1500,3).ok&&!fdStaffRenewEvaluation({...c,cash:1000},crew,"a",1500,3).ok&&JSON.stringify([c,crew])===raw})()'));
 console.log('Board review snapshots, cooldown and staff renewal finance passed');
+
+const tacticalCommandSrc=fs.readFileSync('public/football-depth.js','utf8');
+run(slice(tacticalCommandSrc,'const fdPriorityKeys=','function fdPrioritySet('));
+run(slice(tacticalCommandSrc,'const fdRolePlans=','function fdRolePlanPreview('));
+run(slice(tacticalCommandSrc,'function fdPreferredActive(','const fdRoleMatchSide='));
+assert(run('(()=>{const team=[{id:1,club:1,pos:"GK"},{id:2,club:1,pos:"ST"},{id:3,club:2,pos:"ST"},{id:4,club:1,pos:"CM"}];return fdPriorityNormalize([1,2,4],team,1,"penalty").join(",")==="2,4"&&fdPriorityNormalize([1,1,3],team,1,"captain").join(",")==="1"&&fdPriorityNormalize([1,2,3,4],team,1,"captain").length===0})()'));
+assert(run('(()=>{const s={line:[1,2,3],players:{1:{id:1,pos:"ST",red:1},2:{id:2,pos:"CM",leadership:12,finishing:11},3:{id:3,pos:"ST",leadership:18,finishing:19}},captain:1,priorities:{captain:[1,2,3],penalty:[1,2,3]}};return fdMatchCaptain(s).id===2&&fdSetPiecePlayer(s,"penalty").id===2})()'));
+assert(run('(()=>{const r=fdRolePlanRows(["GK","ST"],"press",{SK:{pos:["GK"]},PF:{pos:["ST"]}},{GK:"GK",ST:"AF"});return r[0].role==="SK"&&r[1].role==="PF"&&r[1].duty==="attack"&&fdRolePlanRows(["ST"],"bad",{}, {})===null})()'));
+console.log('Tactical role plans and active captain/set-piece succession passed');

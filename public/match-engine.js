@@ -38,7 +38,8 @@ function fdCreateMatch(a,b,interactive=false){return {telemetry:!S.fdShared&&S.w
 function fdActive(s){return s.line.map(id=>s.players[id]).filter(p=>p&&!p.red&&!p.injury)}
 function fdPower(s){
  let total=0;for(let i=0;i<s.line.length;i++){let p=s.players[s.line[i]];if(!p||p.red||p.injury)continue;total+=p.ability*(.56+.44*fit(s.slots[i],p))*(.72+.0028*p.fitness)*(.91+.001*p.morale)}
- return total/11+(s.staff-50)*.035+(fdActive(s).some(p=>p.id===s.captain)?((s.leadership||10)-10)*.10:0);
+ const captain=s.priorities?.captain?.length&&typeof fdMatchCaptain==='function'?fdMatchCaptain(s):null;
+ return total/11+(s.staff-50)*.035+(captain?((captain.leadership||10)-10)*.10:fdActive(s).some(p=>p.id===s.captain)?((s.leadership||10)-10)*.10:0);
 }
 function fdEvent(m,s,kind,p,detail=''){if(m.events.length<170)m.events.push({minute:m.minute,team:s.id,kind,player:p?.name||'',detail})}
 function fdWeighted(arr,weight){if(!arr.length)return null;let total=arr.reduce((n,p)=>n+Math.max(.01,weight(p)),0),x=Math.random()*total;for(let p of arr){x-=Math.max(.01,weight(p));if(x<=0)return p}return arr[arr.length-1]}
