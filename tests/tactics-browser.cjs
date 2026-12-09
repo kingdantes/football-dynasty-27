@@ -135,6 +135,24 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>go('squad'));await page.locator('#fdMegaTemplateName').fill('Test kadrom');await page.getByRole('button',{name:'Şablonu kaydet',exact:true}).first().click();await page.waitForFunction(()=>fdMegaClub(S,me().id)?.templates.length===1);assert(await page.getByText('Test kadrom',{exact:false}).isVisible());
  await page.getByRole('button',{name:'Transfer merkezi',exact:true}).click();
  await page.locator('#fdMarketForm [name="pageSize"]').selectOption('25');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),25);assert.equal(await page.locator('.fd-market-footballer').count(),25);
+ assert.equal(await page.locator('.fd-market-role-fit').count(),25);
+ assert.equal(await page.locator('.fd-market-footballer .fd-avatar-art').count(),25);
+ await page.evaluate(()=>{fdMegaCompareIds=[];render();window.__transferCompareBefore=JSON.stringify(S)});
+ for(let i=0;i<3;i++)await page.locator('.fd-market-footballer .fd-market-compare-pick[aria-pressed="false"]').first().click();
+ assert.equal(await page.locator('.fd-transfer-picks article').count(),3);
+ assert(await page.locator('.fd-market-footballer .fd-market-compare-pick[aria-pressed="false"]').first().isDisabled());
+ assert(await page.evaluate(()=>JSON.stringify(S)===__transferCompareBefore));
+ await page.locator('.fd-transfer-desk').scrollIntoViewIfNeeded();
+ await page.screenshot({path:'ui-previews/22-transfer-compare.png',animations:'disabled'});
+ await page.setViewportSize({width:390,height:844});
+ assert(await page.locator('.fd-transfer-picks').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+ await page.setViewportSize({width:1280,height:900});
+ await page.locator('.fd-transfer-presets').getByRole('button',{name:'21 yaş ve altı',exact:true}).click();
+ assert(await page.evaluate(()=>fdMarketAdvanced.age===21&&marketSort==='potential'&&fdMegaCompareIds.length===3));
+ await page.locator('.fd-transfer-presets').getByRole('button',{name:'Tüm pazar',exact:true}).click();
+ await page.getByRole('button',{name:'Seçimleri temizle',exact:true}).click();
+ await page.locator('#fdMarketForm [name="pageSize"]').selectOption('25');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();
+
  await page.getByRole('button',{name:'Sonraki',exact:true}).click();assert.equal(await page.evaluate(()=>marketPage),1);
  await page.locator('#fdMarketForm [name="query"]').fill('___no_such_football_player___');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();assert.equal(await page.evaluate(()=>marketPage),0);assert(await page.getByText('Arama kriterlerine uygun oyuncu bulunamadı.',{exact:false}).isVisible());
  await page.getByRole('button',{name:'Filtreleri temizle',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),50);
