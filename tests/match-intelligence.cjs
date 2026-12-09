@@ -595,3 +595,41 @@ assert(run('(()=>{const r=[{a:1,b:2,g1:2,g2:1,detail:{sides:[{id:1,xg:1.7},{id:2
 run(slice(megaStudio,'function fdLiveTacticalAdvice(','function fdLiveTacticalApply('));
 assert(run('(()=>{const a={id:1,mine:true,goals:0,tactic:"balanced",xg:1,line:[1],players:{1:{}}},b={id:2,goals:1,xg:1.2,line:[2],players:{2:{}}},m={minute:70,sides:[a,b]},raw=JSON.stringify(m);return fdLiveTacticalAdvice(m).mode==="attack"&&fdLiveTacticalAdvice({...m,minute:10})===null&&fdLiveTacticalAdvice({...m,finished:true})===null&&JSON.stringify(m)===raw})()'));
 console.log('Recent match analytics and live tactical advice passed');
+
+run(slice(src,'const fdCompetitionModes=','function fdCompetitionPolicy('));
+assert(run('(()=>{const cs=[{name:"Ulusal",kind:"domestic"},{name:"Kıta",kind:"continental"}],p={domestic:"cup",continental:"best"},raw=JSON.stringify(p);return fdCompetitionMode("rotation","league",cs,p)==="rotation"&&fdCompetitionMode("rotation","Ulusal",cs,p)==="cup"&&fdCompetitionMode("rotation","Kıta",cs,p)==="best"&&fdCompetitionMode("young","Ulusal",cs,{domestic:"invalid"})==="young"&&JSON.stringify(p)===raw})()'));
+run(slice(src,'function fdCalendarRows(','function fdFixtureCalendar('));
+assert(run('(()=>{const fs=[[[1,2]],[[3,1]]],cs=[{name:"U",kind:"domestic",teams:[1,2]},{name:"K",kind:"continental",teams:[1,3],winner:3}],raw=JSON.stringify([fs,cs]),r=fdCalendarRows(1,1,fs,(w)=>w-1,cs,[2],[2]);return r.length===3&&r[0].pair[1]===2&&r[1].pair[0]===3&&r[2].kind==="domestic"&&r[2].pair===null&&JSON.stringify([fs,cs])===raw})()'));
+run(slice(megaCompetitions,'function fdRecentPlayerRows(','let fdRecentPlayerSort='));
+assert(run('(()=>{const r=[{a:1,b:2,rows:[{id:5,club:1,name:"A",minutes:90,rating:7,goals:1},{id:6,club:2,minutes:90,rating:9}]},{a:3,b:1,rows:[{id:5,club:1,name:"A",minutes:30,rating:9,assists:1},{id:7,club:1,name:"B",minutes:20}]}],raw=JSON.stringify(r),q=fdRecentPlayerRows(r,1,5);return q.length===2&&q[0].minutes===120&&q[0].matches===2&&q[0].rating===7.5&&q[0].goals===1&&q[0].assists===1&&q[1].rating===null&&JSON.stringify(r)===raw})()'));
+console.log('Competition policy, mixed fixture calendar and recorded player trends passed');
+
+run(slice(life,'const fdTrainingFocus=','const fdFocusAttrs=') .replace('const fdTrainingFocus','var fdTrainingFocus'));
+run(slice(life,'function fdRecoveryActive(','function fdRecoveryAssign('));
+run(slice(life,'const fdTrainingPresets=','function fdTrainingPreset(')+slice(life,'function fdTrainingBulkPlan(','function fdTrainingBulkApply(')+slice(life,'function fdTrainingHistoryStore(','function fdTrainingWorkspace('));
+assert(run('(()=>{const p={id:1,club:2},c={id:2};return fdRecoveryPlanSet(p,c,2,100)&&fdRecoveryRemaining(p,2,100)===2&&fdRecoveryRemaining(p,2,101)===1&&!fdRecoveryActive(p,2,102)&&!fdRecoveryActive(p,3,101)&&!fdRecoveryPlanSet(p,c,5,100)&&fdRecoveryPlanSet(p,c,0,100)&&!p.fdRecoveryPlan})()'));
+assert(run('(()=>{const t={delegation:"development",individual:{3:"passing"}},team=[{id:1,club:2,age:20},{id:2,club:2,age:30},{id:3,club:2,age:20,injury:1},{id:4,club:3,age:19}],raw=JSON.stringify(team);return fdTrainingPresetApply(t,"recovery")&&t.focus==="recovery"&&t.delegation==="off"&&fdTrainingBulkPlan(t,team,2,"young","passing")===1&&t.individual[1]==="passing"&&t.individual[3]==="passing"&&!t.individual[2]&&!t.individual[4]&&JSON.stringify(team)===raw})()'));
+assert(run('(()=>{const t={},r={year:2026,week:1,changes:[{attr:"Pas",before:10,after:11}]};fdTrainingHistoryStore(t,r);r.changes[0].after=20;const safe=t.history[0].changes[0].after===11;for(let week=2;week<=30;week++)fdTrainingHistoryStore(t,{year:2026,week});fdTrainingHistoryStore(t,{year:2026,week:30,improved:3});return safe&&t.history.length===24&&t.history.at(-1).improved===3})()'));
+console.log('Individual recovery, training presets, grouped focus and bounded history passed');
+
+run(slice(cupSrc,'function fdCupDraw(','function fdCupNextWeek('));
+assert(run('(()=>{for(let n=2;n<=256;n++){const comp={teams:Array.from({length:n},(_,i)=>i+1)},raw=JSON.stringify(comp),q=fdCupDraw(comp),ids=q.byes.concat(q.pairs.flat());if(ids.length!==n||new Set(ids).size!==n||q.pairs.some(p=>p.length!==2)||q.byes.length+q.pairs.length!==2**Math.floor(Math.log2(n===2?1:n-1))&&n!==2**Math.floor(Math.log2(n))||JSON.stringify(comp)!==raw)return false}return fdCupDraw({teams:[1,2],winner:1}).pairs.length===0})()'));
+run(slice(cupSrc,'function fdCupRoundGroups(','function fdCupMatchCard('));
+assert(run('(()=>{const c={teams:[1,3],matches:[{round:1,a:1,b:2},{round:1,a:3,b:4},{round:2,a:5,b:6}]},raw=JSON.stringify(c);return fdCupRoundGroups(c,null).map(g=>g.round).join(",")==="2,1"&&fdCupRoundGroups(c,1)[0].matches.length===1&&fdCupRoundGroups(c,null,"2")[0].matches[0].a===5&&fdCupStatus(c,1)==="Turnuvada"&&fdCupStatus(c,2)==="Elendi"&&fdCupStatus(c,7)==="Katılım kaydı yok"&&JSON.stringify(c)===raw})()'));
+assert(run('(()=>{const cs=[{name:"U",kind:"domestic",teams:[1,2,3,4]}],rows=fdCalendarRows(1,1,[],()=>-1,cs,[2,4],[]);return rows[0].pair.join(",")==="1,2"&&rows[1].pair===null})()'));
+console.log('Cup draw, round bracket, participation states and actual calendar pairing passed');
+
+run(slice(life,'function fdBoardReviewRecord(','function fdBoardReviewPanel('));
+assert(run('(()=>{const b={target:3,warnings:0},c={revenue:100000,debt:50000,stats:{p:8,pts:15}},f={board:70,support:80},q=fdBoardReviewSnapshot(c,b,f,4,60000,2026,12);fdBoardReviewRecord(b,q);fdBoardReviewRecord(b,{...q,rank:3});fdBoardRequestRecord(b,{when:100,type:"training",text:"Onay",status:"approved"},true);fdBoardRequestRecord(b,{when:101,type:"medical",text:"Bekle",status:"wait"},false);return b.reviews.length===1&&b.reviews[0].rank===3&&q.wageRatio===.6&&b.lastRequest.when===100&&b.requests.length===2})()'));
+const staffRenewSrc=fs.readFileSync('public/staff-social.js','utf8');run(slice(staffRenewSrc,'function fdStaffRenewEvaluation(','function fdStaffRenewDialog('));
+assert(run('(()=>{const c={cash:100000,revenue:2000000,ban:0},crew=[{id:"a",wage:1000,years:1},{id:"b",wage:500,years:2}],raw=JSON.stringify([c,crew]),q=fdStaffRenewEvaluation(c,crew,"a",1500,3);return q.ok&&q.annual===24000&&q.delta===6000&&q.total===54000&&!fdStaffRenewEvaluation(c,crew,"a",999,3).ok&&!fdStaffRenewEvaluation(c,crew,"a",1500,1).ok&&!fdStaffRenewEvaluation({...c,ban:1},crew,"a",1500,3).ok&&!fdStaffRenewEvaluation({...c,cash:1000},crew,"a",1500,3).ok&&JSON.stringify([c,crew])===raw})()'));
+console.log('Board review snapshots, cooldown and staff renewal finance passed');
+
+const tacticalCommandSrc=fs.readFileSync('public/football-depth.js','utf8');
+run(slice(tacticalCommandSrc,'const fdPriorityKeys=','function fdPrioritySet('));
+run(slice(tacticalCommandSrc,'const fdRolePlans=','function fdRolePlanPreview('));
+run(slice(tacticalCommandSrc,'function fdPreferredActive(','const fdRoleMatchSide='));
+assert(run('(()=>{const team=[{id:1,club:1,pos:"GK"},{id:2,club:1,pos:"ST"},{id:3,club:2,pos:"ST"},{id:4,club:1,pos:"CM"}];return fdPriorityNormalize([1,2,4],team,1,"penalty").join(",")==="2,4"&&fdPriorityNormalize([1,1,3],team,1,"captain").join(",")==="1"&&fdPriorityNormalize([1,2,3,4],team,1,"captain").length===0})()'));
+assert(run('(()=>{const s={line:[1,2,3],players:{1:{id:1,pos:"ST",red:1},2:{id:2,pos:"CM",leadership:12,finishing:11},3:{id:3,pos:"ST",leadership:18,finishing:19}},captain:1,priorities:{captain:[1,2,3],penalty:[1,2,3]}};return fdMatchCaptain(s).id===2&&fdSetPiecePlayer(s,"penalty").id===2})()'));
+assert(run('(()=>{const r=fdRolePlanRows(["GK","ST"],"press",{SK:{pos:["GK"]},PF:{pos:["ST"]}},{GK:"GK",ST:"AF"});return r[0].role==="SK"&&r[1].role==="PF"&&r[1].duty==="attack"&&fdRolePlanRows(["ST"],"bad",{}, {})===null})()'));
+console.log('Tactical role plans and active captain/set-piece succession passed');

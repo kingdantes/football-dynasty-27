@@ -77,7 +77,7 @@ function fdOpponentSelectionBonus(p,pos,threat){
  return Math.max(-10,Math.min(10,n));
 }
 function fdOpponentSelectionContext(c,mode,honor){
- if(mode!=='opponent'||!honor||!S||S.fdShared||c.id!==S.manager.club||typeof fdLeagueFixtureNow!=='function')return null;
+ if(mode!=='opponent'||!honor||!S||S.fdShared||c.id!==S.manager.club||typeof fdLeagueFixtureNow!=='function'||typeof fdCompetitionContext==='string'&&fdCompetitionContext!=='league')return null;
  const pair=fdLeagueFixtureNow(c),rival=pair&&club(pair.find(id=>id!==c.id));
  return rival?{name:rival.name,threat:fdOpponentThreat(roster(rival.id),fdReady)}:null;
 }

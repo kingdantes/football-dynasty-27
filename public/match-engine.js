@@ -5,9 +5,31 @@ const fdReferees=['Deniz Acar','Mert Yalçın','Alex Morgan','Luca Costa','Nicol
 function fdReferee(a,b){let n=(a.id*17+b.id*13+S.week*7+S.year)%fdReferees.length;return {name:fdReferees[n],strict:35+(n*17)%60}}
 const fdReadyV08=fdReady;
 fdReady=function(p){return fdReadyV08(p)&&!(p.fdBan>0)};
+// Optional competition-specific squad policies use the same optimizer, eligibility and manual pins.
+const fdCompetitionModes=['current','best','rotation','young','potential','value','form','balanced','fitness','cup'];
+function fdCompetitionMode(base,context,competitions,plan){
+ if(context==='league'||!plan)return base;
+ const kind=(Array.isArray(competitions)?competitions:[]).find(q=>q.name===context)?.kind,key=kind==='domestic'?'domestic':kind==='continental'?'continental':null,v=key&&plan[key];
+ return v&&v!=='current'&&fdCompetitionModes.includes(v)?v:base;
+}
+function fdCompetitionPolicy(c,context){
+ return !S.fdShared&&c.id===S.manager.club?fdCompetitionMode(S.mode,context,S.fdCups?.competitions,c.fdCompetitionPlan):'best';
+}
+function fdCompetitionPlanSet(form){
+ const c=me();if(!c||S.fdShared||S.manager.retired||fdEliteBlocked())return;
+ const domestic=form.elements.namedItem('domestic')?.value,continental=form.elements.namedItem('continental')?.value;
+ if(!fdCompetitionModes.includes(domestic)||!fdCompetitionModes.includes(continental))return;
+ c.fdCompetitionPlan={domestic,continental};commit('Turnuva bazlı kadro planı kaydedildi.');
+}
+function fdCompetitionPlanPanel(c){
+ if(!c||S.fdShared)return '';
+ const q=c.fdCompetitionPlan||{},select=key=>'<select name="'+key+'">'+fdCompetitionModes.map(k=>'<option value="'+k+'" '+((q[key]||'current')===k?'selected':'')+'>'+esc(k==='current'?'Mevcut kadro stratejisi':modes[k])+'</option>').join('')+'</select>';
+ return '<section class="card" id="fdCompetitionPlan"><h3>Turnuva bazlı kadro otomasyonu</h3><p class="muted">Lig mevcut stratejiyi kullanır. Ulusal ve kıtasal kupalarda ayrı otomatik tercih seçebilirsin. Manuel mevki tercihleri, kilitli oyuncular, sakatlık, ceza ve yedek kaleci tercihi korunur; kupa sonuçlarına müdahale edilmez.</p><form class="toolbar" onsubmit="event.preventDefault();fdCompetitionPlanSet(this)"><label>Ulusal kupa '+select('domestic')+'</label><label>Kıtasal kupa '+select('continental')+'</label><button type="submit">Turnuva planını kaydet</button></form></section>';
+}
 function fdMatchSide(c,home){
  let mine=c.id===S.manager.club,formation=mine?S.formation:'4-3-3',slots=formationMap[formation]||POS;
- let line=choose(c,mine?S.mode:'best',formation,mine),bench=chooseBench(c,line,mine?S.mode:'best').map(playerById).filter(Boolean);
+ const mode=mine?(S.fdShared?S.mode:fdCompetitionPolicy(c,typeof fdCompetitionContext==='string'?fdCompetitionContext:'league')):'best';
+ let line=choose(c,mode,formation,mine),bench=chooseBench(c,line,mode).map(playerById).filter(Boolean);
  let players={};for(let p of line.map(playerById).filter(Boolean).concat(bench))players[p.id]={id:p.id,name:p.name,pos:p.pos,fdSecondary:p.fdSecondary?{...p.fdSecondary}:undefined,ability:p.ability,fitness:p.fitness,form:p.form,morale:p.morale,finishing:p.attrs?.Bitiricilik||10,passing:p.attrs?.Pas||10,decision:p.attrs?.['Karar alma'],vision:p.attrs?.['Oyun görüşü'],control:p.attrs?.['İlk kontrol'],composure:p.attrs?.Soğukkanlılık,anticipation:p.attrs?.Öngörü,positioning:p.attrs?.['Pozisyon alma'],dribbling:p.attrs?.['Top sürme'],acceleration:p.attrs?.Hızlanma,workrate:p.attrs?.Çalışkanlık,setpiece:p.attrs?.['Duran top']||10,heading:p.attrs?.['Kafa vuruşu']||10,tackling:p.attrs?.['Top kapma']||10,minutes:0,goals:0,assists:0,yellow:0,red:0,injury:0,started:line.includes(p.id),used:line.includes(p.id)};
  let instructions=mine?{...fdInstructions()}:{press:'normal',tempo:'normal',width:'normal'};
  return {id:c.id,name:c.name,home,mine,formation,slots:slots.slice(),line:line.slice(),bench:bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?S.tactic:fdCoach(c).tactic||'balanced',instructions,staff:mine?(fdStaff(c).find(x=>x.role==='assistant')?.rating||50):fdCoach(c).rating};
@@ -16,7 +38,8 @@ function fdCreateMatch(a,b,interactive=false){return {telemetry:!S.fdShared&&S.w
 function fdActive(s){return s.line.map(id=>s.players[id]).filter(p=>p&&!p.red&&!p.injury)}
 function fdPower(s){
  let total=0;for(let i=0;i<s.line.length;i++){let p=s.players[s.line[i]];if(!p||p.red||p.injury)continue;total+=p.ability*(.56+.44*fit(s.slots[i],p))*(.72+.0028*p.fitness)*(.91+.001*p.morale)}
- return total/11+(s.staff-50)*.035+(fdActive(s).some(p=>p.id===s.captain)?((s.leadership||10)-10)*.10:0);
+ const captain=s.priorities?.captain?.length&&typeof fdMatchCaptain==='function'?fdMatchCaptain(s):null;
+ return total/11+(s.staff-50)*.035+(captain?((captain.leadership||10)-10)*.10:fdActive(s).some(p=>p.id===s.captain)?((s.leadership||10)-10)*.10:0);
 }
 function fdEvent(m,s,kind,p,detail=''){if(m.events.length<170)m.events.push({minute:m.minute,team:s.id,kind,player:p?.name||'',detail})}
 function fdWeighted(arr,weight){if(!arr.length)return null;let total=arr.reduce((n,p)=>n+Math.max(.01,weight(p)),0),x=Math.random()*total;for(let p of arr){x-=Math.max(.01,weight(p));if(x<=0)return p}return arr[arr.length-1]}
@@ -493,7 +516,37 @@ const fdPriorAI=aiTransfers;
 aiTransfers=function(){if(!fdPendingMatch){fdPriorAI();return} // no opposing roster transfers between kickoff and finalization
  let prior=willingness;willingness=function(p,c,w){if([fdPendingMatch.a,fdPendingMatch.b].includes(p.club)||[fdPendingMatch.a,fdPendingMatch.b].includes(c.id))return 0;return prior(p,c,w)};try{fdPriorAI()}finally{willingness=prior}
 };
-function fdFixtureCalendar(c){if(!c)return '';const f=fixtures(c.tier,c.country),items=[];for(let w=S.week;w<=52;w++){const idx=matchIndex(w,f.length),match=f[idx]?.find(x=>x.includes(c.id));if(match)items.push({cells:['H'+w,esc(club(match[0])?.name),esc(club(match[1])?.name),'Lig']});if(items.length>=16)break}return '<div class="card"><h3>Yaklaşan lig fikstürü</h3>'+table(['Hafta','Ev sahibi','Deplasman','Turnuva'],items)+'</div>'}
+function fdCalendarRows(id,start,leagueFixtures,indexFor,cups,domesticWeeks,continentalWeeks){
+ const rows=[];
+ for(let w=start;w<=52;w++){const idx=indexFor(w,leagueFixtures.length),pair=leagueFixtures[idx]?.find(x=>x.includes(id));if(pair)rows.push({week:w,kind:'league',name:'Lig',pair});
+  for(const comp of cups||[]){if(comp.deferred||comp.winner||!Array.isArray(comp.teams)||comp.teams.length<2||!comp.teams.includes(id))continue;
+   const weeks=comp.kind==='continental'?continentalWeeks:domesticWeeks;
+   if(weeks.includes(w)){const first=weeks.find(k=>k>=start),draw=w===first&&typeof fdCupDraw==='function'?fdCupDraw(comp):null,bye=!!draw?.byes.includes(id),pair=draw?.pairs.find(q=>q.includes(id))||null;if(!bye)rows.push({week:w,kind:comp.kind,name:comp.name,pair});}
+  }
+  if(rows.length>=20)break;
+ }
+ return rows.slice(0,20);
+}
+function fdFixtureCalendar(c){
+ if(!c)return '';const f=S.deferForeign===S.year&&c.country!=='Türkiye'?[]:fixtures(c.tier,c.country),cups=S.fdShared?[]:S.fdCups?.year===S.year?S.fdCups.competitions:[];
+ const items=fdCalendarRows(c.id,S.week,f,matchIndex,cups,fdCupWeeks,fdContWeeks);
+ return '<section class="card" id="fdMatchCalendar"><h3>Yaklaşan müsabaka takvimi</h3><p class="muted">Kesin lig fikstürü, sıradaki kesin kupa eşleşmeleri ve olası sonraki tur haftaları. Sonraki turlar sonuçlarla kesinleşir.</p>'+table(['Hafta','Ev sahibi','Deplasman','Turnuva'],items.map(q=>({cells:['H'+q.week+(q.week===S.week?' · Bu hafta':''),q.pair?esc(club(q.pair[0])?.name):'Olası kupa turu',q.pair?esc(club(q.pair[1])?.name):'Henüz kesin değil',esc(q.name)]})))+'</section>';
+}
+function fdQuickLeagueResult(){
+ const c=me(),f=fdLeagueFixtureNow(c);if(!f||S.fdShared||S.manager.retired||fdEliteBlocked())return;
+ const career=S,y=S.year,w=S.week;
+ if(!confirm('Lig maçı normal maç motoruyla otomatik oynanacak ve bu haftanın tüm işlemleri tamamlanacak. Devam edilsin mi?'))return;
+ advance(1);if(S!==career)return;
+ const i=(S.fdMatchReports||[]).findIndex(r=>r.year===y&&r.week===w&&r.a===f[0]&&r.b===f[1]&&r.competition==='league');
+ if(i>=0)fdMatchReport(i);
+}
+function fdMatchdayPanel(c,f){
+ if(!c||S.fdShared)return '';
+ if(!f)return '<section class="card" id="fdMatchday"><h3>Bu hafta canlı lig maçı yok</h3><p>Haftayı ilerlet veya yaklaşan fikstürü kontrol et.</p><button onclick="go(\'squad\')">Kadroyu düzenle</button></section>';
+ const a=club(f[0]),b=club(f[1]),line=choose(c,S.mode,S.formation,true),bench=chooseBench(c,line,S.mode),slots=formationMap[S.formation]||POS,players=line.map(playerById).filter(Boolean),avg=players.length?Math.round(players.reduce((n,p)=>n+p.fitness,0)/players.length):null;
+ const rows=slots.map((pos,i)=>{const p=playerById(line[i]);return '<div class="fd-matchday-player"><small>'+esc(pos)+'</small><b>'+esc(p?.name||'Boş')+'</b><span>'+(p?Math.round(p.fitness)+'% · '+Math.round(fit(pos,p)*100)+'% uyum':'—')+'</span></div>'}).join('');
+ return '<section class="card fd-matchday-hero" id="fdMatchday"><div class="fd-kicker">MAÇ GÜNÜ · H'+S.week+'</div><h3>Bu haftanın lig maçı</h3><div class="fd-matchday-teams">'+fdHomeTeam(a)+'<div><small>'+esc(leagueName(c.country,c.tier))+'</small><strong>VS</strong><small>'+esc(S.formation)+'</small></div>'+fdHomeTeam(b)+'</div><div class="cards">'+metric('İlk 11',players.length+'/11')+metric('Yedek',bench.length)+metric('Kondisyon',avg===null?'—':avg+'%')+metric('Strateji',esc(modes[S.mode]))+'</div><div class="toolbar"><button class="primary" onclick="fdLiveStart()">Canlı maçı başlat</button><button onclick="fdQuickLeagueResult()">Hızlı sonucu simüle et</button><button onclick="go(\'squad\')">Kadroyu düzenle</button><button onclick="go(\'roles\')">Taktik stüdyosu</button></div><details><summary>Mevcut maç kadrosu · başlama vuruşu öncesi tahmin</summary><div class="fd-matchday-line">'+rows+'</div><p class="muted">Yedekler: '+(bench.map(id=>esc(playerById(id)?.name||'—')).join(' · ')||'—')+'</p></details></section>';
+}
 // Pre-match estimates use today's eligible players, not randomized kickoff recovery.
 function fdPrepSide(c,mine){
  const formation=mine?S.formation:'4-3-3',slots=formationMap[formation]||POS;
@@ -536,7 +589,7 @@ function fdOppositionPanel(c,rival){
  '<details><summary>Tahmini ilk 11 karşılaştırması</summary><div class="fd-prep-lines">'+lineup(a)+lineup(b)+'</div></details><p class="muted">Mevcut oyun verisinden tahmin; maç öncesi iyileşme ve gerçek kadro değişiklikleri dahil değildir. Öneriler kazanma olasılığı değildir. Uygulama sadece altı takım talimatını değiştirir.</p></section>';
 }
 const fdMatchPageV08=fdMatchPage;
-fdMatchPage=function(){let c=me(),f=fdLeagueFixtureNow(c);return (f?'<div class="card"><h3>Bu haftanın lig maçı</h3><p>'+esc(club(f[0]).name)+' – '+esc(club(f[1]).name)+'</p><button class="primary" onclick="fdLiveStart()">Canlı maçı başlat</button></div>':'<div class="card"><p>Bu hafta canlı yönetilebilecek lig maçı yok. Haftayı ilerletebilirsin.</p></div>')+(f?fdOppositionPanel(c,club(f.find(id=>id!==c.id))):'')+fdFixtureCalendar(c)+fdMatchPageV08()};
+fdMatchPage=function(){let c=me(),f=fdLeagueFixtureNow(c);return (S.fdShared?(f?'<div class="card"><h3>Bu haftanın lig maçı</h3><p>'+esc(club(f[0]).name)+' – '+esc(club(f[1]).name)+'</p><button class="primary" onclick="fdLiveStart()">Canlı maçı başlat</button></div>':'<div class="card"><p>Bu hafta canlı yönetilebilecek lig maçı yok.</p></div>'):fdMatchdayPanel(c,f))+(f?fdOppositionPanel(c,club(f.find(id=>id!==c.id))):'')+fdCompetitionPlanPanel(c)+fdFixtureCalendar(c)+fdMatchPageV08()};
 const fdMatchReportV08=fdMatchReport;
 fdMatchReport=function(i){fdMatchReportV08(i);let r=S.fdMatchReports?.[i];if(!r?.detail)return;let d=r.detail;let stats=d.sides; $('modalContent').insertAdjacentHTML('beforeend','<h3>Maç istatistikleri</h3><p>Hakem: '+esc(d.ref.name)+' · Oyun içi değerlendirme</p>'+table(['İstatistik',esc(club(r.a)?.name),esc(club(r.b)?.name)], [['Şut','shots'],['İsabet','onTarget'],['Faul','fouls'],['Sarı kart','yellows'],['Kırmızı kart','reds'],['Korner','corners'],['Topa sahip olma (dakika)','possession']].map(([n,k])=>({cells:[n,stats[0][k],stats[1][k]]})).concat([{cells:['xG',stats[0].xg.toFixed(2),stats[1].xg.toFixed(2)]}]))+'<h3>Maç olayları</h3>'+d.events.map(e=>'<div class="feed">'+e.minute+'\' '+esc(e.kind)+' '+esc(e.player)+' '+esc(e.detail)+'</div>').join(''))};
 const fdDisciplineProfile=playerProfile;

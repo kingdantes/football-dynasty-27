@@ -1057,15 +1057,32 @@ function fdMegaTemplateStore(x,t){
  if(!x||!t||!Array.isArray(x.templates)||!Number.isInteger(t.slot)||t.slot<1||t.slot>4||typeof t.name!=='string'||!t.name.trim()||!Array.isArray(t.line)||t.line.length!==11)return false;
  x.templates=x.templates.filter(q=>q.slot!==t.slot).concat({...t,name:t.name.trim().slice(0,40),line:t.line.slice()}).sort((a,b)=>a.slot-b.slot);return true;
 }
+function fdTemplateRoleSnapshot(conf,positions,formation,team,clubId){
+ const slots={};positions.forEach((pos,i)=>{const q=conf?.slots?.[formation]?.[i];if(q&&fdRoleDefs[q.role]?.pos.includes(pos)&&['defend','support','attack'].includes(q.duty))slots[i]={role:q.role,duty:q.duty}});
+ const allowed={build:['short','mixed','direct'],line:['deep','normal','high'],tackle:['easy','normal','hard']},defaults={build:'mixed',line:'normal',tackle:'normal'},settings=Object.fromEntries(Object.entries(allowed).map(([k,v])=>[k,v.includes(conf?.team?.[k])?conf.team[k]:defaults[k]])),setpieces={},priorities={};
+ for(const k of fdPriorityKeys){const list=fdPriorityNormalize(conf?.priorities?.[k]||[conf?.setpieces?.[k]].filter(Boolean),team,clubId,k);if(list.length)setpieces[k]=list[0];if(Array.isArray(conf?.priorities?.[k]))priorities[k]=list}
+ return {slots,team:settings,setpieces,priorities};
+}
 function fdMegaSaveTemplate(slot){
  const c=me();if(!c||S.fdShared||S.manager.retired)return;const name=String($('fdMegaTemplateName')?.value||'').trim();if(!name){message='Şablona ad ver.';render();return}
  const x=fdMegaClub(S,c.id,true);if(x?.templates.some(t=>t.slot===slot)&&!confirm('Şablonun üzerine yazılsın mı?'))return;
- if(fdMegaTemplateStore(x,{slot,name,formation:S.formation,mode:S.mode,tactic:S.tactic,line:choose(c,S.mode,S.formation,true),manual:!!S.manualXI,manualSlots:S.manualXI?.slots.slice()||null,benchGK:S.benchGK!==false,subAuto:!!S.subAuto,instructions:{...S.fdInstructions}}))commit('Kadro şablonu kaydedildi.');
+ if(fdMegaTemplateStore(x,{slot,name,formation:S.formation,mode:S.mode,tactic:S.tactic,line:choose(c,S.mode,S.formation,true),manual:!!S.manualXI,manualSlots:S.manualXI?.slots.slice()||null,benchGK:S.benchGK!==false,subAuto:!!S.subAuto,instructions:{...S.fdInstructions},roleSnapshot:fdTemplateRoleSnapshot(c.fdTacticalRoles,formationMap[S.formation],S.formation,roster(c.id),c.id)}))commit('Kadro şablonu kaydedildi.');
+}
+function fdMegaTemplatePreview(slot){
+ const c=me(),x=c&&fdMegaClub(S,c.id),t=x?.templates.find(t=>t.slot===slot);if(!c||!t||S.fdShared||!Object.hasOwn(formationMap,t.formation)||!Object.hasOwn(modes,t.mode)||fdEliteBlocked())return;
+ const positions=formationMap[t.formation],line=t.manual?fdMegaCleanSlots(Array.isArray(t.manualSlots)?t.manualSlots:t.line,positions,roster(c.id),x.excluded||[],fdReady,fit):choose(c,t.mode,t.formation,true,true);
+ showModal('<h2>'+esc(t.name)+' · Şablon önizleme</h2><p>'+esc(t.formation)+' · '+esc(modes[t.mode])+' · '+(t.manual?'Geçerli manuel tercihler; diğer mevkiler uygulamada otomatik doldurulur.':'Güncel otomatik kadro; kayıtlı futbolculara kilitli değildir.')+'</p>'+table(['Mevki','Oyuncu','Uyum'],positions.map((pos,i)=>{const p=playerById(line[i]);return {cells:[esc(pos),esc(p?.name||'Otomatik / boş'),p?Math.round(fit(pos,p)*100)+'%':'—']}}))+'<div class="toolbar"><button onclick="fdMegaApplyPreview('+slot+')">Şablonu uygula</button><button onclick="closeModal()">Kapat</button></div>');
+}
+function fdMegaApplyPreview(slot){if(!confirm('Mevcut diziliş, strateji ve manuel tercihler kayıtlı şablonla değişsin mi?'))return;closeModal();fdMegaLoadTemplate(slot)}
+function fdMegaDeleteTemplate(slot){
+ const c=me(),x=c&&fdMegaClub(S,c.id);if(!c||!x||S.fdShared||S.manager.retired||fdEliteBlocked()||!x.templates.some(t=>t.slot===slot)||!confirm('Bu kadro şablonu silinsin mi? Mevcut kadro değişmez.'))return;
+ x.templates=x.templates.filter(t=>t.slot!==slot);commit('Kadro şablonu silindi.');
 }
 function fdMegaLoadTemplate(slot){
  const c=me(),x=c&&fdMegaClub(S,c.id),t=x?.templates.find(t=>t.slot===slot);if(!c||!t||S.fdShared||S.manager.retired||!Object.hasOwn(formationMap,t.formation)||!Object.hasOwn(modes,t.mode))return;
  S.formation=t.formation;S.mode=t.mode;S.tactic=['attack','balanced','defense'].includes(t.tactic)?t.tactic:'balanced';S.benchGK=!!t.benchGK;S.subAuto=!!t.subAuto;
  S.fdInstructions=Object.fromEntries(['press','tempo','width'].map(k=>[k,['low','normal','high'].includes(t.instructions?.[k])?t.instructions[k]:'normal']));
+ if(t.roleSnapshot){const q=fdTemplateRoleSnapshot({slots:{[t.formation]:t.roleSnapshot.slots},team:t.roleSnapshot.team,setpieces:t.roleSnapshot.setpieces,priorities:t.roleSnapshot.priorities},formationMap[t.formation],t.formation,roster(c.id),c.id),conf=fdRoleConfig(c);conf.slots[t.formation]=q.slots;conf.team=q.team;conf.setpieces=q.setpieces;conf.priorities=q.priorities}
  delete S.manualXI;if(t.manual)S.manualXI={club:c.id,formation:S.formation,slots:fdMegaCleanSlots(Array.isArray(t.manualSlots)?t.manualSlots:t.line,formationMap[S.formation],roster(c.id),x.excluded||[],fdReady,fit)};
  autoLineup();commit('Şablon uygulandı; uygun olmayan futbolcular yeniden seçildi.');
 }
@@ -1079,7 +1096,7 @@ function fdMegaExclude(id){
 }
 function fdMegaSquadPanel(c){
  if(!c||S.fdShared)return '';const x=fdMegaClub(S,c.id),excluded=x?.excluded||[];
- return '<section class="card"><h3>Kadro şablonları ve seçim kontrolü</h3><p>Otomatik şablonlar güncel kadroyu seçer; elle seçilenler uygun isimleri korur. Dört ayrı yuva.</p><label>Şablon adı <input id="fdMegaTemplateName" maxlength="40" placeholder="Avrupa ilk 11"></label>'+table(['Yuva','Kayıt','İşlem'],[1,2,3,4].map(slot=>{const t=x?.templates.find(t=>t.slot===slot);return {cells:[slot,t?esc(t.name)+' · '+esc(t.formation)+' · '+esc(modes[t.mode]):'Boş','<button onclick="fdMegaSaveTemplate('+slot+')">Şablonu kaydet</button> '+(t?'<button onclick="fdMegaLoadTemplate('+slot+')">Uygula</button>':'')]}}))+'<h4>Kadro dışı bırakma</h4><p>İlk 11 ve yedeklerden çıkarır. Sakatlık veya ceza sonrası eksik kadro oluşursa tercihleri gözden geçir.</p>'+table(['Oyuncu','Durum',''],roster(c.id).map(p=>({cells:[esc(p.name),excluded.includes(p.id)?'Kadro dışı':fdReady(p)?'Uygun':'Müsait değil','<button onclick="fdMegaExclude('+p.id+')">'+(excluded.includes(p.id)?'Geri al':'Kadro dışı bırak')+'</button>']})))+'</section>';
+ return '<section class="card"><h3>Kadro şablonları ve seçim kontrolü</h3><p>Otomatik şablonlar güncel kadroyu seçer; elle seçilenler uygun isimleri korur. Dört ayrı yuva. Yeni şablonlar rol, görev, takım talimatı ve duran top sıralarını da saklar. Eski şablonlarda bu bilgiler değiştirilmez.</p><label>Şablon adı <input id="fdMegaTemplateName" maxlength="40" placeholder="Avrupa ilk 11"></label>'+table(['Yuva','Kayıt','İşlem'],[1,2,3,4].map(slot=>{const t=x?.templates.find(t=>t.slot===slot);return {cells:[slot,t?esc(t.name)+' · '+esc(t.formation)+' · '+esc(modes[t.mode]):'Boş','<button onclick="fdMegaSaveTemplate('+slot+')">Şablonu kaydet</button> '+(t?'<button onclick="fdMegaLoadTemplate('+slot+')">Uygula</button> <button onclick="fdMegaTemplatePreview('+slot+')">Önizle</button> <button onclick="fdMegaDeleteTemplate('+slot+')">Şablonu sil</button>':'')]}}))+'<h4>Kadro dışı bırakma</h4><p>İlk 11 ve yedeklerden çıkarır. Sakatlık veya ceza sonrası eksik kadro oluşursa tercihleri gözden geçir.</p>'+table(['Oyuncu','Durum',''],roster(c.id).map(p=>({cells:[esc(p.name),excluded.includes(p.id)?'Kadro dışı':fdReady(p)?'Uygun':'Müsait değil','<button onclick="fdMegaExclude('+p.id+')">'+(excluded.includes(p.id)?'Geri al':'Kadro dışı bırak')+'</button>']})))+'</section>';
 }
 let fdMegaCompareIds=[];
 function fdMegaCompareToggle(id){if(!playerById(id))return;if(fdMegaCompareIds.includes(id))fdMegaCompareIds=fdMegaCompareIds.filter(x=>x!==id);else if(fdMegaCompareIds.length<3)fdMegaCompareIds.push(id);else{message='En fazla üç oyuncu.';render();return}closeModal();go('operations');fdFoundationSetTab('compare')}
@@ -1127,8 +1144,16 @@ move=function(p,b,fee,wage,years){
 function fdMegaPrune(){const x=fdMegaState(S);if(!x)return;x.clauses=x.clauses.filter(z=>{const p=playerById(z.player);return p&&(p.club===z.holder||S.fdDeals?.loans?.some(l=>l.player===p.id&&l.parent===z.holder&&l.buyer===p.club))})}
 function fdMegaClausePanel(c){const x=fdMegaState(S);if(!x||!c)return '';return '<section class="card"><h3>Sonraki satış payları</h3><p>%5 peşin indirim karşılığında sonraki kalıcı satıştan %10. Bedelsiz ayrılıkta gelir yok; kiralama tetiklemez. Taksitli sonraki satışlarda yalnızca peşin kısım dikkate alınır.</p>'+table(['Oyuncu','Ödeyecek','Alacaklı','Pay'],x.clauses.filter(z=>z.holder===c.id||z.beneficiary===c.id).map(z=>({cells:[esc(playerById(z.player)?.name||'—'),esc(club(z.holder)?.name||'—'),esc(club(z.beneficiary)?.name||'—'),'%10']})))+'<h4>Gerçekleşen</h4>'+table(['Sezon','Oyuncu','Tutar'],x.settlements.filter(z=>z.from===c.id||z.to===c.id).slice().reverse().map(z=>({cells:[z.year,esc(playerById(z.player)?.name||'Eski oyuncu'),money(z.amount)]})))+'</section>'}
 function fdMegaSeasonStore(s,e){const x=fdMegaState(s,true);if(!x||!e||!Number.isInteger(e.year))return false;x.seasons=x.seasons.filter(z=>z.year!==e.year).concat(e).slice(-50);return true}
-function fdMegaSeasonCapture(){if(!S||S.fdShared)return;const c=me();if(!c||!c.stats?.p)return;fdMegaSeasonStore(S,{year:S.year,club:c.id,name:c.name,rank:rankings(c.tier,c.country).findIndex(z=>z.id===c.id)+1,points:c.stats.pts,goals:c.stats.gf,against:c.stats.ga,cash:c.cash,debt:c.debt})}
-function fdMegaSeasonPanel(){return '<section class="card"><h3>Sezonluk menajer arşivi</h3><p>En fazla 50 tamamlanmış lig sezonu.</p>'+table(['Sezon','Kulüp','Sıra','Puan','Gol','Yenen','Nakit','Borç'],(fdMegaState(S)?.seasons||[]).slice().reverse().map(r=>({cells:[r.year,esc(r.name),r.rank,r.points,r.goals,r.against,money(r.cash),money(r.debt)]})))+'</section>'}
+function fdSeasonReviewSnapshot(c,team,cups,year,rank,payroll){
+ const b=c.fdBoard?.year===year?c.fdBoard:null,stats=c.stats||{},minutes=team.filter(p=>Number.isFinite(p.fdMinutes)&&p.fdMinutes>=0),totalMinutes=minutes.reduce((n,p)=>n+p.fdMinutes,0),youthMinutes=minutes.filter(p=>p.age<=21).reduce((n,p)=>n+p.fdMinutes,0),trophies=(cups||[]).filter(q=>q.winner===c.id).map(q=>q.name),ledger=fdFinanceLedgerRows(c.ledger);
+ return {year,club:c.id,name:c.name,rank,points:stats.pts,goals:stats.gf,against:stats.ga,cash:c.cash,debt:c.debt,review:{target:b?.target??null,met:Number.isInteger(b?.target)?rank<=b.target:null,games:stats.p,wins:stats.w,draws:stats.d,losses:stats.l,trophies,board:c.fdFans?.board??null,support:c.fdFans?.support??null,payroll,revenue:c.revenue,inflow:ledger.inflow,outflow:ledger.outflow,youthShare:totalMinutes?Math.round(youthMinutes/totalMinutes*100):null,minutesSample:minutes.length}};
+}
+function fdMegaSeasonCapture(){if(!S||S.fdShared)return;const c=me();if(!c||!c.stats?.p)return;fdMegaSeasonStore(S,fdSeasonReviewSnapshot(c,roster(c.id),S.fdCups?.year===S.year?S.fdCups.competitions:[],S.year,rankings(c.tier,c.country).findIndex(z=>z.id===c.id)+1,salaryTotal(c)))}
+function fdSeasonReviewPanel(records){
+ const rows=records.filter(r=>r.review).slice().reverse(),pct=v=>Number.isFinite(v)?v+'%':'—',amount=v=>Number.isFinite(v)?money(v):'—';
+ return '<section class="card" id="fdSeasonReview"><h3>Sezon sonu performans karnesi</h3><p class="muted">Sezon sıfırlanmadan önce kaydedilen veriler. Genç dakika payı sezon oyuncu toplamlarından hesaplanır; sezon içinde başka kulüpte oynanan süreleri içerebilir. Finansal hareketler muhasebe toplamlarıdır, faaliyet kârı değildir.</p>'+(rows.length?rows.map(r=>{const q=r.review;return '<details class="fd-season-review-row"><summary><b>'+r.year+' · '+esc(r.name)+'</b> · '+r.rank+'. sıra · '+(q.met===null?'Hedef kaydı yok':q.met?'Hedef karşılandı':'Hedef karşılanmadı')+'</summary><div class="cards">'+metric('Puan / maç',q.games?Number(r.points/q.games).toFixed(2):'—')+metric('Kupalar',q.trophies.length)+metric('Yönetim',pct(q.board))+metric('U21 dakika payı',pct(q.youthShare))+'</div><p>G / B / M: '+[q.wins,q.draws,q.losses].map(v=>v??'—').join(' / ')+' · '+(q.trophies.map(esc).join(' · ')||'Kupa şampiyonluğu kaydı yok')+'</p><p>Sezon sonu maaş / gelir: '+(q.revenue>0?Math.round(q.payroll/q.revenue*100)+'%':'—')+' · Nakit girişleri '+amount(q.inflow)+' · Çıkışları '+amount(q.outflow)+'</p></details>'}).join(''):'<p>Yeni kayıtlı sezon tamamlandığında karne oluşur.</p>')+'</section>';
+}
+function fdMegaSeasonPanel(){const records=fdMegaState(S)?.seasons||[];return '<section class="card"><h3>Sezonluk menajer arşivi</h3><p>En fazla 50 tamamlanmış lig sezonu.</p>'+table(['Sezon','Kulüp','Sıra','Puan','Gol','Yenen','Nakit','Borç'],records.slice().reverse().map(r=>({cells:[r.year,esc(r.name),r.rank,r.points,r.goals,r.against,money(r.cash),money(r.debt)]})))+'</section>'+fdSeasonReviewPanel(records)}
 let fdMegaBatch=null;
 function fdMegaStopReason(a,b,policy){if(b.retired)return 'Kariyer sona erdi.';if(a.club!==b.club)return 'Kulüp görevi değişti.';if(a.year!==b.year)return 'Yeni sezon başladı.';if(policy==='important'&&b.injured>a.injured)return 'Yeni sakatlık gündemi.';if(policy==='important'&&!a.ban&&b.ban)return 'Transfer yasağı başladı.';if(policy==='important'&&b.cash<b.revenue*.08&&a.cash>=a.revenue*.08)return 'Nakit rezervi düştü.';return ''}
 function fdMegaBatchSnapshot(){const c=me();return {club:c?.id||0,year:S.year,retired:!!S.manager.retired,injured:c?roster(c.id).filter(p=>p.injury>0).length:0,ban:c?.ban||0,cash:c?.cash||0,revenue:c?.revenue||0}}
@@ -1204,11 +1229,24 @@ function fdSportRecord(s,clubId,team,year,week){
  x.history=x.history.sort((a,b)=>b.last-a.last||a.player-b.player).slice(0,120);return true;
 }
 function fdSportAcademyRows(players,id){return players.filter(p=>p.fdAcademyOrigin?.club===id).sort((a,b)=>b.potential-a.potential||a.id-b.id)}
+function fdDevelopmentTrendRows(history,clubId,team){
+ const current=new Map(team.map(p=>[p.id,p])),rows=[];
+ for(const r of Array.isArray(history)?history:[]){
+  const p=current.get(r?.player);if(!p||r.club!==clubId||!Array.isArray(r.points))continue;
+  const valid=r.points.filter(q=>Number.isFinite(q.ability)&&Number.isFinite(q.value)&&Number.isInteger(q.year)&&Number.isInteger(q.week)).slice().sort((a,b)=>a.year-b.year||a.week-b.week);if(valid.length<2)continue;
+  const a=valid[0],b=valid.at(-1);rows.push({id:p.id,name:p.name,age:p.age,first:a,last:b,ability:b.ability-a.ability,value:b.value-a.value,samples:valid.length});
+ }
+ return rows.sort((a,b)=>b.ability-a.ability||b.value-a.value||a.id-b.id);
+}
+function fdDevelopmentTrendPanel(c){
+ const rows=fdDevelopmentTrendRows(fdSportData(S)?.history,c.id,roster(c.id)),signed=v=>(v>0?'+':'')+v;
+ return '<details class="card" id="fdDevelopmentTrend"><summary><b>Oyuncu gelişim karşılaştırması</b></summary><p class="muted">Kayıtlı ilk ve son ölçüm karşılaştırılır. Güncel değer veya yetenek tahminiyle eksik eski ölçümler doldurulmaz; en az iki kayıt gerekir.</p>'+(rows.length?table(['Oyuncu','Yaş','Ölçüm aralığı','Yetenek değişimi','Değer değişimi','Ölçüm'],rows.map(q=>({cells:['<button onclick="playerProfile('+q.id+')">'+esc(q.name)+'</button>',q.age,q.first.year+'/H'+q.first.week+' – '+q.last.year+'/H'+q.last.week,signed(q.ability),money(q.value),q.samples]}))):'<p>Henüz karşılaştırılabilir gelişim kaydı yok.</p>')+'</details>';
+}
 function fdSportAcademyPanel(c){
  if(!c||S.fdShared)return '';const own=roster(c.id),alumni=fdSportAcademyRows(S.players,c.id);
  const young=own.filter(p=>p.age<=21).sort((a,b)=>b.potential-a.potential||a.id-b.id);
  const row=p=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',p.age,p.pos,p.ability,p.potential,p.fdMinutes||0,esc(club(p.club)?.name||'Serbest')]});
- return '<section class="card"><h3>Altyapı ve genç oyuncu yolu</h3><p>Mevcut kulübün 21 yaş ve altı oyuncuları ve bu sürümden sonra sezonluk altyapı alımında gerçekten üretilen mezunlar. Ayrı rezerv/U19 ligleri henüz yok.</p><div class="cards">'+metric('Genç oyuncu',young.length)+metric('Aktif mezun',alumni.length)+metric('Altyapı tesisi',(c.facilities?.academy||0)+'/20')+'</div>'+table(['Oyuncu','Yaş','Mevki','Yetenek','Potansiyel','Dakika','Kulüp'],young.map(row))+'<h4>Altyapı mezunları ve eski oyuncular</h4>'+table(['Oyuncu','Yaş','Mevki','Yetenek','Potansiyel','Dakika','Kulüp'],alumni.slice(0,60).map(row))+'</section>';
+ return '<section class="card"><h3>Altyapı ve genç oyuncu yolu</h3><p>Mevcut kulübün 21 yaş ve altı oyuncuları ve bu sürümden sonra sezonluk altyapı alımında gerçekten üretilen mezunlar. Ayrı rezerv/U19 ligleri henüz yok.</p><div class="cards">'+metric('Genç oyuncu',young.length)+metric('Aktif mezun',alumni.length)+metric('Altyapı tesisi',(c.facilities?.academy||0)+'/20')+'</div>'+table(['Oyuncu','Yaş','Mevki','Yetenek','Potansiyel','Dakika','Kulüp'],young.map(row))+'<h4>Altyapı mezunları ve eski oyuncular</h4>'+table(['Oyuncu','Yaş','Mevki','Yetenek','Potansiyel','Dakika','Kulüp'],alumni.slice(0,60).map(row))+'</section>'+fdDevelopmentTrendPanel(c);
 }
 function fdSportPlayerHistory(id){
  const rows=(fdSportData(S)?.history||[]).filter(z=>z.player===id).flatMap(z=>z.points.map(p=>({...p,club:z.club}))).sort((a,b)=>b.year-a.year||b.week-a.week).slice(0,28);
@@ -1290,7 +1328,7 @@ function fdSportAnalysisPanel(c){
 function fdSportWeek(){
  if(!S||S.fdShared)return;const c=me();if(!c)return;const team=roster(c.id),when=S.year*52+S.week;
  const quality=Math.min(100,(c.facilities?.training||10)*3+(c.fdStaff?.find(p=>p.role==='coach')?.rating||40)*.4);
- for(const p of team){if(p.fdPositionCourse&&p.fdPositionCourse.club!==c.id)delete p.fdPositionCourse;else if(fdSportPositionProgress(p,quality))log(p.name+' yeni mevki eğitimini tamamladı.')}
+ for(const p of team){if(p.fdPositionCourse&&p.fdPositionCourse.club!==c.id)delete p.fdPositionCourse;else if(!(typeof fdRecoveryActive==='function'&&fdRecoveryActive(p,c.id,when))&&fdSportPositionProgress(p,quality))log(p.name+' yeni mevki eğitimini tamamladı.')}
  fdSportRecord(S,c.id,team,S.year,S.week);
  const x=fdSportClub(S,c.id);if(!x)return;
  fdSportRefreshInbox(x,team,when,fdSaleOptions,isWindow());

@@ -86,10 +86,41 @@ clubFinances=function(){
   if(wage){record(c,'Teknik ekip maaşları',-wage);if(c.cash<0){let borrowed=-c.cash;c.debt+=borrowed;record(c,'Acil borçlanma',borrowed)}c.budget=Math.max(0,Math.min(c.budget,c.cash*.85));}
  }
 };
+// Renewal uses existing employee IDs and annual salary accounting; no fictional candidate is substituted.
+function fdStaffRenewEvaluation(c,crew,id,wage,years){
+ const p=Array.isArray(crew)?crew.find(q=>q.id===id):null;
+ if(!c||!p||!Number.isFinite(p.wage)||p.wage<0||!Number.isSafeInteger(wage)||wage<Math.max(500,p.wage)||wage>Math.max(500,p.wage*3)||!Number.isInteger(years)||years<1||years>5||years<=p.years||![c.cash,c.revenue].every(Number.isFinite)||c.revenue<=0)return {ok:false,reason:'Mevcut maaştan düşük olmayan bir ücret ve daha uzun, en fazla 5 yıllık sözleşme seç.'};
+ const annual=(crew.reduce((n,q)=>n+q.wage,0)-p.wage+wage)*12,delta=(wage-p.wage)*12,total=wage*12*years,minimumCash=c.revenue*.04+wage*3,limit=c.revenue*.025;
+ const reason=c.ban>0?'Mali yaptırım var.':!Number.isFinite(annual)||annual>limit?'Teknik ekip yıllık maaş sınırı aşılıyor.':c.cash<minimumCash?'Nakit rezervi yetersiz.':'';
+ return {ok:!reason,reason,annual,delta,total,minimumCash,limit};
+}
+function fdStaffRenewDialog(role){
+ const c=me(),p=c?.fdStaff?.find(q=>q.role===role);if(!c||!p||S.fdShared||S.manager.retired||fdEliteBlocked()||p.years>=5)return;
+ showModal('<h2>'+esc(p.name)+' · Personel sözleşmesi</h2><p>'+esc(fdRoles[role])+' · Mevcut '+p.years+' yıl, '+money(p.wage)+'/ay</p><p class="muted">Yıllık toplam personel maaşı gelirin %2,5 sınırını aşamaz; üç aylık yeni ücret ve %4 nakit rezervi korunur. Oyuncu maaş sınırı ayrı kalır.</p><form id="fdStaffRenewForm" oninput="fdStaffRenewPreview(this)" onsubmit="event.preventDefault();fdStaffRenewApply(this)"><input name="role" type="hidden" value="'+esc(role)+'"><input name="id" type="hidden" value="'+esc(p.id)+'"><label>Aylık maaş <input name="wage" type="number" min="'+Math.max(500,p.wage)+'" max="'+Math.max(500,p.wage*3)+'" step="1" value="'+Math.max(500,p.wage)+'" required></label><label>Yeni sözleşme (yıl) <select name="years">'+[1,2,3,4,5].filter(n=>n>p.years).map(n=>'<option value="'+n+'">'+n+'</option>').join('')+'</select></label><p id="fdStaffRenewPreview" role="status"></p><button type="submit" id="fdStaffRenewSubmit">Sözleşmeyi yenile</button></form><button onclick="closeModal()">Vazgeç</button>');
+ fdStaffRenewPreview($('fdStaffRenewForm'));
+}
+function fdStaffRenewCurrent(form,c){
+ const v=k=>form.elements.namedItem(k)?.value,p=c.fdStaff?.find(q=>q.role===v('role')&&q.id===v('id')),wage=Number(v('wage')),years=Number(v('years'));
+ return {p,wage,years,q:fdStaffRenewEvaluation(c,c.fdStaff,p?.id,wage,years)};
+}
+function fdStaffRenewPreview(form){
+ const c=me(),out=$('fdStaffRenewPreview'),button=$('fdStaffRenewSubmit');if(!form||!c||!out||!button||S.fdShared)return;
+ const {q}=fdStaffRenewCurrent(form,c);out.textContent=Number.isFinite(q.total)?'Yıllık ekip maaşı: '+money(q.annual)+' · Yıllık ek maaş: '+money(q.delta)+' · Sabit sözleşme tutarı: '+money(q.total)+' · '+(q.ok?'Koşullar uygun.':q.reason):q.reason;button.disabled=!q.ok;
+}
+function fdStaffRenewApply(form){
+ const c=me();if(!c||S.fdShared||S.manager.retired||fdEliteBlocked())return;const {p,wage,years,q}=fdStaffRenewCurrent(form,c);
+ if(!p||!q.ok){fdStaffRenewPreview(form);return}
+ if(!confirm(p.name+' ile '+years+' yıllık sözleşme yenilensin mi?'))return;
+ p.wage=wage;p.years=years;closeModal();commit('Personel sözleşmesi yenilendi.');
+}
+function fdStaffContractPanel(c,crew){
+ if(S.fdShared)return '';const annual=crew.reduce((n,p)=>n+p.wage*12,0),rows=crew.slice().sort((a,b)=>a.years-b.years||b.rating-a.rating);
+ return '<section class="card" id="fdStaffContractDesk"><h3>Teknik ekip sözleşme merkezi</h3><div class="cards">'+metric('Dolu pozisyon',crew.length+'/'+Object.keys(fdRoles).length)+metric('Son sözleşme yılı',crew.filter(p=>p.years<=1).length)+metric('Yıllık ekip maaşı',money(annual))+'</div>'+table(['Personel','Rol','Puan','Kalan yıl','Aylık maaş','İşlem'],rows.map(p=>({cells:[esc(p.name),esc(fdRoles[p.role]||p.role),p.rating,p.years,money(p.wage),p.years<5?'<button onclick="fdStaffRenewDialog(\''+p.role+'\')">Sözleşme görüşmesi</button>':'—']})))+'</section>';
+}
 function fdStaffPage(){
  let c=me();if(!c)return '<h2>Teknik ekip</h2><p>Önce bir kulübe katıl.</p>';
  const crew=fdStaff(c);
- return '<h2>Teknik ekip ve danışmanlar</h2>' +fdDelegationPanel(c)+fdSquadMoodPanel(c)+fdMentorPanel(c)+'<p class="muted">Personel isimleri ve değerlendirmeleri simülasyondur. Danışmanlar oyun verilerini okuyan kural tabanlı bir sohbet sistemi kullanır; harici yapay zeka hizmeti veya ücret yoktur.</p><div class="cards">'+Object.entries(fdRoles).map(([role,title])=>{let p=crew.find(x=>x.role===role);return '<div class="card"><h3>'+title+'</h3>'+(p?'<p>'+esc(p.name)+' · '+p.age+' yaş</p><p>'+fdStars(p.rating)+' · '+money(p.wage)+'/ay</p><p>Sözleşme: '+p.years+' yıl</p><button onclick="fdChatOpen(\''+role+'\')">Konuş</button> <button onclick="fdRecruit(\''+role+'\')">Adaylar</button> <button onclick="fdDismiss(\''+role+'\')">Gönder</button>':'<p>Boş pozisyon</p><button onclick="fdRecruit(\''+role+'\')">Personel ara</button>')+'</div>'}).join('')+'</div><div class="card"><h3>Ekibin etkisi</h3><p>Asistanın puanı takımın maç gücüne küçük bir etki eder. Yüksek puanlı doktor bazı yeni sakatlıklarda dönüş süresini azaltabilir. Gözlemci ve sportif direktör kendi alanlarına ilişkin oyun içi rapor sunar. Diğer rollerin tüm oyun mekaniklerine etkisi henüz tamamlanmadı.</p></div>';
+ return '<h2>Teknik ekip ve danışmanlar</h2>' +fdDelegationPanel(c)+fdSquadMoodPanel(c)+fdMentorPanel(c)+fdStaffContractPanel(c,crew)+'<p class="muted">Personel isimleri ve değerlendirmeleri simülasyondur. Danışmanlar oyun verilerini okuyan kural tabanlı bir sohbet sistemi kullanır; harici yapay zeka hizmeti veya ücret yoktur.</p><div class="cards">'+Object.entries(fdRoles).map(([role,title])=>{let p=crew.find(x=>x.role===role);return '<div class="card"><h3>'+title+'</h3>'+(p?'<p>'+esc(p.name)+' · '+p.age+' yaş</p><p>'+fdStars(p.rating)+' · '+money(p.wage)+'/ay</p><p>Sözleşme: '+p.years+' yıl</p><button onclick="fdChatOpen(\''+role+'\')">Konuş</button> <button onclick="fdRecruit(\''+role+'\')">Adaylar</button> <button onclick="fdDismiss(\''+role+'\')">Gönder</button>':'<p>Boş pozisyon</p><button onclick="fdRecruit(\''+role+'\')">Personel ara</button>')+'</div>'}).join('')+'</div><div class="card"><h3>Ekibin etkisi</h3><p>Asistanın puanı takımın maç gücüne küçük bir etki eder. Yüksek puanlı doktor bazı yeni sakatlıklarda dönüş süresini azaltabilir. Gözlemci ve sportif direktör kendi alanlarına ilişkin oyun içi rapor sunar. Diğer rollerin tüm oyun mekaniklerine etkisi henüz tamamlanmadı.</p></div>';
 }
 let fdCandidates=[];
 function fdRecruit(role){let c=me();if(!c||!fdRoles[role])return;fdCandidates=Array.from({length:3},(_,i)=>fdMakeStaff(c,role,i));
