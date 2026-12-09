@@ -110,8 +110,9 @@ function fdAdaptiveCoachPlan(s,other,minute){
  return finish('Başlangıç planına dönüş');
 }
 function fdAdaptiveCoachAdjust(m,s,other){
- if(s.mine||m.minute<20)return;
- const now=m.minute,incident=(m.events||[]).some(e=>e.minute===now-1&&['goal','red'].includes(e.kind));
+ if(s.mine)return;
+ const now=m.minute,events=m.events||[];let incident=false;
+ for(let i=events.length-1;i>=0&&events[i].minute>=now-1;i--)if(events[i].minute===now-1&&['goal','red'].includes(events[i].kind)){incident=true;break}
  if(![20,35,46,60,70,80,85].includes(now)&&!incident)return;
  const urgent=fdActive(s).length<=8||fdActive(other).length-fdActive(s).length>=2;
  if(!urgent&&now-(s.fdCoachLastChange??-10)<5)return;
