@@ -3,7 +3,7 @@
 const F=require('../public/spatial-engine.js'),assert=require('node:assert/strict');
 const skills=['passing','finishing','composure','decision','vision','control','dribbling','tackling','anticipation','positioning','acceleration','workrate','heading','setpiece','strength','balance'];
 function team(id,home,level,press='normal',build='mixed'){return {id,press,build,autoTactics:true,players:['GK','LB','CB','CB','RB','DM','CM','AM','LW','RW','ST'].map((pos,i)=>({id:id*100+i,pos,x:home?[6,23,20,20,23,35,43,54,62,62,70][i]:105-[6,23,20,20,23,35,43,54,62,62,70][i],y:[34,10,24,44,58,34,22,42,8,60,34][i],fitness:95,ability:level*5,...Object.fromEntries(skills.map(k=>[k,level]))}))}}
-const seeds=process.argv.includes('--holdout')?[23,111,808]:[7,42,219];
+const seeds=process.argv.includes('--audit')?[103,509,1601]:process.argv.includes('--holdout')?[23,111,808]:[7,42,219];
 const scenarios=[['equal',13,13,'normal','mixed'],['smallGap',15,12,'normal','mixed'],['largeGap',17,8,'normal','mixed'],['press',13,13,'high','mixed'],['direct',13,13,'normal','direct']],rows=[];
 for(const [name,a,b,press,build] of scenarios)for(const seed of seeds){
  const g=F.create([team(1,true,a,press,build),team(2,false,b)],seed,{addedTime:true});
