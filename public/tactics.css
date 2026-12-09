@@ -287,3 +287,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 @media(max-width:400px){.fd-card-showcase{min-height:94px}.fd-card-score>strong{font-size:29px}.fd-card-showcase .fd-player-kit{height:54px}}
 
 .fd-card-showcase[data-tier=development],.fd-collectible[data-tier=development] .fd-card-score>strong,.fd-collectible[data-tier=unknown] .fd-card-score>strong,.fd-player-hero[data-tier=development] .fd-player-rating strong,.fd-player-hero[data-tier=unknown] .fd-player-rating strong{color:#dbe7f3}
+
+/* Fictional portrait library: the kit and initials remain as an offline/high-contrast fallback. */
+.fd-avatar-frame{position:relative;isolation:isolate;align-self:center;justify-self:center;width:100%;max-width:90px;aspect-ratio:1;border-radius:10px;display:grid;place-items:center;overflow:hidden;border:1px solid var(--fd-role-color);background:#0b1825}
+.fd-avatar-art{position:absolute;inset:0;background-size:cover;background-position:center;background-repeat:no-repeat;border-radius:inherit;z-index:2;pointer-events:none}
+.fd-card-showcase{padding-bottom:23px;min-height:120px}
+.fd-avatar-disclaimer{position:absolute;bottom:6px;left:0;right:0;text-align:center;color:#cbd7e3;font-size:8px;font-weight:700;letter-spacing:.65px;pointer-events:none}
+.fd-profile-avatar-label{display:block;color:#dae4ed;font-size:11px;margin-top:8px;line-height:1.4}
+:root[data-fd-theme=contrast] .fd-avatar-art{display:none}
+:root[data-fd-theme=contrast] .fd-avatar-disclaimer,:root[data-fd-theme=contrast] .fd-profile-avatar-label{display:none}
+@media(max-width:400px){.fd-card-showcase{min-height:106px;padding-bottom:20px}.fd-avatar-frame{max-width:75px}}
