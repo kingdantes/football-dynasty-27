@@ -167,20 +167,27 @@ console.log('Spatial live cup: knockout session, pending identity and earlier fi
  // Execute the real finish/preflight/pending consumer against a minimal weekly scheduler.
  const check=new Function('assert',`
  let S={year:2027,week:8,worldVersion:5,manager:{retired:false}},fdLive=null,fdPendingMatch=null,fdSpatialCupIdentity=null,fdSpatialStrict=false;
- let pair=[1,2],cup={round:2,pair:[1,2]},applied=[],alerts=[],advances=0,skip=false,fail=false;
+ let pair=[1,2],cup={round:2,pair:[1,2]},applied=[],alerts=[],advances=0,skip=false,fail=false,fdExactResult=null,message='',saved=[],invalidations=0,bad=false,late=false,transportFail=false,rollover=false; const invalidateRoster=()=>invalidations++,valid=()=>!bad;let save=()=>{if(transportFail)throw Error('transport failed');saved.push(JSON.stringify(S))};
  const me=()=>({id:1}),fdLeagueFixtureNow=()=>pair,fdSpatialCupFixture=()=>cup,fdPriorClose=()=>{},render=()=>{},alert=x=>alerts.push(x),console={error(){}};
  function fdCreateMatch(a,b){return {a:a.id,b:b.id,finished:true,engineModel:'legacy'}}
  function fdSpatialLeagueResult(){return null}function fdRunMatch(m){return m}
- function fdApplyMatch(m){if(fail)throw Error('writer failed');applied.push(m)}
- function advance(){advances++;if(!skip)fdMatchBase({id:1},{id:2});S.week++}
+ function fdApplyMatch(m){S.result=m.engineModel;fdExactResult=m;if(fail)throw Error('writer failed');applied.push(m)}
+ function advance(){advances++;S.manager.cash=(S.manager.cash||0)+100;save();if(!skip)fdMatchBase({id:1},{id:2});if(rollover){S.year++;S.week=1}else S.week++;save();if(late)throw Error('late render failure')}
  `+slice(matchSource,'function fdPendingMatches(','function fdSpatialOpenLive(')+slice(matchSource,'function fdLiveCancel(','const fdPriorAdvance=')+`
  const result=(extra={})=>({a:1,b:2,year:S.year,week:S.week,finished:true,engineModel:'spatial-v1',...extra});
- fdLive=result();const first=fdLive;assert(fdLiveFinish());assert.equal(applied.length,1);assert(applied[0]===first);assert.equal(fdPendingMatch,null);assert.equal(fdLive,null);assert(!fdLiveFinish());assert.equal(advances,1);
+ fdLive=result();const first=fdLive;assert(fdLiveFinish());assert.equal(applied.length,1);assert(applied[0]===first);assert.equal(fdPendingMatch,null);assert.equal(fdLive,null);assert(!fdLiveFinish());assert.equal(advances,1);assert.equal(saved.length,1);assert.equal(saved[0],JSON.stringify(S));
  fdLive=result();pair=[2,1];assert(!fdLiveFinish());assert.equal(advances,1);assert.equal(applied.length,1);assert.equal(alerts.length,1);pair=[1,2];
  fdLive=result();S.manager.retired=true;assert(!fdLiveFinish());assert.equal(advances,1);S.manager.retired=false;
  fdLive=result({cupId:'cup',cupRound:2});fdSpatialCupIdentity={id:'cup',round:2};assert(fdLiveFinish());assert.equal(applied.length,2);assert.equal(applied[1].cupId,'cup');fdSpatialCupIdentity=null;
- fdLive=result();skip=true;assert(!fdLiveFinish());assert.equal(fdPendingMatch,null);assert.equal(alerts.length,3);
+ const beforeFailure=JSON.stringify(S),beforeWrites=saved.length,priorExact=fdExactResult;
+ fdLive=result();skip=true;assert(!fdLiveFinish());assert.equal(fdPendingMatch,null);assert.equal(alerts.length,3);assert.equal(JSON.stringify(S),beforeFailure);assert.equal(saved.length,beforeWrites);assert.equal(fdExactResult,priorExact);
  fdLive=result();fdSpatialStrict=true;let rejected=false;try{fdLiveFinish()}catch(e){rejected=true}assert(rejected);assert.equal(fdPendingMatch,null);skip=false;
- fdLive=result();fail=true;rejected=false;try{fdLiveFinish()}catch(e){rejected=true}assert(rejected);assert.equal(fdPendingMatch,null);assert.equal(applied.length,2);
+ fdLive=result();fail=true;rejected=false;try{fdLiveFinish()}catch(e){rejected=true}assert(rejected);assert.equal(fdPendingMatch,null);assert.equal(applied.length,2);assert.equal(JSON.stringify(S),beforeFailure);assert.equal(saved.length,beforeWrites);
+ fail=false;fdSpatialStrict=false;bad=true;fdLive=result();assert(!fdLiveFinish());assert.equal(JSON.stringify(S),beforeFailure);assert.equal(saved.length,beforeWrites);bad=false;
+ late=true;fdLive=result();assert(!fdLiveFinish());assert.equal(JSON.stringify(S),beforeFailure);assert.equal(saved.length,beforeWrites);late=false;assert(invalidations>=5);
+ S.week=52;rollover=true;fdLive=result();assert(fdLiveFinish());assert.equal(S.year,2028);assert.equal(S.week,1);assert.equal(saved.length,beforeWrites+1);rollover=false;
+ transportFail=true;fdLive=result();assert(!fdLiveFinish());assert.equal(S.week,2);assert.equal(saved.length,beforeWrites+1);assert.equal(fdPendingMatch,null);
  `);check(assert);console.log('Live save receipt: exact league/cup fixture, single consumption, stale/retired guard, missing-consumption and writer-error detection passed');
 }
+
+console.log('Solo live transaction: deferred single save, missing/writer/late/validation rollback, season transition and separate transport failure passed');
