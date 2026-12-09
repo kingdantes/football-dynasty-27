@@ -33,12 +33,18 @@
     'captaincy-depth.js',
     'training-load.js',
     'awards-preview.js',
+    'fixture-difficulty.js',
+    'opponent-analysis.js',
+    'contract-satisfaction.js',
     'setpiece-depth.js',
     'youth-pathway.js',
     'media-interaction.js',
     'captaincy-depth.js',
     'training-load.js',
-    'awards-preview.js'
+    'awards-preview.js',
+    'fixture-difficulty.js',
+    'opponent-analysis.js',
+    'contract-satisfaction.js'
   ];
   let loaded = 0;
   function loadNext() {
