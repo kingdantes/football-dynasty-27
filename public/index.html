@@ -1,6 +1,6 @@
 <!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0b1019"><title>Football Dynasty 27 | Kariyer</title><style>
 :root{color-scheme:dark;--bg:#0c1119;--panel:#141e2a;--line:#263547;--mut:#9baabc;--text:#edf3fa;--accent:#53d6a1;--warn:#f2ba68}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px system-ui, sans-serif}header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line);background:#101923;position:sticky;top:0;z-index:3}h1{font-size:21px;margin:0;letter-spacing:1px}h2{font-size:23px;margin:0 0 15px}h3{font-size:16px;margin:0 0 12px}p{line-height:1.55}small,.muted{color:var(--mut)}.accent{color:var(--accent)}.bad{color:#ff9b9b}.good{color:var(--accent)}.warn{color:var(--warn)}.shell{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:90vh}nav{padding:16px 12px;border-right:1px solid var(--line);background:#101923}nav button{display:block;width:100%;text-align:left;margin-bottom:6px;background:transparent;border-color:transparent}nav button.active{background:#22384a;color:var(--accent)}main{padding:23px;max-width:1450px;width:100%;margin:auto;align-self:start}button,select,input{font:inherit;border:1px solid var(--line);border-radius:7px;padding:10px 12px;color:var(--text);background:#1b2939}button{cursor:pointer}button:hover{border-color:var(--accent)}button.primary{background:var(--accent);color:#082219;font-weight:750;border:0}button:disabled{opacity:.4;cursor:not-allowed}select,input{max-width:100%}label{display:block;color:var(--mut);margin:8px 0 5px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0 18px}.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}.metric{font-size:25px;font-weight:730;margin:7px 0}.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 15px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:collapse;white-space:nowrap;background:var(--panel)}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line)}th{font-size:12px;color:var(--mut);background:#192534}tr:last-child td{border-bottom:0}tr.mine{background:#19372f}.tag{display:inline-block;border-radius:5px;background:#24394a;padding:3px 6px;color:#c9e7dc;font-size:12px}.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}.feed{border-bottom:1px solid var(--line);padding:10px 0;line-height:1.5}.feed:last-child{border:0}.notice{padding:12px 15px;border-left:3px solid var(--warn);background:#24232a;margin:10px 0;color:#f2d9af}.modal{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:9;padding:16px}.modal .card{max-width:580px;width:100%;max-height:90vh;overflow:auto}.hidden{display:none!important}.start{max-width:760px;margin:40px auto;padding:22px}.bar{height:7px;background:#24394a;border-radius:8px;overflow:hidden;margin-top:9px}.bar span{height:100%;display:block;background:var(--accent)}.right{display:flex;align-items:center;gap:10px}.tiny{font-size:12px}.foot{color:var(--mut);font-size:12px;margin-top:18px}.score{font-size:24px;font-weight:bold;text-align:center;margin:12px}.locked{color:#f2ba68} @media(max-width:720px){header{padding:10px 12px;flex-wrap:wrap}.shell{display:block}nav{display:flex;overflow:auto;border-right:0;border-bottom:1px solid var(--line);padding:7px;gap:3px}nav button{width:auto;white-space:nowrap;margin:0}main{padding:13px}h1{font-size:17px}.metric{font-size:21px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}th,td{padding:8px} .start{margin:12px auto}}
-#cloudbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 22px;border-bottom:1px solid var(--line);background:#111e29}#cloudstatus{flex:1;min-width:180px}#cloudgate{max-width:650px;margin:55px auto;padding:22px}#cloudgate p{overflow-wrap:anywhere}#cloudbar button{padding:6px 10px} </style><link rel="stylesheet" href="tactics.css"></head><body><header><div class="fd-brand"><span class="fd-brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 7h24v17L20 34 8 24Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13h15M13 19h10M13 25v-12M23 19l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><h1>FOOTBALL <span class="accent">DYNASTY</span><sup>27</sup></h1><small id="headerText">Kariyer simülasyonu · v2.7.3</small></div></div><div class="fd-header-tools"><button class="fd-look-button" type="button" onclick="fdAppearanceDialog()" aria-label="Görünüm ayarları"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span>Görünüm</span></button><div class="right" id="headerActions"></div></div></header><div id="cloudbar" class="hidden"><span id="cloudstatus" role="status"></span><button id="cloudretry" class="hidden">Tekrar dene</button><button id="cloudreload" class="hidden">Bulut kaydını aç</button><label style="margin:0">Kariyer <select id="cloudslot"><option value="1">Yuva 1</option><option value="2">Yuva 2</option><option value="3">Yuva 3</option></select></label><button id="cloudhome">Ana menü</button><button id="cloudlogout">Çıkış</button></div><section id="cloudgate"><div class="fd-login-hero"><div class="fd-kicker">FOOTBALL DYNASTY 27</div><h2>Futbol dünyası<br>senin kararlarınla şekillenir.</h2><p>Kadronu kur. Kulübünü yönet. Kendi futbol tarihini yaz.</p><div class="fd-login-features"><span>Kariyer</span><span>Ortak oyun</span><span>Bulut kayıt</span></div></div><div class="card fd-login-form"><div class="fd-kicker">MENAJER GİRİŞİ</div><h2>Yeni bir dönem başlıyor.</h2><p id="gateinfo">Bulut bağlantısı kuruluyor…</p><button id="cloudlogin" class="primary" disabled>Google ile giriş yap</button><p class="muted">Kişisel ve ortak kariyerlerin Google hesabına bağlıdır.</p></div></section><section id="careerHub" class="hidden"><div id="hubContent"></div></section><div id="app" class="hidden"></div><div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="card" id="modalContent" role="dialog" aria-modal="true" aria-label="Oyun penceresi"></div></div><div id="fdBatchOverlay" class="modal hidden"><section class="card" role="dialog" aria-modal="true" aria-label="Haftalar ilerletiliyor"><h2>Haftalar ilerletiliyor</h2><p id="fdBatchStatus" role="status"></p><progress id="fdBatchProgress" max="8" value="0"></progress><p>Her tamamlanan hafta normal kayıt sistemine aktarılır. İptal, mevcut haftanın tamamlanmasından sonra durur.</p><button onclick="fdMegaCancel()">İlerlemeyi durdur</button></section></div><script>
+#cloudbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:9px 22px;border-bottom:1px solid var(--line);background:#111e29}#cloudstatus{flex:1;min-width:180px}#cloudgate{max-width:650px;margin:55px auto;padding:22px}#cloudgate p{overflow-wrap:anywhere}#cloudbar button{padding:6px 10px} </style><link rel="stylesheet" href="tactics.css"></head><body><header><div class="fd-brand"><span class="fd-brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 7h24v17L20 34 8 24Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13h15M13 19h10M13 25v-12M23 19l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><div><h1>FOOTBALL <span class="accent">DYNASTY</span><sup>27</sup></h1><small id="headerText">Kariyer simülasyonu · v2.7.3</small></div></div><div class="fd-header-tools"><button class="fd-look-button" type="button" onclick="fdAppearanceDialog()" aria-label="Görünüm ayarları"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span>Görünüm</span></button><div class="right" id="headerActions"></div></div></header><div id="cloudbar" class="hidden"><span id="cloudstatus" role="status"></span><button id="cloudretry" class="hidden">Tekrar dene</button><button id="cloudrecover" class="hidden">Yerel kaydı kurtar</button><button id="cloudreload" class="hidden">Bulut kaydını aç</button><label style="margin:0">Kariyer <select id="cloudslot"><option value="1">Yuva 1</option><option value="2">Yuva 2</option><option value="3">Yuva 3</option></select></label><button id="cloudhome">Ana menü</button><button id="cloudlogout">Çıkış</button></div><section id="cloudgate"><div class="fd-login-hero"><div class="fd-kicker">FOOTBALL DYNASTY 27</div><h2>Futbol dünyası<br>senin kararlarınla şekillenir.</h2><p>Kadronu kur. Kulübünü yönet. Kendi futbol tarihini yaz.</p><div class="fd-login-features"><span>Kariyer</span><span>Ortak oyun</span><span>Bulut kayıt</span></div></div><div class="card fd-login-form"><div class="fd-kicker">MENAJER GİRİŞİ</div><h2>Yeni bir dönem başlıyor.</h2><p id="gateinfo">Bulut bağlantısı kuruluyor…</p><button id="cloudlogin" class="primary" disabled>Google ile giriş yap</button><p class="muted">Kişisel ve ortak kariyerlerin Google hesabına bağlıdır.</p></div></section><section id="careerHub" class="hidden"><div id="hubContent"></div></section><div id="app" class="hidden"></div><div id="modal" class="modal hidden" onclick="if(event.target===this)closeModal()"><div class="card" id="modalContent" role="dialog" aria-modal="true" aria-label="Oyun penceresi"></div></div><div id="fdBatchOverlay" class="modal hidden"><section class="card" role="dialog" aria-modal="true" aria-label="Haftalar ilerletiliyor"><h2>Haftalar ilerletiliyor</h2><p id="fdBatchStatus" role="status"></p><progress id="fdBatchProgress" max="8" value="0"></progress><p>Her tamamlanan hafta normal kayıt sistemine aktarılır. İptal, mevcut haftanın tamamlanmasından sonra durur.</p><button onclick="fdMegaCancel()">İlerlemeyi durdur</button></section></div><script>
 'use strict';
 const KEY='football-dynasty-v01';const POS=['GK','LB','CB','CB','RB','DM','CM','AM','LW','RW','ST'];const formationMap={'4-3-3':POS,'4-4-2':['GK','LB','CB','CB','RB','LM','CM','CM','RM','ST','ST'],'4-2-3-1':['GK','LB','CB','CB','RB','DM','DM','AM','LW','RW','ST'],'3-5-2':['GK','CB','CB','CB','LM','DM','CM','AM','RM','ST','ST']};const modes={'best':'En iyi ilk 11','rotation':'Rotasyon','young':'Genç kadro','potential':'Potansiyel kadrosu','value':'Yatırım kadrosu','form':'Formda kadro','balanced':'Dengeli kadro','fitness':'En dinç kadro'};const legacyDefs=[['Galatasaray','Türkiye',1,83,84,150],['Fenerbahçe','Türkiye',1,81,81,138],['Beşiktaş','Türkiye',1,74,76,96],['Trabzonspor','Türkiye',1,72,72,78],['Başakşehir','Türkiye',1,66,68,55],['Samsunspor','Türkiye',1,62,65,44],['Göztepe','Türkiye',1,60,64,39],['Konyaspor','Türkiye',1,58,61,35],['Bursaspor','Türkiye',2,50,53,16],['Sakaryaspor','Türkiye',2,48,51,14],['Altay','Türkiye',2,43,47,11],['Boluspor','Türkiye',2,45,48,12],['Erzurumspor','Türkiye',2,46,49,13],['Bandırmaspor','Türkiye',2,46,49,13],['İstanbulspor','Türkiye',2,47,49,13],['Ankaragücü','Türkiye',2,52,53,17],['Real Madrid','İspanya',1,98,91,850],['Barcelona','İspanya',1,96,89,650],['Manchester City','İngiltere',1,95,90,690],['Liverpool','İngiltere',1,94,88,620],['Manchester United','İngiltere',1,91,83,610],['Bayern Münih','Almanya',1,94,89,570],['PSG','Fransa',1,92,88,540],['Benfica','Portekiz',1,79,75,140],['Ajax','Hollanda',1,76,73,110],['Brighton','İngiltere',1,75,77,180]];
 const leagueDefs=[['Türkiye',1,'Süper Lig'],['Türkiye',2,'1. Lig'],['İngiltere',1,'Premier League'],['İngiltere',2,'Championship'],['İspanya',1,'La Liga'],['İspanya',2,'Segunda División'],['Almanya',1,'Bundesliga'],['Fransa',1,'Ligue 1'],['İtalya',1,'Serie A'],['Portekiz',1,'Primeira Liga'],['Hollanda',1,'Eredivisie']];
@@ -627,29 +627,283 @@ import { getDatabase, ref, get, set, onValue, runTransaction, serverTimestamp } 
 const app=initializeApp({apiKey:"AIzaSyDqbdR3ghYlMN9r9zgzWmtRavOpysQQvBU",authDomain:"football-dynasty-27.firebaseapp.com",projectId:"football-dynasty-27",databaseURL:"https://football-dynasty-27-default-rtdb.europe-west1.firebasedatabase.app",messagingSenderId:"242429287088",appId:"1:242429287088:web:7bd42f2afc39f31b28b975"});
 const auth=getAuth(app),db=getDatabase(app),ui=id=>document.getElementById(id),g=window.gameCloud;
 let user=null,path=null,revision=0,pending=null,busy=false,connected=false,ready=false,conflict=false,unsub=null,epoch=0;
-let activeSlot=1;window.fdActiveSlot=1;const stashKey=()=> 'fd27-pending-'+user.uid+(activeSlot===1?'':'-slot'+activeSlot);
-let stashSerial=0;
+let activeSlot=1;window.fdActiveSlot=1;
+const pendingKey=(uid,slot)=>'fd27-pending-'+uid+(slot===1?'':'-slot'+slot);
+const stashKey=()=>pendingKey(user.uid,activeSlot);
+let stashSerial=0, observedCareer=null, recoveryCopy=null;
 async function pack(raw){if(!globalThis.CompressionStream){if(new Blob([raw]).size>9*1024*1024)throw Error('Bu tarayıcı büyük kayıtların sıkıştırılmasını desteklemiyor. Güncel Chrome, Edge veya Firefox kullan.');return raw;}let coded=fdEncodeSave(raw);let bytes=new Uint8Array(await new Response(new Blob([coded]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());let chunks=[];for(let i=0;i<bytes.length;i+=32768)chunks.push(String.fromCharCode(...bytes.subarray(i,i+32768)));return 'gz:'+btoa(chunks.join(''));}
 async function unpack(raw){if(!raw.startsWith('gz:'))return fdDecodeSave(raw);if(!globalThis.DecompressionStream)throw Error('Sıkıştırılmış kaydı açmak için güncel tarayıcı kullan.');let data=Uint8Array.from(atob(raw.slice(3)),x=>x.charCodeAt(0));let decoded=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return fdDecodeSave(decoded);}
 // IndexedDB has space for large career snapshots; old localStorage pending records remain readable.
 let stashDBPromise=null, stashQueue=Promise.resolve();
 function stashDB(){if(!stashDBPromise)stashDBPromise=new Promise((resolve,reject)=>{if(!globalThis.indexedDB){reject(Error('IndexedDB kullanılamıyor'));return;}const r=indexedDB.open('fd27-local-pending',1);r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('pending'))r.result.createObjectStore('pending')};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return stashDBPromise}
-async function localPending(action,key,value){const db=await stashDB();return new Promise((resolve,reject)=>{const tx=db.transaction('pending',action==='get'?'readonly':'readwrite'),store=tx.objectStore('pending');const request=action==='get'?store.get(key):action==='put'?store.put(value,key):store.delete(key);let result;request.onsuccess=()=>{result=request.result};tx.oncomplete=()=>resolve(result);tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Yerel kayıt kesildi'));})}
-const stash=()=>{if(!user)return Promise.resolve();const key=stashKey(),serial=++stashSerial,item=pending;const job=async()=>{if(serial!==stashSerial||!user||key!==stashKey())return;try{if(!item){await localPending('delete',key);try{localStorage.removeItem(key)}catch{}return;}const state=await pack(item.state);if(serial!==stashSerial||!user||key!==stashKey()||pending?.id!==item.id)return;const entry={...item,state};try{await localPending('put',key,entry);try{localStorage.removeItem(key)}catch{}}catch(e){localStorage.setItem(key,JSON.stringify(entry));}}catch(e){if(serial===stashSerial&&pending&&!connected)status('Yerel kayıt alanı kullanılamıyor; sayfayı kapatmadan internete bağlan.','bad');}};stashQueue=stashQueue.then(job,job);return stashQueue;};
-function status(text,kind=''){ui('cloudstatus').textContent=text;ui('cloudstatus').className=kind;ui('cloudretry').classList.toggle('hidden',!pending||busy||conflict||!connected);ui('cloudreload').classList.toggle('hidden',!conflict);}
+async function localPending(action,key,value){
+ const database=await stashDB();
+ return new Promise((resolve,reject)=>{
+  const tx=database.transaction('pending',action==='get'?'readonly':'readwrite'),store=tx.objectStore('pending');
+  let result;
+  if(action==='deleteMatching'){
+   const request=store.get(key);
+   request.onsuccess=()=>{
+    const existing=request.result;
+    result=!existing||existing.id===value;
+    if(existing&&result)store.delete(key);
+   };
+  }else{
+   const request=action==='get'?store.get(key):action==='put'?store.put(value,key):store.delete(key);
+   request.onsuccess=()=>{result=request.result;};
+  }
+  tx.oncomplete=()=>resolve(result);
+  tx.onerror=()=>reject(tx.error);
+  tx.onabort=()=>reject(tx.error||Error('Yerel kayıt kesildi'));
+ });
+}
+function stash(){
+ if(!user)return Promise.resolve(false);
+ const key=stashKey(),serial=++stashSerial,item=pending;
+ const current=()=>serial===stashSerial&&user&&key===stashKey()&&pending===item;
+ const job=async()=>{
+  if(!current())return false;
+  try{
+   if(!item){
+    if(globalThis.indexedDB)await localPending('delete',key);
+    localStorage.removeItem(key);
+    return true;
+   }
+   const state=await pack(item.state);
+   if(!current())return false;
+   const entry={...item,state};
+   try{await localPending('put',key,entry)}catch{localStorage.setItem(key,JSON.stringify(entry));return true;}
+   try{localStorage.removeItem(key)}catch{}
+   return true;
+  }catch{
+   if(current()&&pending&&!connected)status('Yerel kayıt alanı kullanılamıyor; sayfayı kapatmadan internete bağlan.','bad');
+   return false;
+  }
+ };
+ stashQueue=stashQueue.then(job,job);
+ return stashQueue;
+}
+function status(text,kind=''){
+ ui('cloudstatus').textContent=text;
+ ui('cloudstatus').className=kind;
+ ui('cloudretry').classList.toggle('hidden',!pending||busy||conflict||!connected);
+ ui('cloudrecover').classList.toggle('hidden',!pending||(!conflict&&connected));
+ ui('cloudreload').classList.toggle('hidden',!conflict||!!pending);
+}
 function gate(text,allow=false){ui('careerHub').classList.add('hidden');ui('gateinfo').textContent=text;ui('cloudlogin').disabled=!allow;ui('cloudgate').classList.remove('hidden');ui('app').classList.add('hidden');ui('headerActions').innerHTML='';}
 function unlock(){ui('careerHub').classList.add('hidden');ui('cloudslot').parentElement.classList.remove('hidden');ui('cloudgate').classList.add('hidden');ui('app').classList.remove('hidden');ui('cloudbar').classList.remove('hidden');}
 async function decode(x){if(x===null||fdDeletedSave(x))return null;if(!Number.isInteger(x.rev)||x.rev<1||typeof x.state!=='string')throw Error('Bulut kaydı biçimi geçersiz');let s=JSON.parse(await unpack(x.state));if(!g.valid(s))throw Error(fdSaveIntegrity(s)||'Kariyer biçimi uyumsuz');return s;}
-async function restorePending(){try{await stashQueue;let x;try{x=await localPending('get',stashKey())}catch{}if(!x){try{x=JSON.parse(localStorage.getItem(stashKey())||'null')}catch{}}if(x&&typeof x.state==='string'&&Number.isInteger(x.base)&&typeof x.id==='string'){x.state=await unpack(x.state);if(g.valid(JSON.parse(x.state)))return x;}}catch(e){}return null;}
-function openCareer(u,slot=activeSlot){hubActive=false;if(![1,2,3].includes(slot))throw Error('Kariyer yuvası geçersiz');let token=++epoch;user=u;activeSlot=slot;window.fdActiveSlot=slot;ui('cloudslot').value=String(slot);path=ref(db,fdCareerPath(u.uid,slot));ready=false;conflict=false;busy=false;pending=null;revision=0;if(unsub)unsub();gate('Google hesabına ait kariyer yükleniyor…');ui('cloudbar').classList.remove('hidden');status('Bulut kaydı yükleniyor…');
-let first=true;unsub=onValue(path,async snap=>{if(token!==epoch)return;const x=snap.val();if(!first){if(ready&&!busy&&((x?.rev||0)!==revision)){conflict=true;status(fdDeletedSave(x)?'Bu kariyer başka cihazda silindi. Bulut kaydını aç veya ana menüye dön.':'Başka cihazda yeni kayıt var. Bulut kaydını aç.','warn');}return;}first=false;try{const state=await decode(x),legacy=state?.clubs.length===26;if(token!==epoch)return;revision=x?.rev||0;let old=await restorePending();if(token!==epoch)return;if(old&&(x?.id===old.id||fdDiscardDeletedPending(x,old))){pending=null;await stash();if(token!==epoch)return;old=null;}g.load(state);ready=true;unlock();if(old){if(old.base===revision){pending=old;g.load(JSON.parse(old.state));pending.state=g.snapshot();stash();status('Yarım kalan kayıt gönderiliyor…','warn');flush();}else{pending=old;conflict=true;status('Bu cihazda eşitlenmemiş eski kayıt var. Yeni bulut kaydı korundu.','warn');}}else {status(connected?'Bulut hazır'+(state?' · Kariyer yüklendi':' · Yeni kariyer oluşturabilirsin'):'Bağlantı bekleniyor…',connected?'good':'warn');if(legacy)window.cloudSave(g.snapshot());}}catch(e){gate('Kayıt açılamadı: '+e.message);status('Kayıt açılamadı','bad');}},e=>{if(token!==epoch)return;gate('Veritabanı erişimi başarısız: '+e.message);status('Kayıt erişim hatası','bad');});}
+async function restorePending(key){try{await stashQueue;let x;try{x=await localPending('get',key)}catch{}if(!x){try{x=JSON.parse(localStorage.getItem(key)||'null')}catch{}}if(x&&typeof x.state==='string'&&Number.isInteger(x.base)&&typeof x.id==='string'){x.state=await unpack(x.state);if(g.valid(JSON.parse(x.state)))return x;}}catch(e){}return null;}
+function noteCareerConflict(record){
+ conflict=true;
+ if(pending)status('Yerel ve bulut kayıtları farklı. Yerel kaydı kurtar seçeneğiyle kopyaları incele.','warn');
+ else status(fdDeletedSave(record)?'Bu kariyer başka cihazda silindi. Bulut kaydını aç veya ana menüye dön.':'Başka cihazda yeni kayıt var. Bulut kaydını aç.','warn');
+}
+function openCareer(u,slot=activeSlot){
+ if(![1,2,3].includes(slot))throw Error('Kariyer yuvası geçersiz');
+ hubActive=false;
+ const token=++epoch;
+ user=u;activeSlot=slot;window.fdActiveSlot=slot;
+ ui('cloudslot').value=String(slot);
+ path=ref(db,fdCareerPath(u.uid,slot));
+ ready=false;conflict=false;busy=false;pending=null;revision=0;observedCareer=null;
+ if(unsub)unsub();
+ gate('Google hesabına ait kariyer yükleniyor…');
+ ui('cloudbar').classList.remove('hidden');
+ status('Bulut kaydı yükleniyor…');
+ let first=true;
+ unsub=onValue(path,async snap=>{
+  if(token!==epoch)return;
+  const record=snap.val();
+  observedCareer=record;
+  if(!first){
+   if(ready&&!busy&&(record?.rev||0)!==revision)noteCareerConflict(record);
+   return;
+  }
+  first=false;
+  const restored=await restorePending(pendingKey(u.uid,slot));
+  if(token!==epoch)return;
+  pending=restored;
+  const initial=observedCareer;
+  revision=initial?.rev||0;
+  if(pending&&(initial?.id===pending.id||fdDiscardDeletedPending(initial,pending))){
+   pending=null;
+   await stash();
+   if(token!==epoch)return;
+  }
+  try{
+   const state=await decode(initial),legacy=state?.clubs.length===26;
+   if(token!==epoch)return;
+   if(state&&observedCareer===initial&&!initial.summary)observedCareer={...initial,summary:fdHubSummary(state)};
+   g.load(state);ready=true;unlock();
+   const changed=(observedCareer?.rev||0)!==revision;
+   if(changed||pending&&pending.base!==revision){noteCareerConflict(observedCareer);return;}
+   if(pending){
+    g.load(JSON.parse(pending.state));
+    pending.state=g.snapshot();
+    stash();
+    status('Yarım kalan kayıt gönderiliyor…','warn');
+    flush();
+   }else{
+    status(connected?'Bulut hazır'+(state?' · Kariyer yüklendi':' · Yeni kariyer oluşturabilirsin'):'Bağlantı bekleniyor…',connected?'good':'warn');
+    if(legacy)window.cloudSave(g.snapshot());
+   }
+  }catch(e){
+   if(token!==epoch)return;
+   if(pending)conflict=true;
+   gate('Kayıt açılamadı: '+e.message);
+   status(pending?'Bulut kaydı açılamadı. Bu cihazdaki yerel kaydı kurtarabilirsin.':'Kayıt açılamadı','bad');
+  }
+ },e=>{
+  if(token!==epoch)return;
+  gate('Veritabanı erişimi başarısız: '+e.message);
+  status('Kayıt erişim hatası','bad');
+ });
+}
 window.fdImportContext=()=>user&&ready&&!hubActive&&!pending&&!busy&&!conflict&&connected&&!(typeof fdLive!=='undefined'&&fdLive)?user.uid+':'+activeSlot+':'+epoch+':'+revision:null;
-window.cloudSave=state=>{if(!ready||!user)return;if(conflict){status('Kayıt çakışması: bulut kaydını aç veya yerel yedeğini indir.','bad');return;}pending={state,base:revision,id:crypto.randomUUID()};stash();status(connected?'Buluta kaydediliyor…':'Çevrimdışı · Bu cihazda geçici kayıt','warn');flush();};
-async function flush(){if(!ready||!connected||busy||conflict||!pending)return;const token=epoch,item=pending,target=path,base=revision;busy=true;item.base=base;stash();status('Buluta kaydediliyor…','warn');try{let summary=fdHubSummary(item.state),encoded=await pack(item.state);if(token!==epoch)return;if(new Blob([encoded]).size>9*1024*1024)throw Error('Bulut kayıt boyutu güvenli sınırı aştı. Kayıt dosyası yedeğini al.');let r=await runTransaction(target,current=>{if((current?.rev||0)!==base)return;return {rev:base+1,id:item.id,state:encoded,summary,updatedAt:serverTimestamp()};},{applyLocally:false});if(token!==epoch)return;if(!r.committed){conflict=true;status('Başka cihazda daha yeni kayıt var. Üzerine yazılmadı.','bad');return;}revision=base+1;if(pending?.id===item.id){pending=null;}else if(pending){pending.base=revision;}stash();status(pending?'Yeni değişiklikler kaydediliyor…':'Buluta kaydedildi ✓',pending?'warn':'good');}catch(e){if(token===epoch)status('Buluta kayıt başarısız: '+e.message,'bad');}finally{if(token===epoch){busy=false;ui('cloudretry').classList.toggle('hidden',!pending||conflict||!connected);if(pending&&!conflict&&pending.id!==item.id)flush();}}}
+window.cloudSave=state=>{if(!ready||!user)return;if(conflict){status('Kayıt çakışması: bulut kaydını aç veya yerel yedeğini indir.','bad');return;}pending={state,base:revision,id:crypto.randomUUID(),savedAt:Date.now()};stash();status(connected?'Buluta kaydediliyor…':'Çevrimdışı · Bu cihazda geçici kayıt','warn');flush();};
+async function flush(){if(!ready||!connected||busy||conflict||!pending)return;const token=epoch,item=pending,target=path,base=revision;busy=true;item.base=base;stash();status('Buluta kaydediliyor…','warn');try{let summary=fdHubSummary(item.state),encoded=await pack(item.state);if(token!==epoch)return;if(new Blob([encoded]).size>9*1024*1024)throw Error('Bulut kayıt boyutu güvenli sınırı aştı. Kayıt dosyası yedeğini al.');let r=await runTransaction(target,current=>{if((current?.rev||0)!==base)return;return {rev:base+1,id:item.id,state:encoded,summary,updatedAt:serverTimestamp()};},{applyLocally:false});if(token!==epoch)return;if(!r.committed){observedCareer=r.snapshot.val();noteCareerConflict(observedCareer);return;}revision=base+1;if(pending?.id===item.id){pending=null;}else if(pending){pending.base=revision;}stash();status(pending?'Yeni değişiklikler kaydediliyor…':'Buluta kaydedildi ✓',pending?'warn':'good');}catch(e){if(token===epoch)status('Buluta kayıt başarısız: '+e.message,'bad');}finally{if(token===epoch){busy=false;ui('cloudretry').classList.toggle('hidden',!pending||conflict||!connected);if(pending&&!conflict&&pending.id!==item.id)flush();}}}
 onValue(ref(db,'.info/connected'),snap=>{connected=snap.val()===true;if(!ready)return;if(conflict)return;if(!connected){status('İnternet bağlantısı yok · Bulut kaydı beklemede','warn');}else if(pending){flush();}else status('Bulut bağlantısı hazır','good');});
 ui('cloudlogin').onclick=async()=>{ui('cloudlogin').disabled=true;try{await signInWithPopup(auth,new GoogleAuthProvider());}catch(e){gate('Giriş başarısız: '+e.message,true);}};
 ui('cloudretry').onclick=flush;
-ui('cloudreload').onclick=()=>{if(pending&&!confirm('Eşitlenmemiş yerel değişiklikler silinecek. Devam etmek istiyor musun?'))return;pending=null;stash();openCareer(user);};
+function canDiscardForCloud(){
+ return ready&&conflict&&connected&&observedCareer&&!fdDeletedSave(observedCareer);
+}
+async function openCloudCopy(){
+ if(!user||!conflict||busy||recoveryCopy?.epoch===epoch||typeof fdLive!=='undefined'&&fdLive)return;
+ if(!connected){alert('Bulut kaydını açmak için internete bağlan.');return;}
+ const token=epoch,item=pending;
+ if(item){
+  if(!canDiscardForCloud()||!confirm('Bu cihazdaki eşitlenmemiş kopya silinecek ve bulut kaydı açılacak. Devam edilsin mi?'))return;
+  const before=observedCareer,notice=ui('fdRecoveryNotice');
+  busy=true;
+  if(notice)notice.textContent='Bulut kaydı açılmadan önce doğrulanıyor…';
+  try{
+   const record=(await fdHubTimeout(get(path))).val(),state=await decode(record);
+   if(!state)throw Error('Açılabilecek bir bulut kaydı yok.');
+   await stashQueue;
+   if(token!==epoch)return;
+   if(!connected||pending!==item||observedCareer!==before&&
+     (observedCareer?.id!==record.id||observedCareer?.rev!==record.rev))throw Error('Bağlantı veya bulut kaydı değişti.');
+   if(observedCareer===before)observedCareer=record;
+   g.load(state);
+   revision=record.rev;
+   const key=stashKey(),fallback=localStorage.getItem(key);
+   if(fallback&&JSON.parse(fallback).id!==item.id)throw Error('Bu cihazda daha yeni bir yerel kayıt var.');
+   if(globalThis.indexedDB&&!await localPending('deleteMatching',key,item.id))throw Error('Bu cihazda daha yeni bir yerel kayıt var.');
+   if(token!==epoch)return;
+   const remaining=localStorage.getItem(key);
+   if(remaining&&JSON.parse(remaining).id!==item.id)throw Error('Bu cihazda daha yeni bir yerel kayıt var.');
+   if(remaining)localStorage.removeItem(key);
+   pending=null;
+   if((observedCareer?.rev||0)!==revision)noteCareerConflict(observedCareer);
+   else{conflict=false;status('Bulut kaydı açıldı.','good');}
+   return;
+  }catch(e){
+   if(token===epoch){
+    pending=item;
+    status('Yerel kopya korundu. Bulut kaydı açılamadı.','bad');
+    if(notice)notice.textContent='Yerel kopya korundu: '+e.message;
+   }
+   return;
+  }finally{if(token===epoch)busy=false;}
+ }
+ closeModal();
+ openCareer(user);
+}
+ui('cloudreload').onclick=openCloudCopy;
+function recoveryDetails(summary,updatedAt){
+ if(!summary)return '<p class="muted">Özet bilgisi yok.</p>';
+ return '<p><strong>'+esc(summary.club||'Kariyer')+'</strong> · '+esc(summary.manager||'Menajer')+'</p>'+
+  '<p>'+esc(summary.year)+' sezonu · Hafta '+esc(summary.week)+' · '+esc(fdHubDate(updatedAt))+'</p>';
+}
+function downloadRecovery(item,summary){
+ const url=URL.createObjectURL(new Blob([item.state],{type:'application/json'}));
+ const link=document.createElement('a');
+ link.href=url;
+ link.download='football-dynasty-yerel-yuva-'+activeSlot+'-'+summary.year+'-h'+summary.week+'.json';
+ document.body.appendChild(link);
+ link.click();
+ link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),3000);
+}
+async function copyRecovery(item,summary,target,viewCurrent){
+ if(!viewCurrent()||recoveryCopy?.epoch===epoch)return;
+ if(!conflict||!connected){ui('fdRecoveryNotice').textContent='Kopyalamak için kayıt çakışması ve internet bağlantısı gerekli.';return;}
+ const job={epoch,uid:user.uid};
+ recoveryCopy=job;
+ const current=()=>viewCurrent()&&connected&&job===recoveryCopy;
+ const notice=ui('fdRecoveryNotice');
+ const buttons=[...ui('fdRecoverySlots').querySelectorAll('button')];
+ buttons.forEach(button=>button.disabled=true);
+ ui('fdRecoveryCloud').disabled=true;
+ notice.textContent='Yerel kopya aktarılıyor…';
+ let copied=false,unsubscribeTarget;
+ try{
+  const targetRef=ref(db,fdCareerPath(job.uid,target.slot));
+  const expected=record=>target.recordRev===0?record===null:
+   fdDeletedSave(record)&&record.rev===target.recordRev&&record.id===target.id;
+  const encoded=await pack(item.state);
+  if(new Blob([encoded]).size>9*1024*1024)throw Error('Bulut kayıt boyutu güvenli sınırı aştı. Yerel yedeği indir.');
+  if(!current())throw Error('Bağlantı veya kariyer değişti.');
+  // Keep the target in Firebase's local cache until the version-checked transaction finishes.
+  await fdHubTimeout(new Promise((resolve,reject)=>{unsubscribeTarget=onValue(targetRef,resolve,reject);}));
+  const record=(await fdHubTimeout(get(targetRef))).val();
+  if(!expected(record))throw Error('Hedef yuva değişti. Kurtarma penceresini yeniden aç.');
+  const key=pendingKey(job.uid,target.slot);
+  if((globalThis.indexedDB&&await localPending('get',key))||localStorage.getItem(key))throw Error('Hedef yuvada bekleyen yerel kayıt var.');
+  if(!current())throw Error('Bağlantı veya kariyer değişti.');
+  const id=crypto.randomUUID(),rev=target.recordRev+1,updatedAt=serverTimestamp();
+  if(!Number.isSafeInteger(rev))throw Error('Hedef yuvanın sürümü geçersiz.');
+  const result=await runTransaction(targetRef,record=>current()&&expected(record)?
+   {rev,id,state:encoded,summary,updatedAt}:undefined,{applyLocally:false});
+  if(!result.committed||result.snapshot.val()?.id!==id||result.snapshot.val()?.rev!==rev)throw Error('Hedef yuva değişti veya bağlantı kesildi. Kayıt doğrulanamadı.');
+  copied=true;
+  if(viewCurrent())notice.textContent='Yerel kopya Yuva '+target.slot+' içine kaydedildi. Bu yuvanın bulut kaydı ve yerel kopyası korundu.';
+ }catch(e){
+  if(viewCurrent())notice.textContent='Kopyalama doğrulanamadı: '+e.message;
+ }finally{
+  if(unsubscribeTarget)unsubscribeTarget();
+  if(recoveryCopy===job)recoveryCopy=null;
+  if(viewCurrent()){
+   if(copied)ui('fdRecoveryCopy-'+target.slot).remove();
+   buttons.forEach(button=>button.disabled=false);
+   ui('fdRecoveryCloud').disabled=!canDiscardForCloud();
+  }
+ }
+}
+async function showRecovery(){
+ if(!user||!pending||busy||recoveryCopy?.epoch===epoch||typeof fdLive!=='undefined'&&fdLive)return;
+ const token=epoch,item=pending,uid=user.uid,slot=activeSlot;
+ const state=JSON.parse(item.state),summary=fdHubSummary(state),remote=observedCareer;
+ showModal('<h2>Kayıt kurtarma · Yuva '+slot+'</h2>'+
+  '<h3>Bu cihazdaki yerel kopya</h3>'+recoveryDetails(summary,item.savedAt)+
+  '<h3>Son görülen bulut kaydı</h3>'+(fdDeletedSave(remote)?'<p>Bulut kaydı silinmiş.</p>':
+   remote?recoveryDetails(remote.summary,remote.updatedAt):'<p>Bu yuvada bulut kaydı yok.</p>')+
+  '<div class="toolbar"><button type="button" id="fdRecoveryDownload" class="primary">Yerel yedeği indir</button>'+
+  '<button type="button" id="fdRecoveryCloud">Bulut kaydını aç · Yerel kopyayı sil</button></div>'+
+  '<div class="toolbar" id="fdRecoverySlots"></div><p id="fdRecoveryNotice" role="status"></p>');
+ const notice=ui('fdRecoveryNotice');
+ const viewCurrent=()=>token===epoch&&user?.uid===uid&&pending===item&&ui('fdRecoveryNotice')===notice&&!ui('modal').classList.contains('hidden');
+ ui('fdRecoveryDownload').onclick=()=>{if(viewCurrent())downloadRecovery(item,summary);};
+ ui('fdRecoveryCloud').disabled=!canDiscardForCloud();
+ ui('fdRecoveryCloud').onclick=openCloudCopy;
+ if(!connected){notice.textContent='Boş yuvaya kopyalamak için internete bağlan ve bu pencereyi yeniden aç.';return;}
+ notice.textContent='Boş yuvalar kontrol ediliyor…';
+ const targets=await Promise.all([1,2,3].filter(n=>n!==slot).map(n=>readHubSlot(user,n)));
+ if(!viewCurrent())return;
+ const available=targets.filter(target=>!target.pending&&!target.error&&!target.rev&&
+  (target.recordRev===0||target.deleted&&typeof target.id==='string'));
+ notice.textContent=available.length?'Yerel kopyayı boş bir yuvaya kaydedebilirsin.':'Kopyalama için uygun boş yuva bulunamadı.';
+ for(const target of available){
+  const button=document.createElement('button');
+  button.type='button';button.id='fdRecoveryCopy-'+target.slot;
+  button.textContent='Yuva '+target.slot+' içine kopyala';
+  button.onclick=()=>copyRecovery(item,summary,target,viewCurrent);
+  ui('fdRecoverySlots').appendChild(button);
+ }
+}
+ui('cloudrecover').onclick=showRecovery;
 ui('cloudlogout').onclick=async()=>{if(pending||busy||hubDeleting||online.busy()||typeof fdLive!=='undefined'&&fdLive){alert('Önce bulut kaydının tamamlanmasını bekle. Çakışma varsa yedek al veya bulut kaydını aç.');return;}await signOut(auth);};
 window.addEventListener('beforeunload',e=>{if(pending||busy||hubDeleting){e.preventDefault();e.returnValue='';}});
 window.fdSwitchSlot=async slot=>{const reset=()=>{ui('cloudslot').value=String(activeSlot)};if(!user||hubActive||slot===activeSlot||![1,2,3].includes(slot)){reset();return}if(pending||busy||conflict||!connected||typeof fdLive!=='undefined'&&fdLive){reset();alert('Yuva değiştirmeden önce maçını bitir, bulut kaydını eşitle ve varsa çakışmayı çöz.');return}if(!ready){reset();return}if(!confirm('Yuva '+slot+' açılacak. Mevcut kariyer korunacak.')){reset();return}const token=epoch;await stashQueue;if(token!==epoch||!user||pending||busy||conflict){reset();return}openCareer(user,slot);};ui('cloudslot').onchange=()=>window.fdSwitchSlot(Number(ui('cloudslot').value));
@@ -659,7 +913,7 @@ function drawHub(){if(hubActive)fdHubRender({account:user?.displayName||'Google 
 const online=fdOnlineConnect({get,set,ref,db,runTransaction,serverTimestamp,pack,unpack,context:()=>({active:hubActive&&hubTab==='online',uid:user?.uid,connected}),draw:drawHub,status});
 function fdHubTimeout(task,ms=15000){let timer;return Promise.race([task,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Bağlantı zaman aşımına uğradı.')),ms)})]).finally(()=>clearTimeout(timer))}
 async function readHubSlot(u,slot){
- const root=fdCareerPath(u.uid,slot),key='fd27-pending-'+u.uid+(slot===1?'':'-slot'+slot);
+ const root=fdCareerPath(u.uid,slot),key=pendingKey(u.uid,slot);
  let local=false;
  try{local=!!(await localPending('get',key))}catch{}
  try{local=local||!!localStorage.getItem(key)}catch{}
@@ -730,6 +984,18 @@ window.fdHubDelete=async slot=>{
  }
 };
 window.fdHubOpen=slot=>{if(!hubActive||!user||online.busy()||hubLoading||hubDeleting||![1,2,3].includes(slot)||hubItems.find(x=>x.slot===slot)?.error||hubItems.find(x=>x.slot===slot)?.busy)return;if(!connected){alert('Kariyer açmak için internet bağlantısı gerekli.');return}openCareer(user,slot)};
-ui('cloudhome').onclick=async()=>{if(!user||hubActive)return;if(busy||typeof fdLive!=='undefined'&&fdLive){alert('Ana menüye dönmeden önce maçını bitir ve kayıt eşitlemesini tamamla.');return}let token=epoch;if(conflict){if(!confirm('Bu cihazdaki eşitlenmemiş değişiklikler atılacak. Buluttaki kariyerler korunacak. Ana menüye dönülsün mü?'))return;pending=null;await stash();if(token!==epoch)return;conflict=false}else if(pending){alert('Önce kayıt eşitlemesini tamamla.');return}await stashQueue;if(token!==epoch||!user||pending||busy||conflict)return;openHub(user)};
+ui('cloudhome').onclick=async()=>{
+ if(!user||hubActive)return;
+ if(busy||recoveryCopy?.epoch===epoch||typeof fdLive!=='undefined'&&fdLive){alert('Ana menüye dönmeden önce maçını bitir ve kayıt işleminin tamamlanmasını bekle.');return;}
+ if(pending&&!conflict&&connected){alert('Önce kayıt eşitlemesini tamamla.');return;}
+ const token=epoch,item=pending;
+ if(item){
+  const saved=await stash();
+  if(token!==epoch||pending!==item||busy)return;
+  if(!saved){status('Yerel kopya saklanamadı. Ana menüye dönmeden önce yedeği indir.','bad');return;}
+ }else await stashQueue;
+ if(token!==epoch||!user||pending!==item||busy)return;
+ openHub(user);
+};
 onAuthStateChanged(auth,u=>{if(u){openHub(u);}else{online.reset('');hubActive=false;epoch++;if(unsub)unsub();ready=false;user=null;pending=null;busy=false;conflict=false;ui('cloudbar').classList.add('hidden');g.clear();gate('Google hesabınla giriş yap. Kariyerini ana menüden seç; kayıtların cihazlar arasında eşitlenir.',true);}});
 </script></body></html>
