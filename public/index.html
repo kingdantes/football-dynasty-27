@@ -183,6 +183,16 @@ function fdClubIdentity(c){
  const name=String(c?.name||'Kulüp'),words=name.trim().split(/\s+/).filter(Boolean),letters=(words.length>1?words.slice(0,3).map(x=>x[0]).join(''):name.slice(0,3)).toLocaleUpperCase('tr');
  return {base,accent,shape,pattern,letters};
 }
+function fdColorDistance(a,b){
+ const rgb=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
+ const x=rgb(a),y=rgb(b);return Math.hypot(...x.map((v,i)=>v-y[i]));
+}
+function fdMatchPalette(home,away){
+ const a=fdClubIdentity(home).accent,b=fdClubIdentity(away).accent;
+ const alternatives=fdClubPalettes.map(p=>p[1]).concat(['#ffffff','#ff9966','#75d4ff']);
+ const contrasting=alternatives.reduce((best,v)=>fdColorDistance(a,v)>fdColorDistance(a,best)?v:best,b);
+ return {home:a,away:fdColorDistance(a,b)>=100?b:contrasting};
+}
 function fdClubBadge(c){
  const d=fdClubIdentity(c),outlines=['M5 5H59V41Q59 54 32 68Q5 54 5 41Z','M32 3 59 15V40L32 69 5 40V15Z','M32 3A28 28 0 0 1 60 31Q60 56 32 69Q4 56 4 31A28 28 0 0 1 32 3Z'];
  const marks=['M12 20H52M12 25H52','M16 12 48 44M23 10 53 40','M23 11V43M41 11V43','M32 11 43 22 32 33 21 22Z'];
