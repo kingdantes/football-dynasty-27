@@ -219,6 +219,16 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.getByText('Taraftar memnuniyeti',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Transfer masası',exact:true}).click();assert(await page.getByText('Gözlem raporları',{exact:true}).isVisible());
  assert(await page.locator('#fdScoutArchive').isVisible());await page.evaluate(()=>window.__scoutArchiveBefore=JSON.stringify(S));await page.getByLabel('Gözlem arşivi filtresi',{exact:true}).selectOption('pending');assert(await page.evaluate(()=>document.querySelectorAll('#fdScoutArchive tbody tr').length===fdScoutArchiveRows(S.fdDeals.reports,me().id,S.year*52+S.week,'pending').length&&JSON.stringify(S)===__scoutArchiveBefore));await page.getByLabel('Gözlem arşivi filtresi',{exact:true}).selectOption('all');
+ assert(await page.locator('#fdRenewBatch').isVisible());
+ if(await page.locator('#fdRenewBatch summary').count()){
+  await page.locator('#fdRenewBatch summary').click();const first=page.locator('.fd-renew-batch-row').first();
+  await page.evaluate(()=>window.__batchRenewBefore=JSON.stringify(S));
+  await first.locator('input[type=checkbox]').check();await first.locator('input[type=number]').fill('1');
+  assert(await page.locator('#fdRenewBatchSubmit').isDisabled());assert(await page.evaluate(()=>JSON.stringify(S)===__batchRenewBefore));
+  await first.locator('input[type=number]').fill('800');await first.locator('input[type=checkbox]').uncheck();
+  assert(await page.locator('#fdRenewBatchSubmit').isDisabled());assert(await page.evaluate(()=>JSON.stringify(S)===__batchRenewBefore));
+ }
+
  await page.getByRole('button',{name:'Kupalar',exact:true}).click();assert(await page.getByText('Kupalar ve uluslararası turnuvalar',{exact:true}).isVisible());
  await page.evaluate(()=>go('squad'));await page.locator('#fdMegaTemplateName').fill('Test kadrom');await page.getByRole('button',{name:'Şablonu kaydet',exact:true}).first().click();await page.waitForFunction(()=>fdMegaClub(S,me().id)?.templates.length===1);assert(await page.getByText('Test kadrom',{exact:false}).isVisible());
  await page.getByRole('button',{name:'Transfer merkezi',exact:true}).click();

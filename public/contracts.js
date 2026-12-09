@@ -111,7 +111,7 @@ function fdScoutArchiveRows(reports,clubId,when,filter='all'){
 function fdScoutArchiveSet(v){if(!['all','pending','ready','stale','legacy'].includes(v))return;fdScoutArchiveFilter=v;render()}
 function fdScoutArchivePanel(c,d,when){
  const rows=fdScoutArchiveRows(d.reports,c.id,when,fdScoutArchiveFilter),labels={all:'Tümü',pending:'Hazırlanıyor',ready:'Güncel',stale:'Eski',legacy:'Tarihsiz'};
- return '<details class="card" id="fdScoutArchive" open><summary><b>Gözlem raporu arşivi</b></summary><p class="muted">Tarihli rapor verileri korunur; maaş ve değer güncel teklif değil, rapor anındaki tahmindir.</p><label>Rapor durumu <select aria-label="Gözlem arşivi filtresi" onchange="fdScoutArchiveSet(this.value)">'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'" '+(fdScoutArchiveFilter===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><p>'+rows.length+' rapor</p>'+table(['Oyuncu','Durum','Yetenek','Potansiyel','Rapor maaşı','Maliyet','Yaş / kalan süre','İşlem'],rows.slice(0,120).map(({r,status})=>{const p=playerById(r.player),q=r.snapshot,band=k=>Array.isArray(q?.[k])?q[k].join('–'):'—';return {cells:[p?'<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>':'Artık aktif değil',labels[status],band('ability'),band('potential'),Number.isFinite(q?.wage)?money(q.wage):'—',Number.isFinite(r.cost)?money(r.cost):'—',status==='pending'?(r.ready-when)+' hafta kaldı':q&&Number.isFinite(q.when)?Math.max(0,when-q.when)+' hafta önce':'—',p&&['stale','legacy'].includes(status)?'<button onclick="fdScoutRequest('+p.id+')">Yenile</button>':'—']}}))+'</details>';
+ return '<details class="card" id="fdScoutArchive" open><summary><b>Gözlem raporu arşivi</b></summary><p class="muted">Tarihli rapor verileri korunur; maaş ve değer güncel teklif değil, rapor anındaki tahmindir.</p><label>Rapor durumu <select aria-label="Gözlem arşivi filtresi" onchange="fdScoutArchiveSet(this.value)">'+Object.entries(labels).map(([k,v])=>'<option value="'+k+'" '+(fdScoutArchiveFilter===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label><p>'+rows.length+' rapor</p>'+(rows.length?table(['Oyuncu','Durum','Yetenek','Potansiyel','Rapor maaşı','Maliyet','Yaş / kalan süre','İşlem'],rows.slice(0,120).map(({r,status})=>{const p=playerById(r.player),q=r.snapshot,band=k=>Array.isArray(q?.[k])?q[k].join('–'):'—';return {cells:[p?'<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>':'Artık aktif değil',labels[status],band('ability'),band('potential'),Number.isFinite(q?.wage)?money(q.wage):'—',Number.isFinite(r.cost)?money(r.cost):'—',status==='pending'?(r.ready-when)+' hafta kaldı':q&&Number.isFinite(q.when)?Math.max(0,when-q.when)+' hafta önce':'—',p&&['stale','legacy'].includes(status)?'<button onclick="fdScoutRequest('+p.id+')">Yenile</button>':'—']}})):'<p class="muted">Bu durumda rapor yok.</p>')+'</details>';
 }
 let fdScoutCriteria={position:'',maxAge:23,maxFee:0};
 function fdScoutSearch(){
@@ -221,7 +221,50 @@ function fdRenew(id){
  const q=fdRenewCurrent(p,c,w,y);if(!q.ok){$('fdRenewOut').textContent=q.reason;fdRenewPreview(id);return}
  p.wage=w;p.contract=y;p.morale=clamp(p.morale+5,0,100);closeModal();commit('Sözleşme yenilendi.');
 }
-function fdDealsPage(){const c=me();if(!c)return '<h2>Transfer masası</h2><p>Bir kulübe katıl.</p>';let d=fdContracts();const row=id=>{let p=playerById(id);return p?'<button onclick="playerProfile('+id+')">'+esc(p.name)+'</button> · '+p.pos+' · '+money(p.value):'Oyuncu artık aktif değil'};return '<h2>Transfer masası</h2><div class="cards">'+metric('Bütçe',money(c.budget))+metric('Ön sözleşme maaş yükü / yıl',money(fdReserve(c)))+metric('Kalan taksitler',money(d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0)))+'</div>'+fdScoutDiscoveryPanel(c,d)+'<div class="card"><h3>Takip listesi</h3>'+(d.shortlist.map(id=>'<div class="feed">'+row(id)+' <button onclick="offerDialog('+id+')">Görüş</button> <button onclick="fdShortlist('+id+')">Çıkar</button></div>').join('')||'Takip edilen oyuncu yok.')+'</div><div class="card"><h3>Gözlem raporları</h3>'+(d.reports.filter(r=>r.club===c.id).map(r=>'<div class="feed">'+row(r.player)+'<p>'+esc(fdScoutText(r,playerById(r.player),c))+'</p>'+(['stale','legacy'].includes(fdScoutStatus(r,S.year*52+S.week))?'<button onclick="fdScoutRequest('+r.player+')">Raporu yenile</button>':'')+'</div>').join('')||'Henüz rapor yok.')+'</div><div class="card"><h3>Ön sözleşmeler ve kiralıklar</h3>'+d.pre.filter(x=>x.buyer===c.id||x.seller===c.id).map(x=>'<p>'+row(x.player)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu)</p>').join('')+d.loans.filter(x=>x.parent===c.id||x.buyer===c.id).map(x=>'<p>'+row(x.player)+' · '+esc(club(x.parent)?.name)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu dönüş)</p>').join('')+'</div><h3>Sözleşmesi sona yaklaşanlar</h3>'+table(['Oyuncu','Kalan ay','Maaş','İşlem'],roster(c.id).filter(p=>p.contract<=2).sort((a,b)=>a.contract-b.contract).map(p=>({cells:[row(p.id),fdContractMonths(p),money(p.wage),'<button onclick="fdRenewDialog('+p.id+')">Yenile</button>']})))};
+// One atomic renewal plan, checked against the same acceptance rules as a single renewal.
+function fdRenewBatchPlan(team,c,requests,payroll,reserved,encumbered){
+ if(!c||!Array.isArray(team)||!Array.isArray(requests)||!requests.length||requests.length>5||new Set(requests.map(r=>r.id)).size!==requests.length||![payroll,reserved,c.revenue].every(Number.isFinite)||payroll<0||reserved<0||c.revenue<=0)return {ok:false,reason:'Bir ile beş farklı oyuncu seçilmeli.'};
+ const players=new Map(team.map(p=>[p.id,p])),rows=[],issues=[];
+ let delta=0,total=0;
+ for(const r of requests){
+  const p=players.get(r.id),q=fdRenewEvaluation(p,c,r.wage,r.years,payroll,reserved,encumbered.has(r.id));
+  rows.push({id:r.id,name:p?.name||'Oyuncu yok',wage:r.wage,years:r.years,...q});
+  if(!q.ok)issues.push((p?.name||'Oyuncu')+': '+q.reason);
+  if(Number.isFinite(q.delta))delta+=q.delta;
+  if(Number.isFinite(q.total))total+=q.total;
+ }
+ const after=payroll+reserved+delta,limit=c.revenue*.70;
+ if(after>limit)issues.push('Toplam yıllık maaş sınırı aşılıyor.');
+ return {ok:!issues.length,reason:issues.join(' · '),rows,delta,total,after,limit,headroom:limit-after};
+}
+function fdRenewBatchCandidates(team){
+ return team.filter(p=>Number.isFinite(p.contract)&&p.contract<=2&&Number.isFinite(p.wage)&&p.wage>=0).slice().sort((a,b)=>a.contract-b.contract||b.ability-a.ability||a.id-b.id);
+}
+function fdRenewBatchCurrent(form,c){
+ const requests=Array.from(form.querySelectorAll('[data-renew-player]')).filter(row=>row.querySelector('input[type=checkbox]')?.checked).map(row=>({id:Number(row.dataset.renewPlayer),wage:Number(row.querySelector('input[type=number]').value),years:Number(row.querySelector('select').value)}));
+ const d=S.fdDeals||{},locked=new Set([...(d.loans||[]),...(d.pre||[])].map(q=>q.player));
+ return fdRenewBatchPlan(roster(c.id),c,requests,salaryTotal(c),fdReserve(c),locked);
+}
+function fdRenewBatchPreview(form){
+ const c=me(),out=$('fdRenewBatchPreview'),button=$('fdRenewBatchSubmit');if(!c||!out||!button||S.fdShared||fdEliteBlocked())return;
+ const q=fdRenewBatchCurrent(form,c);
+ out.textContent=Number.isFinite(q.total)?'Seçili '+q.rows.length+' oyuncu · Yıllık ek maaş '+money(q.delta)+' · Yeni sabit maaş taahhüdü '+money(q.total)+' · Kalan yıllık kapasite '+money(q.headroom)+' · '+(q.ok?'Koşullar uygun.':q.reason):q.reason;
+ button.disabled=!q.ok;
+}
+function fdRenewBatchApply(form){
+ const c=me();if(!c||S.fdShared||S.manager.retired||fdEliteBlocked())return;
+ const q=fdRenewBatchCurrent(form,c);if(!q.ok){fdRenewBatchPreview(form);return}
+ if(!confirm(q.rows.length+' sözleşme birlikte yenilensin mi? Yıllık ek maaş: '+money(q.delta)))return;
+ for(const r of q.rows){const p=playerById(r.id);p.wage=r.wage;p.contract=r.years;p.morale=clamp(p.morale+5,0,100)}
+ commit(q.rows.length+' sözleşme topluca yenilendi.');
+}
+function fdRenewBatchPanel(c){
+ if(!c||S.fdShared||S.manager.retired)return '';
+ const rows=fdRenewBatchCandidates(roster(c.id));
+ if(!rows.length)return '<section class="card" id="fdRenewBatch"><h3>Toplu sözleşme yenileme</h3><p>İki yıl veya daha kısa sözleşmesi olan oyuncu yok.</p></section>';
+ return '<details class="card" id="fdRenewBatch"><summary><b>Toplu sözleşme yenileme</b></summary><p class="muted">En fazla beş oyuncu. Mevcut roller ve primler korunur. Her teklif ve toplam maaş yükü aynı anda geçerli değilse hiçbir sözleşme yenilenmez.</p><form onchange="fdRenewBatchPreview(this)" oninput="fdRenewBatchPreview(this)" onsubmit="event.preventDefault();fdRenewBatchApply(this)"><div class="fd-renew-batch-list">'+rows.map(p=>'<div class="fd-renew-batch-row" data-renew-player="'+p.id+'"><label><input type="checkbox"> '+esc(p.name)+' · '+fdContractMonths(p)+' ay</label><label>Yeni maaş / ay <input type="number" min="800" step="1" value="'+Math.max(800,Math.ceil(p.wage*(p.morale<55?1.3:1.15)/100)*100)+'"></label><label>Yıl <select>'+[1,2,3,4,5].map(y=>'<option '+(y===3?'selected':'')+'>'+y+'</option>').join('')+'</select></label></div>').join('')+'</div><p id="fdRenewBatchPreview" role="status">Yenilenecek oyuncuları seç.</p><button id="fdRenewBatchSubmit" class="primary" type="submit" disabled>Seçilen sözleşmeleri yenile</button></form></details>';
+}
+function fdDealsPage(){const c=me();if(!c)return '<h2>Transfer masası</h2><p>Bir kulübe katıl.</p>';let d=fdContracts();const row=id=>{let p=playerById(id);return p?'<button onclick="playerProfile('+id+')">'+esc(p.name)+'</button> · '+p.pos+' · '+money(p.value):'Oyuncu artık aktif değil'};return '<h2>Transfer masası</h2><div class="cards">'+metric('Bütçe',money(c.budget))+metric('Ön sözleşme maaş yükü / yıl',money(fdReserve(c)))+metric('Kalan taksitler',money(d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0)))+'</div>'+fdScoutDiscoveryPanel(c,d)+'<div class="card"><h3>Takip listesi</h3>'+(d.shortlist.map(id=>'<div class="feed">'+row(id)+' <button onclick="offerDialog('+id+')">Görüş</button> <button onclick="fdShortlist('+id+')">Çıkar</button></div>').join('')||'Takip edilen oyuncu yok.')+'</div><div class="card"><h3>Gözlem raporları</h3>'+(d.reports.filter(r=>r.club===c.id).map(r=>'<div class="feed">'+row(r.player)+'<p>'+esc(fdScoutText(r,playerById(r.player),c))+'</p>'+(['stale','legacy'].includes(fdScoutStatus(r,S.year*52+S.week))?'<button onclick="fdScoutRequest('+r.player+')">Raporu yenile</button>':'')+'</div>').join('')||'Henüz rapor yok.')+'</div><div class="card"><h3>Ön sözleşmeler ve kiralıklar</h3>'+d.pre.filter(x=>x.buyer===c.id||x.seller===c.id).map(x=>'<p>'+row(x.player)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu)</p>').join('')+d.loans.filter(x=>x.parent===c.id||x.buyer===c.id).map(x=>'<p>'+row(x.player)+' · '+esc(club(x.parent)?.name)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu dönüş)</p>').join('')+'</div>'+fdRenewBatchPanel(c)+'<h3>Sözleşmesi sona yaklaşanlar</h3>'+table(['Oyuncu','Kalan ay','Maaş','İşlem'],roster(c.id).filter(p=>p.contract<=2).sort((a,b)=>a.contract-b.contract).map(p=>({cells:[row(p.id),fdContractMonths(p),money(p.wage),'<button onclick="fdRenewDialog('+p.id+')">Yenile</button>']})))};
 const fdDealProfile=playerProfile;
 playerProfile=function(id){fdDealProfile(id);let p=playerById(id);if(!p)return;let t=fdTerm(p);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Sözleşme ayrıntıları</h3><p>Yaklaşık '+fdContractMonths(p)+' ay · '+esc(fdRolesContract[t.role]||'Rotasyon')+' · Gol primi '+money(t.bonus||0)+' · Maç primi '+money(t.appearanceBonus||0)+' · Asist primi '+money(t.assistBonus||0)+' · Gol yememe primi '+money(t.cleanBonus||0)+' · Serbest kalma '+(t.release?money(t.release):'Yok')+'</p>'+(p.club===S.manager.club?'<button onclick="fdRenewDialog('+id+')">Sözleşme yenile</button>':'<button onclick="offerDialog('+id+')">Transfer görüşmesi</button> <button onclick="fdScoutRequest('+id+')">Gözlem raporu</button>')+'</div>'+fdRolePanel(p))};
 const fdDealPlay=play;
