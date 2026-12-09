@@ -17,7 +17,8 @@
     'integration-hooks.js',
     'staff-and-press.js',
     'automation-rules.js',
-    'weekly-squad-check.js'''''
+    'weekly-squad-check.js',
+    'chemistry-optimizer.js''''''
   ];
   let i = 0;
   function next() {
