@@ -393,3 +393,14 @@ assert(run('(()=>{const s=shapeFixture(formationMap["4-3-3"]);s.players[2].red=1
 assert(run('(()=>{const s=shapeFixture(formationMap["4-3-3"]);s.players[2].injury=1;return fdFormationPlan(s,"4-4-2")===null})()'));
 assert(run('fdFormationPlan({...shapeFixture(formationMap["4-3-3"]),mine:true},"4-4-2")===null'));
 console.log('Formation intelligence: 1000 solver combinations, legal roles, substitution protection and anti-oscillation passed');
+
+// The tactical matchup model is bounded, read-only and dependent on actual opposition.
+run('function tacticalFixture(key,condition=80,passing=12,wide=4,target=true){return {...fdPhilosophies[key],condition,passing,wide,target}}');
+assert(run('Object.keys(fdPhilosophies).length===7&&Object.values(fdPhilosophies).every(p=>fdPhilosophyName({tactic:p.tactic,instructions:p,team:p})===p.name)'));
+assert(run('fdPhilosophyName({tactic:"attack",instructions:{press:"low",tempo:"low",width:"high"},team:{line:"deep",build:"short"}})==="Özel taktik"'));
+assert(run('fdTacticalEdge(tacticalFixture("gegen",90),tacticalFixture("tiki")).possession>fdTacticalEdge(tacticalFixture("gegen",40),tacticalFixture("tiki")).possession'));
+assert(run('fdTacticalEdge(tacticalFixture("tiki",80,15),tacticalFixture("block")).possession>fdTacticalEdge(tacticalFixture("tiki",80,15),tacticalFixture("gegen")).possession'));
+assert(run('fdTacticalEdge(tacticalFixture("direct"),tacticalFixture("gegen")).quality>fdTacticalEdge(tacticalFixture("direct"),tacticalFixture("balanced")).quality'));
+assert(run('fdTacticalEdge(tacticalFixture("wing",80,12,4),tacticalFixture("block")).chance>fdTacticalEdge(tacticalFixture("wing",80,12,0),tacticalFixture("block")).chance'));
+assert(run('(()=>{let n=0;for(const a of Object.keys(fdPhilosophies))for(const b of Object.keys(fdPhilosophies))for(const c of [35,58,65,80,100])for(const pass of [4,10,18])for(const wide of [0,2,4,6])for(const target of [false,true]){const x=tacticalFixture(a,c,pass,wide,target),y=tacticalFixture(b),before=JSON.stringify([x,y]),q=fdTacticalEdge(x,y);if(Object.values(q).some(v=>!Number.isFinite(v))||Math.abs(q.possession)>.035||Math.abs(q.chance)>.035||Math.abs(q.quality)>.015||JSON.stringify([x,y])!==before)return false;n++}return n===5880})()'));
+console.log('Tactical philosophy: seven presets, 5880 bounded matchup cases and squad/rival interactions passed');
