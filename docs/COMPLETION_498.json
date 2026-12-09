@@ -336,7 +336,17 @@
       "id": "psychology-04",
       "system": "psychology",
       "label": "rol ve sözleşme beklentisi",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/contracts.js",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Role expectations measured over eligible matches; morale reaction, recovery and role/club reset; bounded history."
+      }
     },
     {
       "id": "psychology-05",
@@ -360,7 +370,18 @@
       "id": "psychology-08",
       "system": "psychology",
       "label": "transfer talebi",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/foundation.js",
+          "public/contracts.js",
+          "tests/foundation.cjs"
+        ],
+        "checks": "Actual eligible-match playing-time grievance triggers persistent request, with loyalty and ambition gates and recovery withdrawal."
+      }
     },
     {
       "id": "psychology-09",
@@ -378,7 +399,17 @@
       "id": "psychology-11",
       "system": "psychology",
       "label": "mentorluk",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/club-life.js",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Mentor eligibility, language and injury gates, bounded group capacity, weekly idempotency, professionalism gains and transfer isolation."
+      }
     },
     {
       "id": "psychology-12",
@@ -518,7 +549,19 @@
       "id": "squad-07",
       "system": "squad",
       "label": "mevki dengesi",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/tactics.js",
+          "tests/match-intelligence.cjs",
+          "tests/world-smoke.cjs",
+          "tests/tactics-browser.cjs"
+        ],
+        "checks": "Natural-position scoring, global Hungarian assignment, keeper separation, all sufficiently staffed clubs' unique XI and formation comparisons."
+      }
     },
     {
       "id": "squad-08",
@@ -530,7 +573,19 @@
       "id": "squad-09",
       "system": "squad",
       "label": "sakat/cezalı değişimi",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/tactics.js",
+          "public/match-engine.js",
+          "tests/world-smoke.cjs",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Ready-player eligibility and suspension exclusion from actual starting and bench pools; emergency legal injury substitution, red-card and window protection."
+      }
     },
     {
       "id": "squad-10",
@@ -618,7 +673,18 @@
       "id": "tactics-04",
       "system": "tactics",
       "label": "gegenpress/tiki-taka/kontra",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/football-depth.js",
+          "tests/match-intelligence.cjs",
+          "tests/tactics-browser.cjs"
+        ],
+        "checks": "Seven philosophy presets and 5,880 bounded tactical matchup cases; browser applies Gegenpress while preserving formation, individual roles and lineup."
+      }
     },
     {
       "id": "tactics-05",
@@ -750,13 +816,33 @@
       "id": "engine-13",
       "system": "engine",
       "label": "rakip taktik tepkisi",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/match-engine.js",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Adaptive opponent responds to actual score, manpower and fatigue, cooldown and restores tactics without overriding human manager."
+      }
     },
     {
       "id": "engine-14",
       "system": "engine",
       "label": "skor davranışı",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/match-engine.js",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Score-driven pressing, attack/defense adjustments and recovery to balanced conditions in live match plan."
+      }
     },
     {
       "id": "engine-15",
@@ -961,7 +1047,19 @@
       "id": "market-05",
       "system": "market",
       "label": "kulüp rekabeti",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/foundation.js",
+          "public/world-engine.js",
+          "tests/foundation.cjs",
+          "tests/tactics-browser.cjs"
+        ],
+        "checks": "Competing actual AI tenders with next-turn winner resolution, bounds, invalid bids, watch removal and history browser display; solo tracked-target scope."
+      }
     },
     {
       "id": "market-06",
@@ -979,7 +1077,17 @@
       "id": "market-08",
       "system": "market",
       "label": "transfer talebi",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/foundation.js",
+          "tests/foundation.cjs"
+        ],
+        "checks": "Persistent player transfer requests and recovery; no automatic sale. Same implementation as psychology-08."
+      }
     },
     {
       "id": "market-09",
@@ -1231,13 +1339,33 @@
       "id": "scouting-04",
       "system": "scouting",
       "label": "mevki arama",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/contracts.js",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Discovery filter by position, age and fee, current-club exclusion, bounded result count."
+      }
     },
     {
       "id": "scouting-05",
       "system": "scouting",
       "label": "genç keşfi",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/contracts.js",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Age-limited youth discovery and potential-based ranking with immutable input; simulated estimates, not actual scouting."
+      }
     },
     {
       "id": "scouting-06",
@@ -1261,7 +1389,17 @@
       "id": "scouting-09",
       "system": "scouting",
       "label": "hazırlama süresi/tarih/eskime",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/contracts.js",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Pending/ready/stale report states, completion tick, snapshot date, confidence ranges and immutable historical snapshot."
+      }
     },
     {
       "id": "scouting-10",
@@ -1663,13 +1801,33 @@
       "id": "stadium-01",
       "system": "stadium",
       "label": "Kapasite/talep",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/index.html",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Commercial simulated capacity within bounds, attendance demand responds to ticket price and fan support; no real-world capacity claim."
+      }
     },
     {
       "id": "stadium-02",
       "system": "stadium",
       "label": "bilet/kombine fiyatı ve gerçekleşen satış",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/index.html",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Season/single ticket pricing and seat allocation, no double selling, discount, demand and income replacement accounting; simulated commercial model."
+      }
     },
     {
       "id": "stadium-03",
@@ -1927,7 +2085,17 @@
       "id": "manager-07",
       "system": "manager",
       "label": "lisans/eğitim",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/foundation.js",
+          "tests/foundation.cjs"
+        ],
+        "checks": "Paid manager license course, prerequisite and cost check, no concurrent course, elapsed course completion and license progression."
+      }
     },
     {
       "id": "manager-08",
@@ -2035,13 +2203,35 @@
       "id": "statistics-05",
       "system": "statistics",
       "label": "puan",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/match-engine.js",
+          "public/world-depth.js",
+          "tests/match-intelligence.cjs",
+          "tests/tactics-browser.cjs"
+        ],
+        "checks": "Actual match ratings, zero-minute null result and bounded rating, live display, historical review."
+      }
     },
     {
       "id": "statistics-06",
       "system": "statistics",
       "label": "90 dakika",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/foundation.js",
+          "tests/foundation.cjs"
+        ],
+        "checks": "Per-90 calculation with minimum minute threshold; no artificial metric for insufficient minutes."
+      }
     },
     {
       "id": "statistics-07",
@@ -2179,7 +2369,18 @@
       "id": "club-ai-02",
       "system": "club-ai",
       "label": "mevki ihtiyacı",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/world-engine.js",
+          "tests/match-intelligence.cjs",
+          "tests/online-league.cjs"
+        ],
+        "checks": "Position-specific recruitment demand, seller keeper protection, deterministic shortlist and legal NPC transaction."
+      }
     },
     {
       "id": "club-ai-03",
@@ -2251,7 +2452,18 @@
       "id": "club-ai-14",
       "system": "club-ai",
       "label": "transfer rekabeti",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/world-engine.js",
+          "public/foundation.js",
+          "tests/foundation.cjs"
+        ],
+        "checks": "Actual tracked-target competing AI bids, one buyer/turn, winner validation and resolved history; same scope as market-05."
+      }
     },
     {
       "id": "club-ai-15",
@@ -2353,13 +2565,35 @@
       "id": "shared-05",
       "system": "shared",
       "label": "hazır olma",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/shared-league.js",
+          "tests/online-league.cjs",
+          "tests/online-rules.cjs"
+        ],
+        "checks": "Ready-gated revision advances and immutable commands, stale rejection, host authority and two-season ready-gated test."
+      }
     },
     {
       "id": "shared-06",
       "system": "shared",
       "label": "haftalar",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/shared-league.js",
+          "tests/online-league.cjs",
+          "tests/online-rules.cjs"
+        ],
+        "checks": "Week-by-week shared league simulation, single revision advances, two complete seasons and isolated account controls."
+      }
     },
     {
       "id": "shared-07",
@@ -2772,13 +3006,35 @@
       "id": "saves-11",
       "system": "saves",
       "label": "bozuk kayıt/bütünlük",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/save-codec.js",
+          "tests/world-smoke.cjs",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Invalid duplicate IDs, orphan club references and next-ID counter rejected, malformed codec blocked, null attributes preserved."
+      }
     },
     {
       "id": "saves-12",
       "system": "saves",
       "label": "eski sürüm",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/world-engine.js",
+          "public/save-codec.js",
+          "tests/world-smoke.cjs"
+        ],
+        "checks": "Legacy v04 career reload without changing club count and current full world save roundtrip; tested legacy scope, not every possible save version."
+      }
     },
     {
       "id": "saves-13",
@@ -2951,7 +3207,17 @@
       "id": "security-release-02",
       "system": "security-release",
       "label": "Firebase kuralı",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "online/room-rules.json",
+          "tests/online-rules.cjs"
+        ],
+        "checks": "Firebase emulator verifies solo privacy, invite-only rooms, ownership and revision guards; candidate rules, not a live production penetration test."
+      }
     },
     {
       "id": "security-release-03",

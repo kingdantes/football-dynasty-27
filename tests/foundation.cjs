@@ -98,3 +98,20 @@ console.log('Completion: bounded actual AI tenders, next-turn resolution, expiry
 assert(run('(()=>{const x={watch:[4,2,3,2,1],bids:[{player:2,buyer:7,fee:1000}]},before=JSON.stringify(x),ps={1:{id:1,club:9},2:{id:2,club:8},3:{id:3,club:7}};const rows=fdRaceDeskRows(x,9,id=>ps[id],p=>p.id===2?x.bids:[]);return JSON.stringify(x)===before&&rows.map(r=>r.id).join(",")==="2,1,3,4"&&rows[1].state==="owned"&&rows[3].state==="missing"&&rows[0].bids.length===1})()'));
 assert(run('(()=>{const x={watch:[2,2,3],bids:[{player:2,buyer:7}]},b=JSON.stringify(x.bids);return fdRaceRemoveWatch(x,2)&&x.watch.join(",")==="3"&&JSON.stringify(x.bids)===b&&!fdRaceRemoveWatch(x,2)&&!fdRaceRemoveWatch(x,-1)&&fdRaceDeskRows(null,1,()=>null,()=>[]).length===0})()'));
 console.log('Completion: transfer race overview, stale target removal and bid preservation passed');
+
+// The audit ledger is evidence, not an arbitrary percentage. Keep the original stable scope in sync.
+const completionLedger=JSON.parse(fs.readFileSync('docs/COMPLETION_498.json','utf8'));
+const originalScope=JSON.parse(run('JSON.stringify(fdCompletionItems(fdFoundationSystems))'));
+assert.equal(completionLedger.items.length,498);
+assert.deepEqual(completionLedger.items.map(({id,system,label})=>({id,system,label})),originalScope.map(({id,system,label})=>({id,system,label})));
+for(const item of completionLedger.items){
+ assert(['verified','unverified','excluded'].includes(item.state),item.id);
+ assert.equal(item.state==='excluded',item.system==='audio',item.id);
+ if(item.state==='verified'){
+  const e=item.evidence;
+  assert(e&&/^[0-9a-f]{40}$/.test(e.commit)&&/^\d+$/.test(e.worldRun)&&/^\d+$/.test(e.onlineRun),item.id+' missing provenance');
+  assert(typeof e.checks==='string'&&e.checks.length>20&&Array.isArray(e.files)&&e.files.some(p=>p.startsWith('tests/'))&&e.files.some(p=>p.startsWith('public/')||p.startsWith('online/')),item.id+' missing source or test');
+  for(const p of e.files)assert(fs.existsSync(p),item.id+' nonexistent evidence path '+p);
+ }else assert(!item.evidence,item.id+' unexpected evidence');
+}
+console.log('Completion ledger: stable scope, audio exclusion, source and test provenance structure passed');
