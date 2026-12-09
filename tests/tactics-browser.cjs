@@ -496,6 +496,22 @@ assert(await page.locator('select[onchange^="fdSetRole"]').count()>=22);
  await page.setViewportSize({width:390,height:844});await page.getByRole('button',{name:'Kadro & taktik',exact:true}).click();
  assert.equal(await page.locator('.fd-slot').count(),11);
  const bounds=await page.locator('.fd-pitch').boundingBox();assert(bounds&&bounds.width<=390);
+ // End-to-end live physical result commit, with no external cloud account.
+ await page.evaluate(()=>{for(let i=0;i<6&&!fdLeagueFixtureNow(me());i++)advance(1);if(!fdLeagueFixtureNow(me()))throw Error('No eligible league fixture');go('matches');fdSpatialCareerSetEnabled(true,true);window.__livePhysicalExpected={year:S.year,week:S.week,pair:fdLeagueFixtureNow(me()).slice(),played:me().stats.p};window.__livePhysicalRaw=JSON.stringify(S)});
+ await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
+ const realLive=page.getByRole('dialog',{name:'Fiziksel canlı kariyer maçı'});assert(await realLive.isVisible());
+ await realLive.getByRole('button',{name:'Devre / maç sonuna simüle et',exact:true}).click();
+ await page.waitForFunction(()=>FDSpatialView.status()?.halfTime===true,{},{timeout:120000});
+ assert(await page.evaluate(()=>FDSpatialView.status().half===1&&JSON.stringify(S)===__livePhysicalRaw));
+ await realLive.getByRole('button',{name:'Sonraki devreyi hızlı simüle et',exact:true}).click();
+ await page.waitForFunction(()=>FDSpatialView.status()?.finished===true,{},{timeout:120000});
+ const physicalScore=await page.evaluate(()=>FDSpatialView.status().score);
+ assert(await page.evaluate(()=>JSON.stringify(S)===__livePhysicalRaw));
+ await realLive.getByRole('button',{name:'Maçı kaydet ve haftayı tamamla',exact:true}).click({timeout:120000});
+ assert(await page.evaluate(score=>{const e=__livePhysicalExpected,rows=S.fdMatchReports.filter(r=>r.year===e.year&&r.week===e.week&&r.competition==='league'&&r.a===e.pair[0]&&r.b===e.pair[1]);return S.week===e.week+1&&me().stats.p===e.played+1&&rows.length===1&&rows[0].engineModel==='spatial-v1'&&rows[0].g1===score[0]&&rows[0].g2===score[1]&&fdLive===null&&fdPendingMatch===null&&FDSpatialView.status()===null},physicalScore));
+ await page.evaluate(()=>{fdSpatialCareerSetEnabled(false);const raw=JSON.stringify(S);gameCloud.load(JSON.parse(fdDecodeSave(fdEncodeSave(raw))))});
+ assert(await page.evaluate(score=>{const e=__livePhysicalExpected,r=S.fdMatchReports.find(q=>q.year===e.year&&q.week===e.week&&q.competition==='league'&&q.a===e.pair[0]&&q.b===e.pair[1]);return valid(S)&&r?.engineModel==='spatial-v1'&&r.g1===score[0]&&r.g2===score[1]},physicalScore));
+ console.log('Physical live match: period fast-forward, single weekly commit, score and save reload verified');
  assert.deepEqual(errors,[]);console.log('Chromium desktop/mobile UI, position colors, manual lineup, player profile and staff conversation passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
