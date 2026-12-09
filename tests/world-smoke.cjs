@@ -25,7 +25,7 @@ assert(stats.clubs>=50);assert(stats.players>=2000);assert(stats.leagues>=5);ass
 // A greedy first slot would steal the optimal player for the second slot.
 assert.deepEqual(JSON.parse(run('JSON.stringify(fdAssignment([[10,9],[10,0]]))')),[1,0]);
 assert.equal(run('fit("ST",{pos:"ST"})'),1);assert.equal(run('fit("GK",{pos:"ST"})'),0);
-assert(run('new Set(S.lineup).size===11'));
+assert(run('new Set(S.lineup).size===11'));assert(run('(()=>{const gs=S.clubs.find(c=>fdIdentityKey(c.name).startsWith("galatasaray"));if(!gs)return false;const p=roster(gs.id).find(p=>fdVerifiedPosition(p.name)?.pos==="ST"),q=roster(gs.id).find(p=>fdVerifiedPosition(p.name)?.pos==="RW");if(!p||!q)return false;const lineup=choose(gs,"best","4-3-3",false);return p.pos==="ST"&&q.pos==="RW"&&lineup[formationMap["4-3-3"].indexOf("ST")]===p.id})()'),'Galatasaray initial XI must place Osimhen at ST rather than Sallai');console.log('Real catalogue Galatasaray initial XI: Osimhen ST and Sallai RW verified');
 assert(run('chooseBench(me(),S.lineup,"best").every(id=>playerById(id).pos!=="GK")'));
 run('page="squad";render()');assert(get('app').innerHTML.includes('fd-pitch'));
 run('page="staff";render()');assert(get('app').innerHTML.includes('Asistan menajer'));
