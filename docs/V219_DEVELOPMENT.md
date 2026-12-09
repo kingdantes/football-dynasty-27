@@ -148,3 +148,6 @@ For non-shared worldVersion 5, snapshot serialized S before advancement, defer s
 
 ### Session engine choice and visible live fallback
 Add explicit opt-in/out controls in match centre for solo v5, no save-field migration, default remains classic. Disable changes during active/pending fixture and hide for shared, legacy or retired careers. Strict mode now rejects unavailable/failed physical live dialogs; ordinary mode visibly warns before opening classic league view. Quick-result confirmation reflects selected mode. Source career regressions pass; browser test now covers explicit engine switch, actual live dialog and cancellation, but CI remains unverified. No default activation or deployment.
+
+### Isolated broadcast polish
+On polish-v219, add responsive three-column scoreboard, nine paired match-stat rows, recent six major events with stoppage-time stamps, and accessible touch targets. No changes to match physics or save data. Pure display regression passed; added browser assertions awaiting a future validation run. Main development CI is not interrupted by this branch.
