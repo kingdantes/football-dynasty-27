@@ -1588,11 +1588,34 @@ function fdCompletionAgenda(c,s,team,scout,offers){
 }
 function fdCompletionAgendaPanel(c){
  if(!c||S.fdShared)return '';
- const now=S.year*52+S.week,scout=(S.fdDeals?.reports||[]).filter(q=>q.club===c.id&&q.snapshot),offers=(fdSportClub(S,c.id)?.offers||[]).filter(q=>q.until>=now),rows=fdCompletionAgenda(c,S,roster(c.id),scout,offers);
+ const now=S.year*52+S.week,scout=(S.fdDeals?.reports||[]).filter(q=>q.club===c.id&&q.snapshot&&playerById(q.player)),offers=(fdSportClub(S,c.id)?.offers||[]).filter(q=>q.until>=now),rows=fdCompletionAgenda(c,S,roster(c.id),scout,offers);
  return '<section class="card fd-completion-agenda"><div class="fd-kicker">KULÜP GÜNDEMİ</div><h3>İşlem gerektiren konular</h3>'+(rows.length?rows.map(q=>'<button onclick="go(\''+q.page+'\')"><span><b>'+esc(q.title)+'</b><small>'+esc(q.detail)+'</small></span><strong>'+q.count+'</strong></button>').join(''):'<p class="muted">Bu ölçütlerde açık uyarı yok.</p>')+'</section>';
 }
 const fdCompletionDashboardBefore=fdEliteDashboard;
 fdEliteDashboard=function(c,results,team){return fdCompletionDashboardBefore(c,results,team)+fdCompletionAgendaPanel(c)};
+
+
+function fdCompletionSelectionReasons(team,line,bench,manual,excluded,ready,compatible,benchGK){
+ const used=new Set(line.filter(Boolean)),subs=new Set(bench),blocked=new Set(excluded||[]);
+ return team.map(p=>{
+  let code='reserve',detail='Küresel kadro optimizasyonu ve yedek sıralaması sonucunda seçilmedi.';
+  if(!ready(p)){code='unavailable';detail=p.injury>0?'Sakatlık nedeniyle uygun değil.':p.fdBan>0?'Ceza nedeniyle uygun değil.':'Maça hazır değil.'}
+  else if(blocked.has(p.id)){code='excluded';detail='Menajer tarafından kadro dışında bırakıldı.'}
+  else if(used.has(p.id)){const i=line.indexOf(p.id);code='start';detail=manual?.[i]===p.id?'Geçerli manuel mevki tercihi.':p.locked&&compatible(i,p)>=.74?'Sabitleme önceliği ve kadro optimizasyonu.':'Mevki, rol ve seçili kadro stratejisinin ortak sonucu.'}
+  else if(subs.has(p.id)){code='bench';detail='Hazır yedekler arasındaki sıralamadan seçildi.'}
+  else if(p.pos==='GK'&&!benchGK){detail='Yedek kaleci tercihi kapalı.'}
+  return {id:p.id,code,detail};
+ });
+}
+function fdCompletionSelectionPanel(c){
+ if(!c||S.fdShared)return '';
+ const team=roster(c.id),slots=formationMap[S.formation]||POS,line=choose(c,S.mode,S.formation,true),bench=chooseBench(c,line,S.mode),manual=fdManual(c,true,S.formation),excluded=fdMegaClub(S,c.id)?.excluded||[],rows=fdCompletionSelectionReasons(team,line,bench,manual,excluded,fdReady,(i,p)=>fit(slots[i],p),S.benchGK!==false),names={start:'İlk 11',bench:'Yedek',reserve:'Seçilmedi',excluded:'Kadro dışı',unavailable:'Uygun değil'};
+ const order={start:0,bench:1,unavailable:2,excluded:3,reserve:4},byId=new Map(team.map(p=>[p.id,p]));
+ rows.sort((a,b)=>order[a.code]-order[b.code]||byId.get(b.id).ability-byId.get(a.id).ability||a.id-b.id);
+ return '<section class="card fd-selection-report"><div class="fd-kicker">AKILLI ASİSTAN</div><h3>Kadro seçim raporu</h3><p>Mevcut '+esc(modes[S.mode]||S.mode)+' stratejisi · '+esc(S.formation)+' · Güncel kadro ön izlemesi. Seçim, tek oyuncunun puanından değil, bütün ilk 11 eşleştirmesinden kaynaklanır.</p>'+table(['Oyuncu','Durum','Gerekçe'],rows.map(q=>({cells:['<button onclick="playerProfile('+q.id+')">'+esc(byId.get(q.id).name)+'</button>',names[q.code],esc(q.detail)]})))+'</section>';
+}
+const fdCompletionOverviewBefore=fdFoundationOverview;
+fdFoundationOverview=function(c){return fdCompletionOverviewBefore(c)+fdCompletionSelectionPanel(c)};
 
 // Stable item IDs track the original grouped list, not invented completion percentages.
 // Audio is excluded by the manager's explicit silent-game requirement.

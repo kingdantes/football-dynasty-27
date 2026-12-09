@@ -63,6 +63,10 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
   await page.screenshot({path:'ui-previews/11-cinematic-'+key+'.png',animations:'disabled'});
  }
  await page.evaluate(()=>{go('operations');fdFoundationSetTab('academy')});assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'academy');
+ await page.evaluate(()=>{fdFoundationTab='overview';go('operations')});
+ assert(await page.locator('.fd-selection-report').isVisible());
+ assert(await page.evaluate(()=>document.querySelectorAll('.fd-selection-report tbody tr').length===roster(me().id).length));
+ await page.screenshot({path:'ui-previews/24-selection-report.png',animations:'disabled'});
  await page.evaluate(()=>go('roles'));
  await page.getByRole('button',{name:'Taktik kodunu aç / içe aktar',exact:true}).click();
  assert(await page.evaluate(()=>!!fdPortableRead(document.getElementById('fdPortableText').value)));

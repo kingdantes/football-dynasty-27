@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const ctx=vm.createContext({console});const run=s=>vm.runInContext(s,ctx,{timeout:2000});
-run('let S=null;let playerProfile=()=>{},offerDialog=()=>{},move=()=>{},advance=()=>{},fdMatchReport=()=>{},endSeason=()=>{}');
+run('let S=null;let playerProfile=()=>{},offerDialog=()=>{},move=()=>{},advance=()=>{},fdMatchReport=()=>{},endSeason=()=>{},fdRolesPage=()=>null,fdEliteDashboard=()=>null');
 run(fs.readFileSync('public/foundation.js','utf8'));
 const html=fs.readFileSync('public/index.html','utf8');run(html.slice(html.indexOf('function fdMarketNameKey('),html.indexOf('function fdMarketSortRows(')));
 assert.equal(run('fdFoundationSystems.length'),41);
@@ -76,3 +76,6 @@ console.log('Development league: fixtures, eligibility, deterministic score, for
 assert(run('fdEliteSeries([{year:2026,week:1,cash:20},{year:2026,week:2,cash:NaN}],"cash").length===1'));
 assert(run('fdEliteSeries(Array.from({length:30},(_,i)=>({year:2026,week:i+1,cash:i})),"cash").length===24'));
 console.log('Elite history chart series: finite values and bounded data passed');
+
+assert(run('fdCompletionItems(fdFoundationSystems).length===498&&new Set(fdCompletionItems(fdFoundationSystems).map(x=>x.id)).size===498&&fdCompletionItems(fdFoundationSystems).filter(x=>x.state==="excluded").length===6'));
+assert(run('(()=>{const t=[{id:1,pos:"CM",locked:true},{id:2,pos:"ST"},{id:3,pos:"GK"},{id:4,pos:"CB",injury:1},{id:5,pos:"LW"},{id:6,pos:"RB"}],before=JSON.stringify(t),r=fdCompletionSelectionReasons(t,[1],[2],[1],[5],p=>!p.injury,()=>1,false);return r.map(x=>x.code).join(",")==="start,bench,reserve,unavailable,excluded,reserve"&&r[0].detail.includes("manuel")&&r[2].detail.includes("kaleci")&&JSON.stringify(t)===before})()'));
