@@ -778,7 +778,7 @@ ui('fdAccessForm').onsubmit=async event=>{
   if(!connected||!Number.isFinite(at)||Math.abs(Date.now()-at)>120000)throw Error('Erişim doğrulanmadı.');
   fdAccessUser=null;openHub(u);
  }catch(e){
-  if(token===fdAccessEpoch&&fdAccessUser===u){ui('gateinfo').textContent='Giriş doğrulanamadı. Hesabın izinli olmalı; PIN'i kontrol et ve 15 saniye sonra yeniden dene.';ui('fdAccessPin').focus()}
+  if(token===fdAccessEpoch&&fdAccessUser===u){ui('gateinfo').textContent="Giriş doğrulanamadı. Hesabın izinli olmalı; PIN'i kontrol et ve 15 saniye sonra yeniden dene.";ui('fdAccessPin').focus()}
  }finally{
   if(token===fdAccessEpoch){fdAccessBusy=false;ui('fdAccessSubmit').disabled=false;ui('fdAccessLogout').disabled=false;}
  }
