@@ -94,6 +94,16 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.screenshot({path:'ui-previews/12-cinematic-squad-mobile.png',animations:'disabled'});
  await page.setViewportSize({width:1280,height:900});
  assert.equal(await page.locator('.fd-slot').count(),11);assert(await page.locator('.fd-roster-grid').isVisible());await page.evaluate(()=>fdRosterChoose('start'));assert.equal(await page.locator('.fd-roster-player').count(),11);await page.evaluate(()=>fdRosterChoose('bench'));assert(await page.evaluate(()=>document.querySelectorAll('.fd-roster-player').length===chooseBench(me(),choose(me(),S.mode,S.formation,true),S.mode).length));await page.getByRole('button',{name:'Kadro tablosu',exact:true}).click();assert(await page.locator('.fd-roster-desk table').isVisible());await page.evaluate(()=>{fdRosterViewSet('cards');fdRosterReset()});
+ await page.evaluate(()=>{window.__rosterSortBefore=JSON.stringify(S)});
+ await page.locator('#fdRosterPosition').selectOption('GK');
+ assert(await page.evaluate(()=>Array.from(document.querySelectorAll('.fd-roster-player')).every(n=>playerById(Number(n.dataset.player)).pos==='GK')));
+ assert.equal(await page.locator('.fd-roster-player').count(),await page.evaluate(()=>roster(me().id).filter(p=>p.pos==='GK').length));
+ await page.locator('#fdRosterPosition').selectOption('all');
+ await page.locator('#fdRosterSort').selectOption('fitness');
+ assert(await page.evaluate(()=>{const ps=Array.from(document.querySelectorAll('.fd-roster-player')).map(n=>playerById(Number(n.dataset.player)));return ps.every((p,i)=>i===0||p.fitness>=ps[i-1].fitness)&&JSON.stringify(S)===__rosterSortBefore}));
+ assert(await page.evaluate(()=>{const a=[{id:3,age:21},{id:2,age:21},{id:1,age:19},{id:4}],raw=JSON.stringify(a);return fdRosterOrder(a,'age','all').map(p=>p.id).join(',')==='1,2,3,4'&&JSON.stringify(a)===raw}));
+ await page.evaluate(()=>fdRosterReset());
+
  const cards=page.locator('.fd-collectible');
  assert(await cards.count()>0);
  assert.equal(await cards.locator('.fd-avatar-art').count(),await cards.count());
@@ -206,7 +216,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>closeModal());
  await page.locator('#fdRaceDesk').getByRole('button',{name:'Takipten çıkar',exact:true}).click();
  assert.equal(await page.evaluate(()=>S.fdRace.watch.length),0);
- await page.evaluate(()=>{const p=S.players.find(p=>p.club&&p.club!==me().id),b=S.clubs.find(c=>c.id!==p.club&&c.id!==me().id);window.__raceHistoryPrior=S.fdRace.history;fdRaceRecord(S.fdRace,{player:p.id,buyer:b.id,seller:p.club,fee:250000,wage:800},S.year*52+S.week,'won');render()});
+ await page.evaluate(()=>{const p=S.players.find(p=>p.club&&p.club!==me().id),b=S.clubs.find(c=>c.id!==p.club&&c.id!==me().id);window.__raceHistoryPrior=S.fdRace.history===undefined?undefined:JSON.parse(JSON.stringify(S.fdRace.history));fdRaceRecord(S.fdRace,{player:p.id,buyer:b.id,seller:p.club,fee:250000,wage:800},S.year*52+S.week,'won');render()});
  assert(await page.locator('#fdRaceDesk').getByRole('heading',{name:'Sonuçlanan rakip teklifler',exact:true}).isVisible());
  assert(await page.locator('#fdRaceDesk').getByText('Transfer gerçekleşti',{exact:true}).isVisible());
  await page.evaluate(()=>{if(window.__raceHistoryPrior===undefined)delete S.fdRace.history;else S.fdRace.history=window.__raceHistoryPrior;delete window.__raceHistoryPrior;render()});
