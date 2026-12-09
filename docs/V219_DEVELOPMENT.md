@@ -136,3 +136,6 @@ Session-only strict mode records attempted, successful and fallback physical qui
 
 ### Live match completion gate and period fast-forward
 Add a user-controlled fast simulation to the next period boundary. Every physics tick executes in capped 120-step RAF batches; no career write until explicit completion. Fast-forward does not record intervening replay clips; reset recording continuity on pause and preserve prior archive. Source display regression compares complete seeded fast-forward with ordinary stepping, exact state equality. Add actual browser end-to-end gate: start eligible live match, two periods, confirm unchanged career until save, single fixture report/score/weekly advance, codec reload. Browser execution not yet verified. No deployment.
+
+### Period-clock report correctness
+Preserve absolute elapsed seconds for replay and independent period/minute/addedMinute for career events and shots. Correct 45/90/105 breaks, keep extra-time stoppage in its actual period, render 45+2 etc. Legacy reports without addedMinute remain unchanged. Source engine and career tests passed; browser and full-world CI still require confirmation. No deployment.
