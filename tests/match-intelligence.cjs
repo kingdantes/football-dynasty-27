@@ -287,3 +287,15 @@ console.log('Partial manual pins and legal live substitution ranking passed');
  assert(run('["GK","CB","LB","RB","DM","CM","AM","LW","RW","LM","RM","ST"].every(pos=>{let p=testRating(pos);return Object.keys(p.attrs).length===34&&Object.values(p.attrs).every(v=>Number.isInteger(v)&&v>=1&&v<=20)&&p.potential>=p.ability})'));
  assert(run('position("Left Wing-Back",0)==="LB"&&position("Right Midfielder",0)==="RM"&&position("Innenverteidiger",1)==="CB"'));
  console.log('Global player model: stable identity, role separation, age, evidence and bounded attributes passed');
+
+// Club names can use different localized spellings or organizational affixes.
+run(slice(correctionSrc,'function normalized(','function estimateClub('));
+assert(run('fdClubNameKey("FC Bayern München")==="bayernmunchen"&&fdClubNameKey("Fenerbahçe SK")==="fenerbahce"'));
+assert(run('(()=>{const defs=[["Example", "England",1,80],["Example","England",2,60],["Example","Other",1,90]];return fdKnownClubPrior({name:"Example FC",country:"England",tier:2},defs)[3]===60})()'));
+assert(run('fdKnownClubPrior({name:"Example FC",country:"England",tier:3},[["Example","England",1,80]])===null'));
+assert(run('fdKnownClubPrior({name:"Example CF",country:"England",tier:1},[["Example FC","England",1,80],["Example SC","England",1,60]])===null'));
+assert(run('fdKnownClubPrior({name:"Localized",officialName:"Example FC",country:"England",tier:1},[["Example FC","England",1,80]])[3]===80'));
+run(slice(correctionSrc,'function fdProfileAttributeRows(','function fdProfileAttributeDesk('));
+assert(run('(()=>{const p={pos:"ST",attrs:{"Bitiricilik":19,"Markaj":20,"Soğukkanlılık":16,"İlk kontrol":14,"Kafa vuruşu":12,"Öngörü":null}};const a=fdProfileKeyAttributes(p);return a.length===4&&a[0].name==="Bitiricilik"&&!a.some(r=>r.name==="Markaj")})()'));
+assert(run('(()=>{const a=fdProfileAttributeRows({attrs:{Pas:0,Markaj:21,Bitiricilik:15}},"Teknik");return a.find(r=>r.name==="Pas").value===null&&a.find(r=>r.name==="Markaj").value===null&&a.find(r=>r.name==="Bitiricilik").value===15})()'));
+console.log('Global club identity and read-only attribute dossier passed');
