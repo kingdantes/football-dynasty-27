@@ -32,16 +32,20 @@ function configureWorld(real,leagues){
 function safeLink(s){try{let u=new URL(s);return u.protocol==='https:'?esc(u.href):''}catch{return ''}}
 // Source catalogue often contains broad roles only. Verified overrides are deliberately limited.
 function fdIdentityKey(name){return String(name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').replace(/[^a-z0-9]+/g,' ').trim()}
-function fdVerifiedPosition(name){
- const n=fdIdentityKey(name);
- if(n==='victor osimhen'||n==='osimhen victor')return {pos:'ST',initialAbility:88};
- if(n==='roland sallai'||n==='sallai roland')return {pos:'RW',secondary:{RB:.88,RM:.92},initialAbility:78};
+function fdVerifiedPosition(name,sourceKey='',birthDate=''){
+ // Prefer stable source IDs; a short name alone is not a globally unique identity.
+ const n=fdIdentityKey(name),key=String(sourceKey||'').toUpperCase();
+ if(key==='Q25253293')return {pos:'ST',initialAbility:92};
+ if(key==='Q18217954')return {pos:'RB',secondary:{RW:.92,RM:.92},initialAbility:78};
+ if(/^Q\d+$/.test(key))return null;
+ if(['victor osimhen','osimhen victor','victor james osimhen','osimhen victor james'].includes(n)||(n==='osimhen'&&birthDate==='1998-12-29'))return {pos:'ST',initialAbility:92};
+ if(['roland sallai','sallai roland'].includes(n)||(n==='sallai'&&birthDate==='1997-05-22'))return {pos:'RB',secondary:{RW:.92,RM:.92},initialAbility:78};
  return null;
 }
 function fdCorrectSourcePosition(p,initial=false){
  if(p.dataSource!=='real-source')return false;
- const q=fdVerifiedPosition(p.name);if(!q)return false;
- p.pos=q.pos;p.fdSecondary={...q.secondary,...p.fdSecondary};p.fdPositionSource='curated-gs-2026';
+ const q=fdVerifiedPosition(p.name,p.sourceKey,p.birthDate);if(!q)return false;
+ p.pos=q.pos;p.fdSecondary={...q.secondary,...p.fdSecondary};p.fdPositionSource='curated-gs-2026-v2';
  if(initial){p.ability=q.initialAbility;p.potential=Math.max(p.ability,p.potential)}
  return true;
 }
@@ -122,7 +126,7 @@ valid=function(x){
 };
 migrateWorld=function(){
  if(!S)return;
- if(S.worldVersion===5){configureWorld(false,S.leagueConfig);for(let c of S.clubs)c.facilities=c.facilities||facilities(c);if(!S.fdShared&&!S.fdPositionCorrection){for(const p of S.players)fdCorrectSourcePosition(p,false);S.fdPositionCorrection=1}return}
+ if(S.worldVersion===5){configureWorld(false,S.leagueConfig);for(let c of S.clubs)c.facilities=c.facilities||facilities(c);if(!S.fdShared&&S.fdPositionCorrection!==2){for(const p of S.players)fdCorrectSourcePosition(p,false);S.fdPositionCorrection=2}return}
  configureWorld(false);oldMigrate();for(let c of S.clubs)c.facilities=c.facilities||facilities(c);
 };
 window.gameCloud.valid=valid;
