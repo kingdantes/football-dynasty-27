@@ -438,13 +438,17 @@ function fdApplyMatch(m,a,b){
 function fdLeagueFixtureNow(c){if(!c||S.deferForeign===S.year&&c.country!=='Türkiye')return null;let f=fixtures(c.tier,c.country),idx=matchIndex(S.week,f.length);return f[idx]?.find(x=>x.includes(c.id))||null}
 // Development-only session switch. Never serialized and never enabled by default.
 let fdSpatialCareerEnabled=false,fdSpatialCupContext=false,fdSpatialCupIdentity=null;
-function fdSpatialCareerSetEnabled(value){fdSpatialCareerEnabled=value===true;return fdSpatialCareerEnabled}
+let fdSpatialStrict=false,fdSpatialAudit={attempts:0,successes:0,fallbacks:0};
+function fdSpatialCareerSetEnabled(value,strict=false){fdSpatialCareerEnabled=value===true;fdSpatialStrict=fdSpatialCareerEnabled&&strict===true;fdSpatialAudit={attempts:0,successes:0,fallbacks:0};return fdSpatialCareerEnabled}
+function fdSpatialCareerAudit(){return {...fdSpatialAudit}}
 function fdSpatialLeagueResult(m){
- if(!fdSpatialCareerEnabled||S.fdShared||S.worldVersion!==5||(fdCompetitionContext!=='league'&&!fdSpatialCupContext)||m.interactive||m.minute!==0||m.finished||!m.sides.some(s=>s.mine)||typeof FDSpatialCareer==='undefined'||typeof FDSpatial==='undefined')return null;
+ if(!fdSpatialCareerEnabled||S.fdShared||S.worldVersion!==5||(fdCompetitionContext!=='league'&&!fdSpatialCupContext)||m.interactive||m.minute!==0||m.finished||!m.sides.some(s=>s.mine) )return null;
+ fdSpatialAudit.attempts++;
  try{
+  if(typeof FDSpatialCareer==='undefined'||typeof FDSpatial==='undefined')throw Error('Spatial engine unavailable');
   const seed=FDSpatialCareer.seedFor(m);
-  return FDSpatialCareer.simulate(m,FDSpatial,seed,{autoManager:true,knockout:fdSpatialCupContext});
- }catch(error){console.warn('Spatial league trial rejected; original match engine retained',error);return null}
+  const result=FDSpatialCareer.simulate(m,FDSpatial,seed,{autoManager:true,knockout:fdSpatialCupContext});fdSpatialAudit.successes++;return result;
+ }catch(error){fdSpatialAudit.fallbacks++;if(fdSpatialStrict)throw error;console.warn('Spatial league trial rejected; original match engine retained',error);return null}
 }
 function fdPendingMatches(m,a,b,year,week,identity){return !!m&&m.year===year&&m.week===week&&m.a===a&&m.b===b&&(m.cupId?!!identity&&m.cupId===identity.id&&m.cupRound===identity.round:!identity)}
 function fdMatchBase(a,b){
