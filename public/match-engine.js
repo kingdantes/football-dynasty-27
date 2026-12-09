@@ -454,14 +454,15 @@ function fdReportMinute(e){return String(Number.isInteger(e?.minute)?e.minute:0)
 function fdPendingMatches(m,a,b,year,week,identity){return !!m&&m.year===year&&m.week===week&&m.a===a&&m.b===b&&(m.cupId?!!identity&&m.cupId===identity.id&&m.cupRound===identity.round:!identity)}
 function fdMatchBase(a,b){
  let m=fdPendingMatch;
- if(fdPendingMatches(m,a.id,b.id,S.year,S.week,fdSpatialCupIdentity)){fdPendingMatch=null;fdApplyMatch(m,a,b);return}
+ if(fdPendingMatches(m,a.id,b.id,S.year,S.week,fdSpatialCupIdentity)){fdApplyMatch(m,a,b);fdPendingMatch=null;return}
  const fresh=fdCreateMatch(a,b),result=fdSpatialLeagueResult(fresh)||fdRunMatch(fresh);fdApplyMatch(result,a,b);
 }
-function fdSpatialLiveCurrent(m,career){
- if(fdLive!==m||S!==career||m.year!==S.year||m.week!==S.week||S.fdShared||S.worldVersion!==5)return false;
- if(m.cupId){const cup=fdSpatialCupFixture(m.cupId);return !!cup&&cup.round===m.cupRound&&cup.pair[0]===m.a&&cup.pair[1]===m.b}
+function fdLiveFixtureCurrent(m){
+ if(!m||!S||S.manager.retired||m.year!==S.year||m.week!==S.week||fdPendingMatch)return false;
+ if(m.cupId){if(S.fdShared||S.worldVersion!==5)return false;const cup=fdSpatialCupFixture(m.cupId);return !!cup&&cup.round===m.cupRound&&cup.pair[0]===m.a&&cup.pair[1]===m.b}
  const f=fdLeagueFixtureNow(me());return !!f&&f[0]===m.a&&f[1]===m.b
 }
+function fdSpatialLiveCurrent(m,career){return fdLive===m&&S===career&&!S.fdShared&&S.worldVersion===5&&fdLiveFixtureCurrent(m)}
 function fdSpatialOpenLive(m){
  if(!fdSpatialCareerEnabled||S.fdShared||S.worldVersion!==5||typeof FDSpatialView==='undefined'||typeof FDSpatialCareer==='undefined'||typeof FDSpatial==='undefined')return false;
  const career=S;
@@ -568,7 +569,16 @@ endSeason=function(){for(let p of S.players){if(p.fdYellow){p.fdCareerYellow=(p.
 const fdPriorClose=closeModal;
 closeModal=function(){if(fdLive)return;fdPriorClose()};
 function fdLiveCancel(){fdLive=null;fdPriorClose();render()}
-function fdLiveFinish(){if(!fdLive?.finished)return;let m=fdLive;if(m.year!==S.year||m.week!==S.week){fdLiveCancel();return}fdPendingMatch=m;fdLive=null;fdPriorClose();try{advance(1)}finally{fdPendingMatch=null}}
+function fdLiveFinish(){
+ if(!fdLive?.finished)return false;const m=fdLive;
+ if(!fdLiveFixtureCurrent(m)){fdLiveCancel();alert('Maç artık geçerli fikstüre ait değil; sonuç kaydedilmedi.');return false}
+ fdPendingMatch=m;fdLive=null;fdPriorClose();
+ try{
+  advance(1);
+  if(fdPendingMatch===m){const reason='Tamamlanan maç sonucu haftanın fikstüründe kullanılmadı. Kaydı kontrol et.';if(fdSpatialStrict)throw Error(reason);console.error(reason);alert(reason);return false}
+  return true
+ }finally{fdPendingMatch=null}
+}
 const fdPriorAdvance=advance;
 advance=function(n){if(fdLive)return;fdPriorAdvance(n)};
 const fdPriorAI=aiTransfers;
