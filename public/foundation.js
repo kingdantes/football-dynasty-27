@@ -970,7 +970,7 @@ function fdFoundationSearch(players,clubs,query){
  clubs:clubs.filter(c=>match(c.name)).sort((a,b)=>rank(a.name)-rank(b.name)||b.rep-a.rep||a.id-b.id).slice(0,8)};
 }
 let fdFoundationTab='overview',fdFoundationQuery='',fdFoundationFilter='';
-function fdFoundationResetUI(){fdFoundationTab='overview';fdFoundationQuery='';fdFoundationFilter='';fdMegaCompareIds=[]}
+function fdFoundationResetUI(){fdFoundationTab='overview';fdFoundationQuery='';fdFoundationFilter='';fdMegaCompareIds=[];if(typeof fdScoutArchiveFilter!=='undefined')fdScoutArchiveFilter='all';if(typeof fdShortlistView!=='undefined')fdShortlistView={position:'',maxAge:0,sort:'ability'}}
 function fdFoundationSetTab(value){if(!['overview','history','search','compare','sporting','academy','scope'].includes(value))return;fdFoundationTab=value;render()}
 function fdFoundationFind(form){fdFoundationQuery=String(form.elements.namedItem('q')?.value||'').slice(0,120);render()}
 function fdFoundationFilterScope(form){fdFoundationFilter=String(form.elements.namedItem('q')?.value||'').slice(0,120);render()}
@@ -1600,11 +1600,14 @@ function fdCompletionAgenda(c,s,team,scout,offers){
  add('deals','Tamamlanmış gözlem raporları',scout.length,'Transfer masası');
  add('operations','Geçerli satış teklifleri',offers.length,'Sportif direktör');
  add('finance','Mali yaptırım',c.ban>0?1:0,'Kulüp maliyesi');
+ add('staff','Düşük moral',team.filter(p=>Number.isFinite(p.morale)&&p.morale<55).length,'Oyuncu görüşmeleri');
+ add('squad','Düşük kondisyon',team.filter(p=>!p.injury&&!(p.fdBan>0)&&Number.isFinite(p.fitness)&&p.fitness<65).length,'Rotasyon ve dinlenme');
+ add('staff','Transfer talebi',team.filter(p=>p.fdTransferRequest?.active===true&&p.fdTransferRequest.club===c.id).length,'Oyuncu beklentileri');
  return rows;
 }
 function fdCompletionAgendaPanel(c){
  if(!c||S.fdShared)return '';
- const now=S.year*52+S.week,scout=(S.fdDeals?.reports||[]).filter(q=>q.club===c.id&&q.snapshot&&playerById(q.player)),offers=(fdSportClub(S,c.id)?.offers||[]).filter(q=>q.until>=now),rows=fdCompletionAgenda(c,S,roster(c.id),scout,offers);
+ const now=S.year*52+S.week,scout=(S.fdDeals?.reports||[]).filter(q=>q.club===c.id&&q.snapshot&&fdScoutStatus(q,now)==='ready'&&playerById(q.player)),offers=(fdSportClub(S,c.id)?.offers||[]).filter(q=>q.until>=now),rows=fdCompletionAgenda(c,S,roster(c.id),scout,offers);
  return '<section class="card fd-completion-agenda"><div class="fd-kicker">KULÜP GÜNDEMİ</div><h3>İşlem gerektiren konular</h3>'+(rows.length?rows.map(q=>'<button onclick="go(\''+q.page+'\')"><span><b>'+esc(q.title)+'</b><small>'+esc(q.detail)+'</small></span><strong>'+q.count+'</strong></button>').join(''):'<p class="muted">Bu ölçütlerde açık uyarı yok.</p>')+'</section>';
 }
 const fdCompletionDashboardBefore=fdEliteDashboard;
