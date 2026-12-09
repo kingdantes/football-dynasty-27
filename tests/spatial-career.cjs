@@ -115,3 +115,38 @@ console.log('Spatial live cup: knockout session, pending identity and earlier fi
  const legacy=analytics(restored.fdMatchReports[1]);assert.equal(legacy.duration,90);assert.equal(legacy.series[0].points.length,91);assert(!legacy.partial);
  console.log('Spatial save compatibility: codec v1 roundtrip, integrity, legacy report and extra-time analytics passed');
 }
+
+ // Two synthetic mini-seasons with persistent player and league accounting.
+{
+ const seasonTest=new Function('assert','fixture',`
+ let S,fdExactResult,fdPendingMatch=null,fdCompetitionContext='league',legacyCalls=0;
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),club=id=>S.clubs.find(c=>c.id===id),roster=id=>S.players.filter(p=>p.club===id);
+ const fdPower=()=>70,fdRoleMatch=()=>null,fdLeagueExposureStep=()=>{},log=()=>{};
+ function fit(pos,p){return pos===p.pos?1:0}
+ function fdPitchXY(s,i){const x=[6,23,20,20,23,35,43,54,62,62,70][i]/105*100,y=[34,10,24,44,58,34,22,42,8,60,34][i]/68*100;return [s.home?x:100-x,s.home?y:100-y]}
+ const blank=()=>({p:0,gf:0,ga:0,w:0,d:0,l:0,pts:0});
+ function fdCreateMatch(a,b){const m=fixture();m.year=S.year;m.week=S.week;m.a=a.id;m.b=b.id;m.sides=[a,b].map((c,i)=>{const source=m.sides.find(s=>s.id===c.id);return {...source,home:i===0,players:Object.fromEntries(roster(c.id).map(p=>[p.id,{...p,goals:0,assists:0,minutes:0,red:0,yellow:0,injury:0}]))}});return m}
+ function fdRunMatch(){legacyCalls++;throw Error('Unexpected fallback')}
+ function fdShootout(){throw Error('Unexpected second shootout')}
+ const m=fixture();S={year:2027,week:1,worldVersion:5,fdShared:false,manager:{club:1},last:[],clubs:m.sides.map(s=>({id:s.id,name:'Club '+s.id,quality:65,stats:blank()})),players:m.sides.flatMap(s=>Object.values(s.players).map(p=>({...p,club:s.id,apps:0,starts:0,goals:0,form:7,morale:70,injury:0})))};
+ `+fs.readFileSync('public/spatial-engine.js','utf8')+'\n'+fs.readFileSync('public/spatial-career.js','utf8')+'\n'+slice(fs.readFileSync('public/save-codec.js','utf8'),'function fdEncodeSave(','const fdSaveBaseValid=')+'\n'+slice(matchSource,'function fdMatchRating(','function fdScoreResponse(')+slice(matchSource,'function fdApplyMatch(','function fdLeagueFixtureNow(')+slice(matchSource,'// Development-only session switch.','function fdSpatialLiveCurrent(')+`
+ function play(a,b){fdMatchBase(a,b)}
+ `+slice(cupSource,'function fdCupMatch(','// Single source of truth')+`
+ fdSpatialCareerSetEnabled(true);const results=[];
+ for(let season=0;season<2;season++){
+  const initial=S.players.map(p=>({apps:p.apps,goals:p.goals,minutes:p.fdMinutes||0}));let goals=0,extraTime=0,shootouts=0;
+  for(let n=0;n<8;n++){for(const p of S.players){p.fitness=clamp(p.fitness+20,0,100);p.injury=0}
+   const a=club(n%2+1),b=club(2-n%2);
+   if(n<6){play(a,b);goals+=fdExactResult.sides.reduce((sum,s)=>sum+s.goals,0)}
+   else{const before=JSON.stringify(S.clubs.map(c=>c.stats));const r=fdCupMatch({id:'cup',name:'Test Cup',round:n-5},a,b);assert.equal(JSON.stringify(S.clubs.map(c=>c.stats)),before);assert([a.id,b.id].includes(r.winner));extraTime+=Number(!!r.extraTime);shootouts+=Number(!!r.penalty)}
+   assert.equal(fdExactResult.engineModel,'spatial-v1');S.week++;
+  }
+  assert(S.clubs.every(c=>c.stats.p===6&&c.stats.pts===3*c.stats.w+c.stats.d&&c.stats.w+c.stats.d+c.stats.l===6));
+  assert.equal(club(1).stats.gf,club(2).stats.ga);assert.equal(club(2).stats.gf,club(1).stats.ga);
+  assert(S.players.every((p,i)=>p.apps>=initial[i].apps&&p.goals>=initial[i].goals&&(p.fdMinutes||0)>=initial[i].minutes&&Number.isFinite(p.form)&&p.fitness>=0&&p.fitness<=100&&(p.fdCompleted||0)<=(p.fdPasses||0)&&(p.fdOnTarget||0)<=(p.fdShots||0)));
+  const raw=JSON.stringify(S);S=JSON.parse(fdDecodeSave(fdEncodeSave(raw)));assert.deepEqual(S,JSON.parse(raw));
+  results.push({year:S.year,league:6,cups:2,goals,points:club(1).stats.pts,extraTime,shootouts});S.year++;S.week=1;for(const c of S.clubs)c.stats=blank();
+ }
+ assert.equal(legacyCalls,0);return results;
+ `);console.log('Spatial mini-season regression: '+JSON.stringify(seasonTest(assert,fixture)));
+}
