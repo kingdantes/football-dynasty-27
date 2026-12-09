@@ -112,3 +112,6 @@ Manager single-leg cup fixtures now run in knockout mode under the session-only 
 
 ### Live cup fixtures — restricted safe scheduling
 An opt-in live cup button opens a knockout session from the current draw only if neither club has an earlier league fixture or earlier cup pairing in that week. This avoids pre-league fitness, discipline or lineup. Pending result matches year, week, clubs, competition id and round, preventing consumption by another fixture. Source tests cover live shootout, identity and earlier fixture rejection. Congested weeks remain automatic; full staged week orchestration and browser tests pending. No deployment.
+
+### Save compatibility and extra-time report analytics
+Keep codec v1 unchanged; mark physical reports with engineModel and duration while legacy reports retain 90-minute behavior. Shot analytics now retain minutes 91–120, extend cumulative chart and 15-minute intervals, distinguish physical shot coordinates from estimated legacy coordinates and show saved penalties as saves. Synthetic mixed old/new career fixture passes actual codec roundtrip and integrity, report analytics and prior career integration tests. No cloud upload, real user save migration or browser validation performed. No deployment.
