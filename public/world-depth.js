@@ -2,7 +2,7 @@
 // V1.0 visual match view. Locations are schematic, not tracked player coordinates.
 let fdAutoTimer=null,fdAutoSpeed=850;
 function fdStopAuto(){if(fdAutoTimer!==null){clearInterval(fdAutoTimer);fdAutoTimer=null}}
-function fdBroadcastControlsRefresh(){const root=$('modalContent'),button=root.querySelector('button[onclick="fdToggleAuto()"]');if(button)button.textContent=fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat';}
+function fdBroadcastControlsRefresh(){const root=$('modalContent'),button=root?.querySelector('button[onclick="fdToggleAuto()"]');if(button)button.textContent=fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat';}
 function fdToggleAuto(){if(!fdLive||fdLive.finished)return;if(fdAutoTimer!==null)fdStopAuto();else fdAutoTimer=setInterval(fdBroadcastTick,fdAutoSpeed);fdBroadcastControlsRefresh()}
 function fdSetAutoSpeed(v){let n=Number(v);if(![350,850,1600].includes(n))return;let running=fdAutoTimer!==null;fdStopAuto();fdAutoSpeed=n;if(running)fdToggleAuto();else fdBroadcastControlsRefresh()}
 function fdPitchXY(side,i){let pos=side.slots[i],all=side.slots.map((v,j)=>v===pos?j:-1).filter(j=>j>=0),k=all.indexOf(i),spread=(k-(all.length-1)/2)*19;let row={GK:[6,50],LB:[21,13],CB:[18,50],RB:[21,87],DM:[33,50],LM:[42,13],CM:[43,50],RM:[42,87],AM:[55,50],LW:[57,13],ST:[62,50],RW:[57,87]}[pos]||[40,50];let x=row[0],y=row[1]+spread;if(side.home===false){x=100-x;y=100-y}return [x,clamp(y,7,93)]}
@@ -18,7 +18,15 @@ function fdVisualPitch(m){
  const x=8+v.x*1.04,y=8+v.y*.64;
  return '<div class="card fd-visual-card fd-studio-pitch" data-event="'+esc(v.kind)+'"><div class="fd-visual-head"><b>MAÇ SAHASI</b><small class="fd-motion-label">'+esc(club(v.team)?.name||'Başlama')+' · '+esc(({goal:'Gol',shot:'Şut',possession:'Oyun akışı'})[v.kind]||'Başlama')+'</small></div><svg class="fd-live-pitch" viewBox="0 0 120 80" role="img" aria-label="Canlı şematik futbol sahası"><rect width="120" height="80" fill="#142a31"/><g fill="#324a50">'+[1,3,5,75,77,79].map(y=>'<rect x="2" y="'+y+'" width="116" height=".8" rx=".3"/>').join('')+'</g><rect x="8" y="8" width="104" height="64" rx="1" fill="#236044"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(8+i*10.4)+'" y="8" width="10.4" height="64" fill="'+(i%2?'#ffffff':'#000000')+'" opacity=".045"/>').join('')+'<g fill="none" stroke="#c1ddc6" stroke-width=".35"><rect x="9" y="9" width="102" height="62"/><path d="M60 9V71 M9 20H25V60H9 M111 20H95V60H111 M9 31H15V49H9 M111 31H105V49H111 M9 35H5V45H9 M111 35H115V45H111"/><circle cx="60" cy="40" r="9"/><path d="M25 34Q31 40 25 46M95 34Q89 40 95 46"/></g>'+nodes.join('')+'<g class="fd-motion-ball" style="transform:'+fdMotionTransform(x,y)+'"><circle r="2.1" fill="none" stroke="#fff" opacity=".6" stroke-width=".35"/><circle r="1" fill="#fff" stroke="#172b22" stroke-width=".25"/></g></svg><small>Maç motorunun olaylarından türetilen şematik hareketler; fiziksel top ve oyuncu takibi değildir.</small></div>';
 }
-function fdBroadcastRefresh(m){
+function fdBroadcastReplacePanel(root,selector,html){
+ const old=root.querySelector(selector);if(!old)return null;
+ const scroll=old.scrollTop,t=document.createElement('template');t.innerHTML=html;const next=t.content.firstElementChild;if(!next)return null;
+ const focused=old.contains(document.activeElement)&&document.activeElement.matches('select[aria-label="Maç olaylarını filtrele"]');
+ old.replaceWith(next);next.scrollTop=scroll;
+ if(focused)next.querySelector('select[aria-label="Maç olaylarını filtrele"]')?.focus({preventScroll:true});
+ return next;
+}
+function fdBroadcastRefresh(m,forceSquad=false){
  const root=$('modalContent'),pitch=root.querySelector('.fd-live-pitch'),v=m.visual||{x:50,y:50,kind:'kickoff'};
  if(!pitch){fdLiveRender();return}
  const duration=Math.max(100,fdAutoSpeed*.82)+'ms',slots=new Map(Array.from(pitch.querySelectorAll('.fd-motion-player'),n=>[n.dataset.side+':'+n.dataset.slot,n]));
@@ -30,28 +38,43 @@ function fdBroadcastRefresh(m){
  const head=root.querySelector('h2');if(head)head.textContent='Canlı maç · '+m.minute+"′";
  const center=root.querySelector('.fd-score-center');if(center){center.firstElementChild.innerHTML=m.sides[0].goals+'<span>:</span>'+m.sides[1].goals;center.lastElementChild.textContent=m.minute+'′'}
  const progress=root.querySelector('.fd-match-progress');if(progress){progress.setAttribute('aria-valuenow',String(m.minute));progress.firstElementChild.style.width=m.minute/90*100+'%'}
- const replace=(selector,html)=>{const old=root.querySelector(selector);if(old){const scroll=old.scrollTop,t=document.createElement('template');t.innerHTML=html;const next=t.content.firstElementChild;old.replaceWith(next);next.scrollTop=scroll}};
- replace('.fd-studio-stats',fdStudioStats(m));
- if(m.events.length!==fdStudioView.events)replace('.fd-studio-events',fdStudioEventPanel(m));
- if(m.minute%3===0||m.events.length!==fdStudioView.events)replace('.fd-studio-squad',fdStudioSquad(m));
+ const eventsChanged=m.events.length!==fdStudioView.events;
+ fdBroadcastReplacePanel(root,'.fd-studio-stats',fdStudioStats(m));
+ if(eventsChanged)fdBroadcastReplacePanel(root,'.fd-studio-events',fdStudioEventPanel(m));
+ if(forceSquad||m.minute%3===0||eventsChanged)fdBroadcastReplacePanel(root,'.fd-studio-squad',fdStudioSquad(m));
  fdLiveRefreshSub();fdStudioSync(m);
 }
 function fdBroadcastTick(){
- const m=fdLive;if(!m||m.finished){fdStopAuto();return}
+ const m=fdLive;if(!m||m.finished||document.hidden){fdStopAuto();fdBroadcastControlsRefresh();return}
  fdRunMatch(m,m.minute+1);
  if(m.finished||m.minute===45){fdStopAuto();fdLiveRender();return}
  fdBroadcastRefresh(m);
 }
 function fdAutoControls(m){if(m.finished)return '';return '<div class="toolbar"><button class="primary" onclick="fdToggleAuto()">'+(fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat')+'</button><label>Maç hızı <select onchange="fdSetAutoSpeed(this.value)">'+[[1600,'Yavaş'],[850,'Normal'],[350,'Hızlı']].map(([v,t])=>'<option value="'+v+'" '+(v===fdAutoSpeed?'selected':'')+'>'+t+'</option>').join('')+'</select></label></div>'}
-const fdV10Step=fdLiveStep;
-fdLiveStep=function(n){fdStopAuto();fdV10Step(n)};
+// Retain the actual SVG during manual steps; rebuild only at structural boundaries.
+function fdBroadcastAfterStep(m){if(m.finished||m.minute===45)fdLiveRender();else fdBroadcastRefresh(m,true)}
+fdLiveStep=function(n){
+ const m=fdLive;if(!m||m.finished||![1,5,15,45].includes(n))return;
+ fdStopAuto();const end=m.minute<45&&m.minute+n>=45?45:Math.min(90,m.minute+n);
+ fdRunMatch(m,end);fdBroadcastAfterStep(m);
+};
 const fdV10Cancel=fdLiveCancel,fdV10Finish=fdLiveFinish;
 fdLiveCancel=function(){fdStopAuto();fdV10Cancel()};
 fdLiveFinish=function(){fdStopAuto();fdV10Finish()};
-const fdV10Sub=fdLiveSub,fdV24Tactic=fdLiveTactic,fdV24Instruction=fdLiveInstruction;
-fdLiveSub=function(){fdLivePauseForDecision();fdV10Sub()};
-fdLiveTactic=function(v){fdStopAuto();fdV24Tactic(v)};
-fdLiveInstruction=function(k,v){fdStopAuto();fdV24Instruction(k,v)};
+fdLiveSub=function(){
+ const m=fdLive;if(!m||m.finished)return;fdLivePauseForDecision();
+ const s=m.sides.find(x=>x.mine),out=$('fdSubOut'),incoming=$('fdSubIn'),error=$('fdLiveError');
+ if(s&&out&&incoming&&out.value!==''&&incoming.value!==''&&fdSub(m,s,Number(out.value),Number(incoming.value))){
+  if(error)error.textContent='';fdBroadcastRefresh(m,true);
+ }else if(error)error.textContent='Geçersiz değişiklik: mevki, kırmızı kart, değişiklik veya oyun duruşu hakkı.';
+};
+// Background tabs must never silently consume a manager's decision time.
+if(typeof document!=='undefined'&&typeof document.addEventListener==='function'){
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&fdAutoTimer!==null){fdStopAuto();fdBroadcastControlsRefresh()}});
+}
+// The tactic and instruction controls update their own selected option.
+fdLiveTactic=function(v){const m=fdLive;if(!m||m.finished||!['balanced','attack','defense'].includes(v))return;fdStopAuto();m.sides.find(x=>x.mine).tactic=v;fdBroadcastRefresh(m,true)};
+fdLiveInstruction=function(k,v){const m=fdLive;if(!m||m.finished||!['press','tempo','width'].includes(k)||!['low','normal','high'].includes(v))return;fdStopAuto();m.sides.find(x=>x.mine).instructions[k]=v;fdBroadcastRefresh(m,true)};
 function fdWorldAwards(){return S.fdAwards||(S.fdAwards=[])}
 function fdAwardEntry(p){return p?{id:p.id,name:p.name,club:club(p.club)?.name||'Serbest',goals:p.goals||0,assists:p.fdAssists||0,apps:p.apps||0,form:Number((p.form||0).toFixed(2)),ability:p.ability}:null}
 function fdAwardSeason(){
@@ -70,7 +93,7 @@ endSeason=function(){fdAwardSeason();let old=S.players.slice(),year=S.year;fdAwa
 
 function fdCareerPath(uid,slot){if(typeof uid!=='string'||!uid||/[.#$\[\]/]/.test(uid)||![1,2,3].includes(slot))throw Error('Geçersiz kariyer yolu');return 'users/'+uid+(slot===1?'/career':'/careerSlots/slot'+slot)}
 
-/* Match Studio — view state and audio are device-local; no career data or RNG changes. */
+/* Match Studio — device-local view state; no audio, career data or RNG changes. */
 const fdStudioMajor=new Set(['goal','red','injury','penalty','half']);
 function fdStudioImportant(events,from){return events.slice(from).some(e=>fdStudioMajor.has(e.kind))}
 function fdStudioNextBoundary(minute){return Math.min(minute<45?45:90,minute+15)}
@@ -85,9 +108,12 @@ function fdStudioHighlight(){
  const m=fdLive;if(!m||m.finished)return;fdStopAuto();
  const from=m.events.length,end=fdStudioNextBoundary(m.minute);
  while(m.minute<end&&!m.finished){fdRunMatch(m,m.minute+1);if(fdStudioImportant(m.events,from))break}
- fdLiveRender();
+ fdBroadcastAfterStep(m);
 }
-function fdStudioSetFilter(v){if(!['all','major','goals','cards'].includes(v)||!fdLive)return;fdStudioView.filter=v;fdLiveRender()}
+function fdStudioSetFilter(v){
+ if(!['all','major','goals','cards'].includes(v)||!fdLive)return;
+ fdStudioView.filter=v;fdBroadcastReplacePanel($('modalContent'),'.fd-studio-events',fdStudioEventPanel(fdLive));
+}
 function fdStudioEvents(m,filter){
  return m.events.filter(e=>filter==='all'||filter==='major'&&fdStudioMajor.has(e.kind)||filter==='goals'&&e.kind==='goal'||filter==='cards'&&['red','yellow'].includes(e.kind)).slice(-20).reverse()
 }
@@ -97,7 +123,7 @@ function fdStudioEventPanel(m){
  return '<section class="card fd-studio-events"><div class="fd-section-top"><div><div class="fd-elite-eyebrow">MAÇ AKIŞI</div><h3>Olaylar</h3></div><select aria-label="Maç olaylarını filtrele" onchange="fdStudioSetFilter(this.value)">'+[['all','Tümü'],['major','Önemli olaylar'],['goals','Goller'],['cards','Kartlar']].map(([k,t])=>'<option value="'+k+'" '+(fdStudioView.filter===k?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'+(events.length?events.map(e=>'<div class="fd-studio-event" data-kind="'+esc(e.kind)+'"><strong>'+e.minute+'′</strong><span><b>'+esc(fdStudioEventName(e.kind))+'</b><small>'+esc(m.sides.find(s=>s.id===e.team)?.name||'')+' · '+esc([e.player,e.detail].filter(Boolean).join(' · '))+'</small></span></div>').join(''):'<p class="muted">Bu filtrede henüz olay yok.</p>')+'</section>';
 }
 function fdStudioSelectOut(i){
- if(!fdLive||fdLive.finished)return;fdStopAuto();fdLiveRender();
+ if(!fdLive||fdLive.finished)return;fdStopAuto();fdBroadcastControlsRefresh();
  const el=$('fdSubOut');if(el){el.value=String(i);fdLiveRefreshSub(true);el.focus?.();el.scrollIntoView?.({block:'center'})}
 }
 function fdStudioSquad(m){
