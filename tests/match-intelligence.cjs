@@ -677,3 +677,7 @@ console.log('Negotiation drafts: isolated copies, bounded slots, exact weighted 
 run(slice(fs.readFileSync('public/index.html','utf8'),'function fdSectionSearchRows(','function fdSectionRows('));
 assert(run('(()=>{const rows=[{title:"İlk 11 ve kadro"},{title:"Sözleşme takvimi"},{title:"Rakip analizi"},{title:"İç saha performansı"}],raw=JSON.stringify(rows);return fdSectionSearchRows(rows,"ilk kadro").length===1&&fdSectionSearchRows(rows,"sozlesme")[0].title==="Sözleşme takvimi"&&fdSectionSearchRows(rows,"ic saha").length===1&&fdSectionSearchRows(rows,"olmayan").length===0&&fdSectionSearchRows(rows,"").length===4&&JSON.stringify(rows)===raw})()'));
 console.log('Workspace section search: Turkish accent/case normalization, multiword filtering and immutable input passed');
+
+run(slice(fs.readFileSync('public/index.html','utf8'),'function fdSectionRows(','function fdSectionIndexRefresh('));
+assert(run('fdSectionRows(null).length===0&&fdSectionRows({}).length===0&&fdSectionRows({children:[]}).length===0&&fdSectionRows({children:[],querySelector(){}}).length===0'));
+console.log('Section directory tolerates DOM-free simulation harnesses');

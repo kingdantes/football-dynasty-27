@@ -264,7 +264,7 @@ function fdTransferCostMount(){
  if(S.fdShared||!$('fdDealType'))return;
  const modal=$('modalContent');if(!modal)return;
  modal.insertAdjacentHTML('beforeend','<section class="card fd-transfer-cost" id="fdTransferCost"><div class="fd-kicker">TRANSFER MALİYET STÜDYOSU</div><h3>Teklifin mali etkisi</h3><div id="fdTransferCostResult" role="status"></div><details><summary>Varsayımsal prim hesabı</summary><p class="muted">Girilen olay sayıları tahmin değil, senaryodur. Gol yememe primi yalnızca uygun mevki ve gerçek maç şartlarında ödenir.</p><form id="fdTransferBonusForm" class="toolbar" onsubmit="event.preventDefault();fdTransferCostRefresh()">'+[['matches','Maç',30],['goals','Gol',10],['assists','Asist',5],['clean','Gol yemeden maç',10]].map(([k,t,v])=>'<label>'+t+' <input name="'+k+'" type="number" min="0" max="200" value="'+v+'"></label>').join('')+'</form><p id="fdTransferBonusResult" role="status"></p></details><button type="button" onclick="fdTransferCostRefresh()">Mali hesabı yenile</button></section>');
- // Assign properties rather than accumulate handlers across modal openings; other modal contents are ignored.
+ // Identical listener references are deduplicated by EventTarget; other modal contents are ignored.
  modal.addEventListener('input',fdTransferCostRefresh);modal.addEventListener('change',fdTransferCostRefresh);modal.addEventListener('click',fdTransferCostClick);
  fdTransferCostRefresh();
 }
