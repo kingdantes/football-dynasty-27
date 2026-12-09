@@ -442,3 +442,30 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-chain-trail,.fd-chain-flight{pointer-events:none}.fd-chain-flight{transform-box:view-box;transform-origin:0 0}
 .fd-chain-caption{min-height:1.4em;overflow-wrap:anywhere;color:#e0c58d;line-height:1.45;font-size:11px;margin:8px 0 4px}
 @media(prefers-reduced-motion:reduce){.fd-chain-flight{display:none!important}}
+
+/* Immersive workspace: reuse original cinematic assets, never add an image download. */
+.fd-workspace{margin:20px 0;min-width:0}
+.fd-workspace .fd-section-top{margin-bottom:10px}
+.fd-workspace-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fd-workspace-tile{isolation:isolate;position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;text-align:left;min-height:145px;padding:13px 15px;gap:5px;overflow:hidden;border:1px solid #53707b;border-radius:12px;background:linear-gradient(0deg,#091620f5 6%,#10202bb0 55%,#10202b45),var(--fd-scene) center/cover;color:#f3f6fa;white-space:normal}
+.fd-workspace-tile:hover,.fd-workspace-tile:focus-visible{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.fd-workspace-icon{position:absolute;top:12px;left:14px;padding:6px;border:1px solid #c4d9df55;border-radius:9px;background:#14222ccc}
+.fd-workspace-icon svg{display:block;width:20px;height:20px}
+.fd-workspace-title{font-size:16px;font-weight:800;line-height:1.25;max-width:95%;overflow-wrap:anywhere}
+.fd-workspace-tile small{font-size:11px;color:#d4e0e7;line-height:1.4;padding-right:14px}
+.fd-workspace-arrow{position:absolute;right:12px;bottom:13px;font-size:20px;color:#e9c981}
+.fd-workspace-credit{display:block;text-align:right;color:var(--mut);font-size:10px;margin-top:5px}
+.fd-mobile-sections{display:flex;align-items:center;gap:5px;min-height:40px;flex:none}
+.fd-mobile-sections svg{width:16px;height:16px}
+.fd-mobile-jump select{min-width:0}
+.fd-workspace-menu section{margin:12px 0 18px}
+.fd-workspace-menu section h3{font-size:11px;letter-spacing:1.4px;color:var(--mut);margin:0 0 8px}
+.fd-workspace-menu-link{min-height:64px;display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;background:linear-gradient(90deg,#0f202ded,#12202bb3),var(--fd-scene) center/cover;color:#f0f4f8}
+.fd-workspace-menu-link svg{width:22px;height:22px;flex:none}
+.fd-workspace-menu-link[aria-current=page]{border-color:var(--accent)}
+.fd-hub-slot-art{min-height:92px;border-radius:9px;background:linear-gradient(90deg,#101e2c65,#10202b15),var(--fd-scene) center 42%/cover;display:flex;align-items:flex-end;justify-content:flex-end;padding:12px;border:1px solid var(--line)}
+.fd-hub-slot-art span{font-size:32px;line-height:1;font-weight:900;letter-spacing:-2px;color:#fff;text-shadow:0 2px 8px #000}
+:root[data-fd-theme=contrast] :is(.fd-workspace-tile,.fd-workspace-menu-link,.fd-hub-slot-art){background:#11151b;border-color:var(--line)}
+@media(max-width:1050px){.fd-workspace-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.fd-workspace-tile{min-height:126px;padding:10px;gap:3px}.fd-workspace-icon{top:9px;left:10px;padding:5px}.fd-workspace-icon svg{width:17px;height:17px}.fd-workspace-title{font-size:14px}.fd-workspace-tile small{font-size:10px}.fd-mobile-jump{gap:5px}.fd-mobile-jump label{font-size:10px}.fd-mobile-sections{padding:7px 9px;font-size:11px}.fd-hub-slot-art{min-height:100px}}
+@media(max-width:340px){.fd-workspace-grid{grid-template-columns:1fr}.fd-mobile-jump label{display:none}}
