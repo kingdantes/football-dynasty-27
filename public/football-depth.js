@@ -57,7 +57,7 @@ function fdRoleMinute(m,attack,defend){
  fdStatInit(attack);fdStatInit(defend);let active=fdActive(attack),opponents=fdActive(defend);if(!active.length)return;
  let style=attack.team?.build||'mixed',line=defend.team?.line||'normal',tack=defend.team?.tackle||'normal';
  let passer=fdWeighted(active,p=>(p.passing+3)*fdRoleEffect(attack,p,'create'));attack.fdLastPasser=passer.id;let attempts=style==='short'?rnd(6,12):style==='direct'?rnd(2,6):rnd(4,9);
- if(m.telemetry){m.fdChain=fdChainPasses(m,attack,active,passer,attempts)}
+ if(m.telemetry){m.fdChain=fdMinuteBuildup(m,attack,active,passer,attempts)}
  else{
   let accuracy=clamp(.65+(passer.passing-10)*.012+(style==='short'?.07:style==='direct'?-.08:0),.45,.95);attack.passes+=attempts;passer.passes=(passer.passes||0)+attempts;
   for(let i=0;i<attempts;i++)if(Math.random()<accuracy){attack.completed++;passer.completed=(passer.completed||0)+1}
