@@ -367,3 +367,16 @@ assert(run('(()=>{const m={year:2026,week:12,a:1,b:2,minute:0},before=JSON.strin
 assert(run('(()=>{const all=new Set();for(let i=1;i<=932;i++)for(const week of [3,17,30,48]){const w=fdWeatherScene({year:2026,week,a:i,b:i+1});if(!["clear","cloud","rain"].includes(w.sky)||!["day","dusk","night"].includes(w.light)||w.surface!==(w.sky==="rain"?"wet":"dry"))return false;all.add(w.sky+":"+w.light)}return all.size===9})()'));
 assert(run('fdWeatherLayer({sky:"clear"})===""&&fdWeatherLayer({sky:"rain"}).includes("pointer-events")'));
 console.log('Fictional matchday weather: fixture stability, nine combinations, 3728 synthetic fixtures and decorative layer passed');
+
+// Adaptive opponent is fixture-local and cannot override human instructions.
+run(slice(src,'function fdCoachSnapshot(','function fdScoreAdjust('));
+run('function coachFixture(n=11,fitness=80,goals=0,mine=false){return {id:1,mine,goals,tactic:"balanced",instructions:{press:"normal",tempo:"normal",width:"normal"},team:{line:"normal",build:"mixed"},line:Array.from({length:n},(_,i)=>i+1),players:Object.fromEntries(Array.from({length:n},(_,i)=>[i+1,{fitness}]))}}');
+assert(run('fdAdaptiveCoachPlan(coachFixture(11,80,0,true),coachFixture(),80)===null'));
+assert(run('fdAdaptiveCoachPlan(coachFixture(),coachFixture(11,80,1),70).tactic==="attack"'));
+assert(run('fdAdaptiveCoachPlan(coachFixture(11,50),coachFixture(11,80,1),70).press==="low"'));
+assert(run('fdAdaptiveCoachPlan(coachFixture(9,80),coachFixture(11,80,1),80).tactic==="defense"'));
+assert(run('fdAdaptiveCoachPlan(coachFixture(11,80,2),coachFixture(),75).line==="deep"'));
+assert(run('fdAdaptiveCoachPlan(coachFixture(11,80),coachFixture(10,80),40).width==="high"'));
+assert(run('(()=>{const s=coachFixture(),o=coachFixture(11,80,1),m={minute:70,events:[]};fdAdaptiveCoachAdjust(m,s,o);if(s.tactic!=="attack"||m.events.length!==1)return false;o.goals=0;m.minute=71;m.events.push({minute:70,kind:"goal"});fdAdaptiveCoachAdjust(m,s,o);if(s.tactic!=="attack")return false;m.minute=80;fdAdaptiveCoachAdjust(m,s,o);return s.tactic==="balanced"&&s.instructions.tempo==="normal"&&s.team.line==="normal"&&m.events.length===3})()'));
+assert(run('(()=>{const s=coachFixture(9),o=coachFixture(),m={minute:8,events:[{minute:7,kind:"red"}]};fdAdaptiveCoachAdjust(m,s,o);return s.tactic==="defense"&&s.fdCoachLastChange===8})()'));
+console.log('Adaptive coach: human protection, fatigue, score, manpower, cooldown, restore and early red cards passed');
