@@ -191,7 +191,7 @@ function fdBroadcastRefresh(m,forceSquad=false){
  const center=root.querySelector('.fd-score-center');if(center){center.firstElementChild.innerHTML=m.sides[0].goals+'<span>:</span>'+m.sides[1].goals;center.lastElementChild.textContent=m.minute+'′'}
  const progress=root.querySelector('.fd-match-progress');if(progress){progress.setAttribute('aria-valuenow',String(m.minute));progress.firstElementChild.style.width=m.minute/90*100+'%'}
  const eventsChanged=m.events.length!==fdStudioView.events;
- if(forceSquad||fdAutoTimer===null||fdWatchMode==='full'||eventsChanged||m.minute%3===0||fdWatchImportant(m,m.events.length))fdBroadcastReplacePanel(root,'.fd-studio-stats',fdStudioStats(m));
+ fdBroadcastReplacePanel(root,'.fd-studio-stats',fdStudioStats(m));
  if(eventsChanged)fdBroadcastReplacePanel(root,'.fd-studio-events',fdStudioEventPanel(m));
  if(forceSquad||m.minute%3===0||eventsChanged)fdBroadcastReplacePanel(root,'.fd-studio-squad',fdStudioSquad(m));
  fdLiveRefreshSub();fdStudioSync(m);

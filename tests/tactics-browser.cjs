@@ -412,6 +412,19 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  assert(await page.evaluate(()=>fdWatchMode==='highlights'&&fdWatchPacing(fdWatchMode,850,false)<850));
  await page.getByLabel('Maç hızı',{exact:true}).selectOption('12000');assert.equal(await page.evaluate(()=>fdAutoSpeed),12000);
  assert(await page.locator('#fdWatchFps').isVisible());await page.getByLabel('Maç izleme modu',{exact:true}).selectOption('full');
+ const watchMinute=await page.evaluate(()=>fdLive.minute);
+ await page.getByRole('button',{name:'▶ Otomatik oynat',exact:true}).click();
+ await page.waitForFunction(()=>Number.isFinite(fdWatchFps)&&fdWatchFps>0,{},{timeout:5000});
+ assert(await page.evaluate(minute=>fdLive.minute===minute&&fdAutoTimer!==null&&document.querySelector('#fdWatchFps').textContent.includes('FPS'),watchMinute));
+ await page.getByRole('button',{name:'Ⅱ Duraklat',exact:true}).click();assert(await page.evaluate(()=>fdAutoTimer===null&&fdWatchFps===null));
+ await page.getByLabel('Maç izleme modu',{exact:true}).selectOption('highlights');
+ await page.getByLabel('Maç hızı',{exact:true}).selectOption('180');
+ await page.getByRole('button',{name:'▶ Otomatik oynat',exact:true}).click();
+ await page.waitForFunction(minute=>fdLive.minute>minute,watchMinute,{timeout:5000});
+ await page.getByRole('button',{name:'Ⅱ Duraklat',exact:true}).click();
+ assert(await page.evaluate(()=>fdAutoTimer===null&&Number(document.querySelector('.fd-match-progress').getAttribute('aria-valuenow'))===fdLive.minute));
+ await page.getByLabel('Maç izleme modu',{exact:true}).selectOption('full');
+
  assert(await page.evaluate(()=>fdWatchMode==='full'&&fdAutoTimer===null));
  await page.getByLabel('Maç hızı',{exact:true}).selectOption('180');assert.equal(await page.evaluate(()=>fdAutoSpeed),180);
  await page.getByLabel('Maç hızı',{exact:true}).selectOption('850');

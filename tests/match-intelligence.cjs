@@ -695,6 +695,7 @@ console.log('Automatic match checkpoints: one crossing only, event priority and 
 // Execute real presentation helpers, not copied test implementations.
 const watchSrc=fs.readFileSync('public/world-depth.js','utf8');
 run(slice(watchSrc,'function fdWatchImportant(','function fdWatchMeter('));
+run(slice(watchSrc,'function fdMotionTransform(','// A moment is a presentation'));
 run(slice(watchSrc,'function fdWatchFlightFrames(','function fdVisualPitch('));
 assert(run('fdWatchPacing("full",12000,true)===12000&&fdWatchPacing("highlights",850,false)<850&&fdWatchPacing("highlights",850,true)>850&&fdWatchPacing("full",-1,false)===850'));
 assert(run('(()=>{const m={events:[{kind:"goal"},{kind:"yellow"}],visual:{kind:"possession"}},raw=JSON.stringify(m);return fdWatchImportant(m,1)&&!fdWatchImportant(m,2)&&fdWatchImportant({...m,visual:{kind:"shot"}},2)&&JSON.stringify(m)===raw})()'));
