@@ -160,7 +160,14 @@ function fdApplyDeal(p,c,t){
  p.fdTerm={role:t.role,bonus:t.bonus,release:t.release,agent:t.agent,appearanceBonus:t.appearanceBonus||0,assistBonus:t.assistBonus||0,cleanBonus:t.cleanBonus||0};
  return 'Kalıcı transfer tamamlandı.';
 }
-function fdSubmitDeal(id){const p=playerById(id),c=me(),t=fdReadDeal(),reason=fdEvaluate(p,c,t);if(reason){$('offerResult').textContent=reason;return}let result=fdApplyDeal(p,c,t);closeModal();autoLineup();commit(result)}
+function fdSubmitDeal(id){const p=playerById(id),c=me(),t=fdReadDeal(),reason=fdEvaluate(p,c,t);if(reason){$('offerResult').textContent=reason;return}let result=fdApplyDeal(p,c,t);closeModal();autoLineup();commit(result);
+ // Only after a completed permanent move; precontract and loans keep their own messaging.
+ if(t.type==='permanent'&&p.club===c.id&&!S.fdShared&&typeof fdMomentCard==='function'&&typeof document!=='undefined'){
+  const main=$('fdMain');
+  if(main){const notice=main.querySelector('.notice'),html=fdMomentCard('signing','İMZALAR ATILDI',[p.name,c.name,money(t.fee+t.deferred)].join(' · '),'signing:'+p.id);
+   if(notice)notice.insertAdjacentHTML('afterend',html);else main.insertAdjacentHTML('afterbegin',html)}
+ }
+}
 const fdDealOldMove=move;
 move=function(p,b,fee,wage,years){delete p.fdTerm;delete p.fdRoleTrack;fdDealOldMove(p,b,fee,wage,years)};
 const fdDealWillingness=willingness;
