@@ -153,3 +153,12 @@ console.log('Spatial live cup: knockout session, pending identity and earlier fi
  assert.equal(legacyCalls,0);return results;
  `);console.log('Spatial mini-season regression: '+JSON.stringify(seasonTest(assert,fixture)));
 }
+
+{
+ const m=fixture(),s=F.create(m.sides.map(squad),57,{knockout:true,addedTime:true});
+ for(const length of [F.HALF,F.HALF,4500,4500]){s.tick=s.clock.start+length-1;s.clock.announced=0;F.step(s);if(!s.shootout)assert(F.resume(s))}
+ while(!s.finished&&s.shootout.kicks.length<120)assert(F.shootoutKick(s));
+ const result=C.project(m,s);const breaks=result.events.filter(e=>e.kind==='half');assert.deepEqual(breaks.map(e=>e.minute),[45,90,105]);assert.deepEqual(breaks.map(e=>e.period),[1,2,3]);
+ const fmt=new Function(slice(matchSource,'function fdReportMinute(','function fdPendingMatches(')+';return fdReportMinute;')();assert.equal(fmt({minute:105,addedMinute:2}),'105+2');assert.equal(fmt({minute:45}),'45');
+ console.log('Career report clock: first half, extra-time start and extra-time interval preserved');
+}
