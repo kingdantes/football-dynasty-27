@@ -331,3 +331,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-moment-neutral .fd-moment-copy strong{font-size:17px}
 :root[data-fd-theme=contrast] .fd-moment{background:#11151b;border-color:var(--line)}
 @media(max-width:480px){.fd-moment{min-height:108px;padding:12px}.fd-match-moment .fd-moment{min-height:94px}.fd-moment-copy{max-width:88%}.fd-moment-copy strong{font-size:19px}.fd-moment-copy small{font-size:8px}.fd-moment-copy p{font-size:11px}}
+
+/* Club Identity Studio — illustrative kits and emblems; keep side indicators independent of hue. */
+.fd-club-kit{filter:drop-shadow(0 2px 3px #0006)}
+.fd-team-legend{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px 12px;margin:5px 0 9px;color:#e5edf2;font-size:11px}
+.fd-team-legend span{display:flex;align-items:center;gap:6px;min-width:0;overflow-wrap:anywhere}
+.fd-team-legend i{display:inline-block;flex:none;width:12px;height:12px;border:1px solid #162d26;border-radius:50%}
+.fd-team-legend i.away{outline:1px dashed #fff;outline-offset:1px}
+.fd-studio-stat-bar span:first-child{background:var(--fd-home,#e4c762)}
+.fd-studio-stat-bar span:last-child{background:var(--fd-away,#8db9e8)}
+@media(max-width:580px){.fd-team-legend{font-size:10px}}
