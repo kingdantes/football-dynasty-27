@@ -53,12 +53,12 @@ function fdShootout(sides,rng=Math.random){
  return {scores,kicks,winner,capped};
 }
 function fdCupMatch(comp,a,b){
- let as={...a.stats},bs={...b.stats},prev=fdCompetitionContext;fdCompetitionContext=comp.name;
- try{play(a,b)}finally{fdCompetitionContext=prev;a.stats=as;b.stats=bs}
- let x=S.last[0],penalty=x.g1===x.g2,shootout=penalty&&fdExactResult?.a===a.id&&fdExactResult?.b===b.id?fdShootout(fdExactResult.sides):null;
- let winner=penalty?(shootout?.winner??(Math.random()<.5?a.id:b.id)):x.g1>x.g2?a.id:b.id;
- const report=S.fdMatchReports?.[0];if(shootout&&report?.a===a.id&&report?.b===b.id&&report.week===S.week)report.shootout=shootout;
- return {a:a.id,b:b.id,g1:x.g1,g2:x.g2,winner,penalty,round:comp.round,week:S.week,...(shootout?{penaltyScore:shootout.scores}:{} )};
+ let as={...a.stats},bs={...b.stats},prev=fdCompetitionContext,prevSpatial=fdSpatialCupContext;fdCompetitionContext=comp.name;fdSpatialCupContext=true;
+ try{play(a,b)}finally{fdCompetitionContext=prev;fdSpatialCupContext=prevSpatial;a.stats=as;b.stats=bs}
+ let x=S.last[0],penalty=x.g1===x.g2,exact=fdExactResult?.a===a.id&&fdExactResult?.b===b.id?fdExactResult:null,shootout=penalty&&exact?(exact.shootout||fdShootout(exact.sides)):null;
+ let winner=exact?.knockoutWinner??(penalty?(shootout?.winner??(Math.random()<.5?a.id:b.id)):x.g1>x.g2?a.id:b.id);
+ const report=S.fdMatchReports?.[0];if(report?.a===a.id&&report?.b===b.id&&report.week===S.week){if(shootout)report.shootout=shootout;if(exact?.extraTime)report.extraTime=true}
+ return {a:a.id,b:b.id,g1:x.g1,g2:x.g2,winner,penalty,round:comp.round,week:S.week,...(exact?.extraTime?{extraTime:true}:{}),...(shootout?{penaltyScore:shootout.scores}:{} )};
 }
 // Single source of truth for the upcoming draw and the executed knockout round.
 function fdCupDraw(comp){
@@ -114,7 +114,7 @@ function fdCupStatus(comp,id){
 }
 function fdCupMatchCard(x,selected){
  const a=club(x.a),b=club(x.b),mine=[x.a,x.b].includes(me()?.id),name=c=>esc(c?.name||'—'),crest=c=>c?fdVisualEmblem(c):'';
- return '<article class="fd-cup-match '+(mine?'fd-cup-mine':'')+'"><div class="'+(x.winner===x.a?'fd-cup-winner':'')+'">'+crest(a)+'<span>'+name(a)+'</span><b>'+x.g1+'</b></div><div class="'+(x.winner===x.b?'fd-cup-winner':'')+'">'+crest(b)+'<span>'+name(b)+'</span><b>'+x.g2+'</b></div>'+(x.penalty?'<small>Penaltılar '+(Array.isArray(x.penaltyScore)?x.penaltyScore.join(' – '):'· skor kaydı yok')+'</small>':'')+'<small>H'+x.week+' · Tur atlayan: '+name(club(x.winner))+'</small></article>';
+ return '<article class="fd-cup-match '+(mine?'fd-cup-mine':'')+'"><div class="'+(x.winner===x.a?'fd-cup-winner':'')+'">'+crest(a)+'<span>'+name(a)+'</span><b>'+x.g1+'</b></div><div class="'+(x.winner===x.b?'fd-cup-winner':'')+'">'+crest(b)+'<span>'+name(b)+'</span><b>'+x.g2+'</b></div>'+(x.extraTime?'<small>Uzatmalar oynandı</small>':'')+(x.penalty?'<small>Penaltılar '+(Array.isArray(x.penaltyScore)?x.penaltyScore.join(' – '):'· skor kaydı yok')+'</small>':'')+'<small>H'+x.week+' · Tur atlayan: '+name(club(x.winner))+'</small></article>';
 }
 function fdCupDrawPanel(comp,c){
  const draw=fdCupDraw(comp),week=fdCupNextWeek(comp,S.week);
