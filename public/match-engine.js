@@ -12,7 +12,7 @@ function fdMatchSide(c,home){
  let instructions=mine?{...fdInstructions()}:{press:'normal',tempo:'normal',width:'normal'};
  return {id:c.id,name:c.name,home,mine,formation,slots:slots.slice(),line:line.slice(),bench:bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?S.tactic:fdCoach(c).tactic||'balanced',instructions,staff:mine?(fdStaff(c).find(x=>x.role==='assistant')?.rating||50):fdCoach(c).rating};
 }
-function fdCreateMatch(a,b,interactive=false){return {telemetry:!S.fdShared&&S.worldVersion===5&&[a.id,b.id].includes(S.manager.club)?{version:1,model:'chain',teams:{}}:null,a:a.id,b:b.id,year:S.year,week:S.week,minute:0,interactive,ref:fdReferee(a,b),sides:[fdMatchSide(a,true),fdMatchSide(b,false)],events:[],shotLog:!S.fdShared&&[a.id,b.id].includes(S.manager.club)?[]:null,finished:false}}
+function fdCreateMatch(a,b,interactive=false){return {telemetry:!S.fdShared&&S.worldVersion===5&&[a.id,b.id].includes(S.manager.club)?{version:1,model:'chain',movement:'role-targets',teams:{}}:null,a:a.id,b:b.id,year:S.year,week:S.week,minute:0,interactive,ref:fdReferee(a,b),sides:[fdMatchSide(a,true),fdMatchSide(b,false)],events:[],shotLog:!S.fdShared&&[a.id,b.id].includes(S.manager.club)?[]:null,finished:false}}
 function fdActive(s){return s.line.map(id=>s.players[id]).filter(p=>p&&!p.red&&!p.injury)}
 function fdPower(s){
  let total=0;for(let i=0;i<s.line.length;i++){let p=s.players[s.line[i]];if(!p||p.red||p.injury)continue;total+=p.ability*(.56+.44*fit(s.slots[i],p))*(.72+.0028*p.fitness)*(.91+.001*p.morale)}
@@ -227,12 +227,47 @@ function fdShotDecision(p){
  return {frequency:clamp(1+a('decision')*.008+a('positioning')*.009+a('anticipation')*.006,.8,1.22),quality:clamp(a('composure')*.0015+a('control')*.0008,-.018,.018)};
 }
 function fdPressDecision(p){return clamp(1+(fdDecisionAttr(p,'workrate')-10)*.024+(fdDecisionAttr(p,'anticipation')-10)*.012,.65,1.4)}
+// Deterministic role-aware target positions, normalized to the attacking direction.
+function fdRoleMovement(s,i,attacking,minute=0){
+ const [x,y]=fdPitchXY(s,i),pos=s.slots[i],dir=s.home===false?-1:1,p=s.players?.[s.line?.[i]],role=s.roles?.[i]?.role,duty=s.roles?.[i]?.duty;
+ if(!p||p.red||p.injury||pos==='GK')return [x,y];
+ const fitScale=clamp(((Number.isFinite(p.fitness)?p.fitness:85)-35)/50,.35,1);
+ const pace=clamp(1+(fdDecisionAttr(p,'acceleration')-10)*.025,.75,1.25);
+ const read=clamp(1+(fdDecisionAttr(p,'anticipation')-10)*.02,.8,1.2);
+ const scale=fitScale*pace*read;
+ const phase=.65+.35*Math.sin(minute*.31+i*1.57);
+ const wide=['LB','RB','LM','RM','LW','RW'].includes(pos);
+ let depth=0,inward=0;
+ if(attacking){
+  switch(role){
+   case 'WB':depth=12;inward=-.10;break;
+   case 'IF':depth=8;inward=.48;break;
+   case 'AF':depth=10*phase;break;
+   case 'F9':depth=-8;inward=.12;break;
+   case 'W':depth=5;inward=-.14;break;
+   case 'BBM':depth=6*phase;break;
+   case 'AP':depth=4;inward=.15;break;
+   case 'DLP':depth=-3;break;
+   case 'AN':depth=-4;break;
+   case 'FB':depth=3;break;
+   case 'BPD':depth=2;break;
+   case 'TM':depth=5;break;
+   case 'PF':depth=5;break;
+  }
+  depth+=(duty==='attack'?3:duty==='defend'?-3:0);
+ }else{
+  depth=role==='PF'?5:role==='AN'?-5:role==='WB'?-6:role==='IF'?-3:role==='BBM'?-4:0;
+  inward=wide?.16:.07;
+  depth+=duty==='defend'?-2:duty==='attack'?2:0;
+ }
+ return [clamp(x+dir*depth*scale,3,97),clamp(y+(50-y)*inward*fitScale,7,93)];
+}
 function fdTelemetryPass(m,s,passer,active,index){
  const t=fdTelemetryTeam(m,s);if(!t)return;
  t.completed++;
- const origin=s.line.indexOf(passer.id),[x,y]=fdPitchXY(s,origin),direct=s.team?.build==='direct';
+ const origin=s.line.indexOf(passer.id),[x,y]=fdRoleMovement(s,origin,true,m.minute),direct=s.team?.build==='direct';
  const candidates=active.filter(p=>p.id!==passer.id).map(p=>{
-  const [px,py]=fdPitchXY(s,s.line.indexOf(p.id)),distance=Math.hypot(px-x,py-y),forward=(px-x)*(s.home?1:-1);
+  const [px,py]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute),distance=Math.hypot(px-x,py-y),forward=(px-x)*(s.home?1:-1);
   return {p,w:Math.max(1,(direct?18+forward*.35-distance*.08:28-distance*.32)*fdReceiverDecision(p,passer,forward))};
  });
  if(!candidates.length){t.unlinked++;return}
@@ -277,7 +312,7 @@ function fdMinuteBuildup(m,s,active,first,budget){
  s.fdLastPasser=result.creator;return result;
 }
 function fdChainShotLocation(s,chain){
- const slot=s.line.indexOf(chain.carrier),[x,y]=fdPitchXY(s,slot),nx=s.home?x:100-x,ny=s.home?y:100-y;
+ const slot=s.line.indexOf(chain.carrier),[x,y]=fdRoleMovement(s,slot,true,s.clock||0),nx=s.home?x:100-x,ny=s.home?y:100-y;
  return {x:Math.round(clamp(68+(nx-50)*.55+Math.min(8,chain.completed*1.5),60,92)),y:Math.round(clamp(50+(ny-50)*.55,15,85))};
 }
 function fdTelemetryZones(m,attack){
@@ -286,8 +321,8 @@ function fdTelemetryZones(m,attack){
   const t=fdTelemetryTeam(m,s);
   for(let i=0;i<s.line.length;i++){
    const p=s.players[s.line[i]];if(!p||p.red||p.injury)continue;
-   // Same formation-coordinate model for live and auto; not live physical tracking.
-   const [x,y]=fdPitchXY(s,i),nx=s.home?x:100-x,ny=s.home?y:100-y;
+   // Role-aware positions sampled before buildup; not physical tracking.
+   const [x,y]=fdRoleMovement(s,i,s.id===attack?.id,m.minute),nx=s.home?x:100-x,ny=s.home?y:100-y;
    const col=Math.max(0,Math.min(5,Math.floor(nx/100*6))),row=Math.max(0,Math.min(3,Math.floor(ny/100*4)));
    t.zones[row*6+col]++;t.samples++;
   }
@@ -298,7 +333,7 @@ function fdMinute(m){
  for(let s of m.sides)for(let p of fdActive(s)){p.minutes++;p.fitness=clamp(p.fitness-(s.instructions.press==='high'?.27:s.instructions.press==='low'?.13:.20)-(s.instructions.tempo==='high'?.055:0)-.12*(fdRoleEffect(s,p,'work')-1),20,100)}
  const advanced=!S.fdShared&&S.worldVersion===5,pa=advanced?fdTacticalProfile(a):null,pb=advanced?fdTacticalProfile(b):null,ea=advanced?fdTacticalEdge(pa,pb):null,eb=advanced?fdTacticalEdge(pb,pa):null;
  const share=clamp(.5+(ea?ea.possession-eb.possession:0)+(ap-bp)*.006+(a.home?.025:0)+(a.instructions.press==='high'?.02:0)-(b.instructions.press==='high'?.02:0),.24,.76);
- let attack=Math.random()<share?a:b,defend=attack===a?b:a;attack.possession++;fdTelemetryZones(m,attack);m.fdChain=null;let offside=fdRoleMinute(m,attack,defend);const chain=m.fdChain;if(m.interactive){const progress=attack.home?1:-1;m.visual={team:attack.id,x:clamp(50+progress*(9+Math.random()*24),5,95),y:12+Math.random()*76,kind:'possession'};if(chain){const i=attack.line.indexOf(chain.carrier),[x,y]=fdPitchXY(attack,i);m.visual={team:attack.id,x,y,kind:chain.turnover?'turnover':'possession',carrier:chain.turnover?null:chain.carrier}}}
+ let attack=Math.random()<share?a:b,defend=attack===a?b:a;attack.possession++;fdTelemetryZones(m,attack);m.fdChain=null;let offside=fdRoleMinute(m,attack,defend);const chain=m.fdChain;if(m.interactive){const progress=attack.home?1:-1;m.visual={team:attack.id,x:clamp(50+progress*(9+Math.random()*24),5,95),y:12+Math.random()*76,kind:'possession'};if(chain){const i=attack.line.indexOf(chain.carrier),[x,y]=fdRoleMovement(attack,i,true,m.minute);m.visual={team:attack.id,x,y,kind:chain.turnover?'turnover':'possession',carrier:chain.turnover?null:chain.carrier}}}
  let aa=attack===a?ap:bp,dd=attack===a?bp:ap;
  const edge=attack===a?ea:eb;
  let chance=clamp(.23+(edge?.chance||0)+(aa-dd)*.0025+(attack.tactic==='attack'?.045:attack.tactic==='defense'?-.04:0)+(attack.instructions.tempo==='high'?.035:attack.instructions.tempo==='low'?-.025:0)+(attack.instructions.width==='high'?.012:0)+(fdRoleChance(attack)-1)*.03-(fdRoleDefense(defend)-1)*.03+(attack.team?.build==='direct'?.015:0),.07,.46);
