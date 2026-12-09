@@ -37,3 +37,6 @@ Bounded 60-step highlight search advances the identical seeded physics engine an
 
 ### Isolated match substitutions
 Copy eligible bench players from the real match snapshot. Permit up to five changes and three stoppage windows (pre-match/halftime exempt), no re-entry, red-card replacement, or incompatible position; preserve outgoing actor position and role when swapping. Manager-side controls show legal candidates and remaining windows; actual career state is untouched. Source regression and prior display tests passed. Browser test added, CI/device testing remains pending. The experimental engine does not yet implement automated opponent substitutions or career result accounting.
+
+### Continuous goal restarts and opponent substitutions
+Goal restarts now move all active players to their own half and wait for a ready taker, rather than snapping the team into formation. Stoppage IDs preserve the same substitution window across ticks. Opponent substitutions use the legal shared mechanism, condition, quality, yellow cards and time on pitch; a fit star is protected and no re-entry allowed. Pass flight maintains team possession shape. Source regressions cover goal restart movement bounds, tactical bench choice and window accounting. Half-time side changes remain an explicit scene transition; production integration remains off.
