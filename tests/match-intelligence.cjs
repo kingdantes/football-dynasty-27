@@ -270,3 +270,20 @@ run(slice(src,'function fdLiveSubChoices(','function fdLiveOutLabel('));
 assert(run('(()=>{const [m,s]=fixture({fitness:45},{ability:84},65);return fdLiveSubChoices(s,0)[0].id===2&&fdLiveSubChoices(s,0)[0].gain>0})()'));
 assert(run('(()=>{const [m,s]=fixture({red:1},{},65);return fdLiveSubChoices(s,0).length===0})()'));
 console.log('Partial manual pins and legal live substitution ranking passed');
+
+ // Global attribute generation: real-world identity is not a measured skill rating.
+ run("const attrGroups={'Teknik':['Bitiricilik','Pas','İlk kontrol','Top sürme','Orta','Uzaktan şut','Top kapma','Markaj','Kafa vuruşu','Teknik','Duran top'],'Zihinsel':['Karar alma','Pozisyon alma','Oyun görüşü','Soğukkanlılık','Konsantrasyon','Çalışkanlık','Takım oyunu','Liderlik','Cesaret','Öngörü'],'Fiziksel':['Hız','Hızlanma','Dayanıklılık','Güç','Çeviklik','Denge','Sıçrama'],'Kalecilik':['Refleks','Top tutma','Bire bir','Hava hakimiyeti','Ayakla oyun','Çıkışlar']};");
+ run('function clamp(v,a,b){return Math.max(a,Math.min(b,v))}');
+ run('function testRating(pos,key="Q999999",age=25,evidence=null){return fdInitialPlayerModel({pos,sourceKey:key,name:"Test",birthDate:"2000-01-01",age},{quality:80},evidence)}');
+ assert(run('JSON.stringify(testRating("ST"))===JSON.stringify(testRating("ST"))'));
+ assert(run('JSON.stringify(testRating("ST").attrs)!==JSON.stringify(testRating("ST","Q999998").attrs)'));
+ assert(run('(()=>{const g=testRating("GK").attrs;return g.Refleks>g.Bitiricilik&&g["Top tutma"]>g["Top sürme"]})()'));
+ assert(run('(()=>{const a=testRating("ST").attrs;return a.Bitiricilik>a.Markaj&&a.Bitiricilik>a.Refleks})()'));
+ assert(run('(()=>{const a=testRating("CB").attrs;return a.Markaj>a.Bitiricilik&&a["Top kapma"]>a.Orta})()'));
+ assert(run('(()=>{const a=testRating("RW").attrs;return a.Hız>a.Markaj&&a["Top sürme"]>a["Top kapma"]})()'));
+ assert(run('testRating("ST","Q999999",20).potential-testRating("ST","Q999999",20).ability>testRating("ST","Q999999",32).potential-testRating("ST","Q999999",32).ability'));
+ assert(run('testRating("RW","Q999999",25,{apps:30,goals:20,assists:10}).ability>testRating("RW").ability'));
+ assert(run('testRating("RW","Q999999",25,{apps:0,goals:null,assists:null}).ability===testRating("RW").ability'));
+ assert(run('["GK","CB","LB","RB","DM","CM","AM","LW","RW","LM","RM","ST"].every(pos=>{let p=testRating(pos);return Object.keys(p.attrs).length===34&&Object.values(p.attrs).every(v=>Number.isInteger(v)&&v>=1&&v<=20)&&p.potential>=p.ability})'));
+ assert(run('position("Left Wing-Back",0)==="LB"&&position("Right Midfielder",0)==="RM"&&position("Innenverteidiger",1)==="CB"'));
+ console.log('Global player model: stable identity, role separation, age, evidence and bounded attributes passed');
