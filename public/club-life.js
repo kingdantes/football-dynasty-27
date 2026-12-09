@@ -89,6 +89,60 @@ function fdMentorPanel(c){
  const rows=pairs.filter(x=>find(x.mentor)&&find(x.player)).map(x=>({cells:[esc(find(x.mentor).name),esc(find(x.player).name),Math.min(24,x.progress||0)+'/24',esc(status[x.status]||'Bekliyor'),'<button onclick="fdMentorRemove('+x.player+')">Ayır</button>']}));
  return '<div class="card"><h3>Takım liderleri ve mentorluk</h3><p class="muted">Liderlik puanı profesyonellik, sadakat, istikrar ve deneyimden hesaplanan bir oyun içi öneridir; kaptan ataması veya gerçek kişi değerlendirmesi değildir.</p>'+table(['Lider adayı','Puan','Profesyonellik'],seniors.slice(0,5).map(p=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',fdLeadershipScore(p)+'/100',p.professionalism+'/20']})))+'<h4>Mentorluk grupları · '+pairs.length+'/6</h4><p>27+ yaş, en az 15 profesyonellik ve daha yüksek profesyonellik sahibi mentor; 23 yaş ve altı öğrenci. Her mentor en fazla iki oyuncuya rehberlik eder. Ortak dil ve kondisyon gelişimi etkiler; en erken 12 haftada +1 profesyonellik. Yetenek ve potansiyel doğrudan değişmez.</p>'+(seniors.length&&youth.length?'<label>Mentor</label><select id="fdMentorSenior">'+options(seniors)+'</select><label>Genç oyuncu</label><select id="fdMentorYouth">'+options(youth)+'</select><button onclick="fdMentorAssign()">Eşleştir</button>':'<p>Şu anda uygun mentor veya genç oyuncu bulunmuyor.</p>')+(rows.length?table(['Mentor','Öğrenci','İlerleme','Durum','İşlem'],rows):'<p>Aktif eşleşme yok.</p>')+'<small>Yalnızca tek kişilik kariyerde çalışır. Ayrılan veya yaş sınırını aşan oyuncular sonraki haftalık kontrolde gruptan çıkar.</small></div>';
 }
+// Individual recovery periods affect training only, not match eligibility or injury duration.
+function fdRecoveryActive(p,clubId,when){
+ const q=p?.fdRecoveryPlan;return !!q&&q.club===clubId&&Number.isInteger(q.from)&&Number.isInteger(q.until)&&q.until>=q.from&&q.from<=when&&q.until>=when;
+}
+function fdRecoveryRemaining(p,clubId,when){return fdRecoveryActive(p,clubId,when)?p.fdRecoveryPlan.until-when+1:0}
+function fdRecoveryPlanSet(p,c,weeks,when){
+ if(!p||!c||p.club!==c.id||!Number.isInteger(weeks)||weeks<0||weeks>4||!Number.isInteger(when))return false;
+ if(!weeks){if(p.fdRecoveryPlan?.club===c.id)delete p.fdRecoveryPlan;return true}
+ p.fdRecoveryPlan={club:c.id,from:when,until:when+weeks-1};return true;
+}
+function fdRecoveryAssign(form){
+ const c=me();if(!c||S.fdShared||S.manager.retired||fdEliteBlocked())return;
+ const p=playerById(Number(form.elements.namedItem('player')?.value)),weeks=Number(form.elements.namedItem('weeks')?.value);
+ if(fdRecoveryPlanSet(p,c,weeks,S.year*52+S.week))commit(weeks?'Bireysel dinlenme programı kaydedildi.':'Dinlenme programı kaldırıldı.');
+}
+function fdMedicalRows(team,clubId,when,risk){
+ const severity={Sakat:4,'Yüksek':3,Orta:2,'Düşük':1};
+ return team.map(p=>({p,risk:risk(p),rest:fdRecoveryRemaining(p,clubId,when)})).sort((a,b)=>(severity[b.risk]||0)-(severity[a.risk]||0)||(b.p.injury||0)-(a.p.injury||0)||(a.p.fitness??100)-(b.p.fitness??100)||a.p.id-b.p.id);
+}
+function fdMedicalCenter(c){
+ if(!c||S.fdShared)return '';
+ const team=roster(c.id),when=S.year*52+S.week,rows=fdMedicalRows(team,c.id,when,p=>fdInjuryRisk(p,c)),count=k=>rows.filter(r=>r.risk===k).length;
+ const options=team.slice().sort((a,b)=>a.name.localeCompare(b.name,'tr')).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('');
+ return '<section class="card" id="fdMedicalCenter"><div class="fd-kicker">SAĞLIK VE YÜK YÖNETİMİ</div><h3>Sağlık merkezi</h3><p class="muted">Oyun içi tahmini sakatlık riski. Dinlenme, antrenmanda rejenerasyonu zorunlu kılar; maç kadrosundan otomatik çıkarmaz ve sakatlığı erken bitirmez.</p><div class="cards">'+metric('Sakat',count('Sakat'))+metric('Yüksek risk',count('Yüksek'))+metric('Cezalı',team.filter(p=>p.fdBan>0).length)+metric('Dinlenme planı',rows.filter(r=>r.rest>0).length)+'</div>'+(team.length?'<form class="toolbar" onsubmit="event.preventDefault();fdRecoveryAssign(this)"><label>Futbolcu <select name="player">'+options+'</select></label><label>Antrenman dinlenmesi <select name="weeks"><option value="0">Planı kaldır</option>'+[1,2,3,4].map(w=>'<option value="'+w+'" '+(w===1?'selected':'')+'>'+w+' hafta</option>').join('')+'</select></label><button type="submit">Dinlenme planını kaydet</button></form>':'')+table(['Oyuncu','Kondisyon','Risk','Sakatlık / tahmini dönüş','Ceza','Dinlenme'],rows.map(({p,risk,rest})=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',Number.isFinite(p.fitness)?Math.round(p.fitness)+'%':'—',esc(risk),p.injury?esc(fdInjuryName(p))+' · '+p.injury+' hafta':'—',p.fdBan>0?p.fdBan+' maç':'—',rest?rest+' hafta':'—']})))+'</section>';
+}
+const fdTrainingPresets={balanced:{label:'Dengeli hafta',focus:'balanced',intensity:'normal'},recovery:{label:'Toparlanma haftası',focus:'recovery',intensity:'low'},technical:{label:'Teknik gelişim',focus:'passing',intensity:'normal'},defense:{label:'Savunma organizasyonu',focus:'defense',intensity:'normal'},attack:{label:'Hücum organizasyonu',focus:'attack',intensity:'normal'},setpiece:{label:'Duran top hazırlığı',focus:'setpiece',intensity:'normal'}};
+function fdTrainingPresetApply(t,key){
+ if(!t||!Object.hasOwn(fdTrainingPresets,key))return false;
+ const q=fdTrainingPresets[key];t.focus=q.focus;t.intensity=q.intensity;t.delegation='off';return true;
+}
+function fdTrainingPreset(key){
+ const c=me();if(!c||S.fdShared||S.manager.retired||fdEliteBlocked()||!Object.hasOwn(fdTrainingPresets,key))return;
+ if(['balanced','development'].includes(c.fdTraining?.delegation)&&!confirm('Bu manuel program antrenman görev devrini kapatacak. Devam?'))return;
+ if(fdTrainingPresetApply(fdTraining(c),key))commit('Haftalık antrenman programı uygulandı.');
+}
+function fdTrainingBulkPlan(t,team,clubId,group,focus){
+ if(!t||!['all','young','tired'].includes(group)||!Object.hasOwn(fdTrainingFocus,focus))return -1;
+ const rows=team.filter(p=>p.club===clubId&&!p.injury&&(group==='all'||group==='young'&&p.age<=23||group==='tired'&&p.fitness<72));
+ const individual={...(t.individual||{})};for(const p of rows){if(focus==='balanced')delete individual[p.id];else individual[p.id]=focus}t.individual=individual;return rows.length;
+}
+function fdTrainingBulkApply(form){
+ const c=me();if(!c||S.fdShared||S.manager.retired||fdEliteBlocked())return;
+ const group=form.elements.namedItem('group')?.value,focus=form.elements.namedItem('focus')?.value;
+ if(!['all','young','tired'].includes(group)||!Object.hasOwn(fdTrainingFocus,focus)||!confirm('Seçilen grubun bireysel programları değiştirilsin mi?'))return;
+ const n=fdTrainingBulkPlan(fdTraining(c),roster(c.id),c.id,group,focus);if(n>=0)commit(n+' oyuncunun bireysel planı güncellendi.');
+}
+function fdTrainingHistoryStore(t,report){
+ if(!t||!report||!Number.isInteger(report.year)||!Number.isInteger(report.week)||report.week<1||report.week>52)return false;
+ const history=Array.isArray(t.history)?t.history:[];t.history=history.filter(r=>r.year!==report.year||r.week!==report.week).concat({...report,changes:Array.isArray(report.changes)?report.changes.slice(0,60).map(q=>({...q})):[]}).slice(-24);return true;
+}
+function fdTrainingWorkspace(c){
+ if(!c||S.fdShared)return '';const t=c.fdTraining||{},history=Array.isArray(t.history)?t.history:[],last=history.at(-1);
+ return '<section class="card" id="fdTrainingWorkspace"><div class="fd-kicker">HAFTALIK ÇALIŞMA PLANI</div><h3>Antrenman programları ve toplu düzenleme</h3><p class="muted">Hazır takım programları bireysel odakları silmez. Toplu düzenleme yalnızca seçilen, sakat olmayan futbolcuları etkiler.</p><div class="fd-training-presets">'+Object.entries(fdTrainingPresets).map(([key,q])=>'<button type="button" aria-pressed="'+(t.focus===q.focus&&t.intensity===q.intensity&&!['balanced','development'].includes(t.delegation))+'" onclick="fdTrainingPreset(\''+key+'\')">'+esc(q.label)+'</button>').join('')+'</div><form class="toolbar" onsubmit="event.preventDefault();fdTrainingBulkApply(this)"><label>Grup <select name="group"><option value="all">Tüm hazır futbolcular</option><option value="young">23 yaş ve altı</option><option value="tired">Kondisyonu %72 altı</option></select></label><label>Bireysel odak <select name="focus">'+Object.entries(fdTrainingFocus).map(([key,name])=>'<option value="'+key+'">'+esc(name)+'</option>').join('')+'</select></label><button type="submit">Gruba uygula</button></form><details><summary><b>Son 24 antrenman haftasının raporu</b></summary>'+(history.length?table(['Sezon / hafta','Özellik artışı','Sakatlık','Kondisyon','Rejenerasyon'],history.slice().reverse().map(r=>({cells:[r.year+' / H'+r.week,r.improved,r.injuries,r.fitness+'%',r.rested??'—']}))):'<p>Bu sürümden sonra tamamlanan haftalar burada görünür.</p>')+(last?.changes?.length?'<h4>Son haftanın kaydedilmiş özellik artışları</h4>'+table(['Oyuncu','Özellik','Önce','Sonra'],last.changes.map(q=>({cells:[esc(q.name),esc(q.attr),q.before,q.after]}))):'')+'</details></section>';
+}
 function fdSetTraining(k,v){let c=me();if(!c)return;let t=fdTraining(c);if(k==='focus'&&Object.hasOwn(fdTrainingFocus,v)||k==='intensity'&&['low','normal','high'].includes(v)){t[k]=v;commit('Antrenman programı değiştirildi.')}}
 function fdSetIndividual(id,v){let c=me(),p=playerById(id);if(!c||p?.club!==c.id||!Object.hasOwn(fdTrainingFocus,v))return;let t=fdTraining(c);if(v==='balanced')delete t.individual[id];else t.individual[id]=v;commit('Bireysel antrenman planı kaydedildi.')}
 function fdTrainingSelect(id,value){return '<select onchange="fdSetIndividual('+id+',this.value)">'+Object.entries(fdTrainingFocus).map(([k,v])=>'<option value="'+k+'" '+(value===k?'selected':'')+'>'+v+'</option>').join('')+'</select>'}
@@ -97,15 +151,18 @@ function fdTrainingPage(){let c=me();if(!c)return '<h2>Antrenman</h2><p>Bir kul�
 function fdTrainWeek(){
  let c=me();if(!c)return;let t=fdTraining(c),team=roster(c.id),coach=fdStaff(c).find(x=>x.role==='coach'),quality=(c.facilities?.training||10)/20*.55+(coach?.rating||40)/100*.45,improved=0,injuries=0;
  const delegated=!S.fdShared&&['balanced','development'].includes(t.delegation)?fdDelegatedTraining(team,coach?.rating||0,t.delegation):null;
+ const when=S.year*52+S.week,changes=[];let rested=0;
  for(let p of team){
-  if(p.injury)continue;let focus=delegated?.focus==='recovery'?'recovery':t.individual[p.id]||(delegated?.focus||t.focus),intensity=delegated?.intensity||t.intensity;
-  if(focus==='recovery'||intensity==='low'){p.fitness=clamp(p.fitness+5,0,100);if(focus==='recovery')continue}
+  if(!S.fdShared&&p.fdRecoveryPlan&&(p.fdRecoveryPlan.club!==c.id||p.fdRecoveryPlan.until<when))delete p.fdRecoveryPlan;
+  if(p.injury)continue;const rest=!S.fdShared&&fdRecoveryActive(p,c.id,when);let focus=rest||delegated?.focus==='recovery'?'recovery':t.individual[p.id]||(delegated?.focus||t.focus),intensity=rest?'low':delegated?.intensity||t.intensity;
+  if(focus==='recovery'||intensity==='low'){p.fitness=clamp(p.fitness+5,0,100);if(focus==='recovery'){rested++;continue}}
   if(intensity==='high'){p.fitness=clamp(p.fitness-6,20,100);if(Math.random()<.006+(100-p.fitness)*.00022){p.injury=rnd(1,3);p.fdInjury={type:'Antrenman sakatlığı (simülasyon)',year:S.year,week:S.week,original:p.injury};injuries++;log(p.name+' antrenmanda sakatlandı.');continue}}
   if(p.age>32||!p.attrs)continue;let chance=(p.age<24?.11:.045)*quality*(intensity==='high'?1.45:intensity==='low'?.65:1)*(p.professionalism||10)/12;
   let keys=(fdFocusAttrs[focus]||fdFocusAttrs.balanced).filter(k=>Number.isFinite(p.attrs[k])&&p.attrs[k]<20);
-  if(keys.length&&Math.random()<chance){let key=pick(keys);p.attrs[key]++;improved++;if(p.ability<p.potential&&Math.random()<.18){p.ability++;updateValue(p)}}
+  if(keys.length&&Math.random()<chance){let key=pick(keys),before=p.attrs[key];p.attrs[key]++;improved++;if(!S.fdShared)changes.push({id:p.id,name:p.name,attr:key,before,after:p.attrs[key]});if(p.ability<p.potential&&Math.random()<.18){p.ability++;updateValue(p)}}
  }
  t.last={year:S.year,week:S.week,improved,injuries,fitness:team.length?Math.round(team.reduce((n,p)=>n+p.fitness,0)/team.length):0,...(delegated?{delegated:true,focus:delegated.focus,intensity:delegated.intensity,reason:delegated.reason}:{})};
+ if(!S.fdShared)fdTrainingHistoryStore(t,{...t.last,rested,changes});
  if(injuries)log('Antrenman raporu: '+injuries+' sakatlık.');
  if(!S.fdShared)fdMentorWeek(c,S.year*52+S.week,playerById,log);
  for(let id of Object.keys(t.individual))if(playerById(Number(id))?.club!==c.id)delete t.individual[id];
@@ -136,4 +193,4 @@ const fdLifeProfile=playerProfile;
 playerProfile=function(id){fdLifeProfile(id);let p=playerById(id),c=me();if(p&&c&&p.club===c.id)$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Bireysel gelişim planı</h3>'+fdTrainingSelect(id,c.fdTraining?.individual?.[id]||'balanced')+'</div>')};
 
 const fdSportTrainingBefore=fdTrainingPage;
-fdTrainingPage=function(){return fdSportTrainingBefore()+(typeof fdSportPositionPanel==='function'?fdSportPositionPanel(me())+fdSportAcademyPanel(me()):'')};
+fdTrainingPage=function(){return fdSportTrainingBefore()+fdMedicalCenter(me())+fdTrainingWorkspace(me())+(typeof fdSportPositionPanel==='function'?fdSportPositionPanel(me())+fdSportAcademyPanel(me()):'')};

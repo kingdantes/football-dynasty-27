@@ -297,6 +297,10 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
 
  assert.equal(await page.evaluate(()=>JSON.stringify(S.fdRace.bids)),watchBefore);
  await page.getByRole('button',{name:'Antrenman',exact:true}).click();assert(await page.getByText('Bireysel planlar',{exact:true}).isVisible());assert(await page.getByRole('heading',{name:'Yeni mevki eğitimi',exact:true}).isVisible());assert(await page.getByRole('heading',{name:'Altyapı ve genç oyuncu yolu',exact:true}).isVisible());
+ assert(await page.locator('#fdMedicalCenter').isVisible());assert(await page.locator('#fdTrainingWorkspace').isVisible());assert(await page.locator('#fdDevelopmentTrend').isVisible());
+ const recoveryId=await page.evaluate(()=>roster(me().id)[0].id);await page.locator('#fdMedicalCenter select[name=player]').selectOption(String(recoveryId));await page.locator('#fdMedicalCenter select[name=weeks]').selectOption('2');await page.getByRole('button',{name:'Dinlenme planını kaydet',exact:true}).click();assert(await page.evaluate(id=>fdRecoveryRemaining(playerById(id),me().id,S.year*52+S.week)===2,recoveryId));
+ await page.locator('#fdMedicalCenter select[name=player]').selectOption(String(recoveryId));await page.locator('#fdMedicalCenter select[name=weeks]').selectOption('0');await page.getByRole('button',{name:'Dinlenme planını kaydet',exact:true}).click();assert(await page.evaluate(id=>!fdRecoveryActive(playerById(id),me().id,S.year*52+S.week),recoveryId));
+
  await page.getByRole('button',{name:'Yönetim & basın',exact:true}).click();await page.getByRole('button',{name:'Basın toplantısı düzenle',exact:true}).click();await page.locator('#modalContent .feed button').first().click();assert(await page.getByText('Basın toplantısı tamamlandı.',{exact:true}).isVisible());
  await page.getByRole('button',{name:'Milli takımlar',exact:true}).click();assert(await page.locator('#fdNation').isVisible());
  await page.evaluate(()=>{for(let i=0;i<8&&!fdLeagueFixtureNow(me());i++)advance(1)});

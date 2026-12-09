@@ -1214,11 +1214,24 @@ function fdSportRecord(s,clubId,team,year,week){
  x.history=x.history.sort((a,b)=>b.last-a.last||a.player-b.player).slice(0,120);return true;
 }
 function fdSportAcademyRows(players,id){return players.filter(p=>p.fdAcademyOrigin?.club===id).sort((a,b)=>b.potential-a.potential||a.id-b.id)}
+function fdDevelopmentTrendRows(history,clubId,team){
+ const current=new Map(team.map(p=>[p.id,p])),rows=[];
+ for(const r of Array.isArray(history)?history:[]){
+  const p=current.get(r?.player);if(!p||r.club!==clubId||!Array.isArray(r.points))continue;
+  const valid=r.points.filter(q=>Number.isFinite(q.ability)&&Number.isFinite(q.value)&&Number.isInteger(q.year)&&Number.isInteger(q.week)).slice().sort((a,b)=>a.year-b.year||a.week-b.week);if(valid.length<2)continue;
+  const a=valid[0],b=valid.at(-1);rows.push({id:p.id,name:p.name,age:p.age,first:a,last:b,ability:b.ability-a.ability,value:b.value-a.value,samples:valid.length});
+ }
+ return rows.sort((a,b)=>b.ability-a.ability||b.value-a.value||a.id-b.id);
+}
+function fdDevelopmentTrendPanel(c){
+ const rows=fdDevelopmentTrendRows(fdSportData(S)?.history,c.id,roster(c.id)),signed=v=>(v>0?'+':'')+v;
+ return '<details class="card" id="fdDevelopmentTrend"><summary><b>Oyuncu gelişim karşılaştırması</b></summary><p class="muted">Kayıtlı ilk ve son ölçüm karşılaştırılır. Güncel değer veya yetenek tahminiyle eksik eski ölçümler doldurulmaz; en az iki kayıt gerekir.</p>'+(rows.length?table(['Oyuncu','Yaş','Ölçüm aralığı','Yetenek değişimi','Değer değişimi','Ölçüm'],rows.map(q=>({cells:['<button onclick="playerProfile('+q.id+')">'+esc(q.name)+'</button>',q.age,q.first.year+'/H'+q.first.week+' – '+q.last.year+'/H'+q.last.week,signed(q.ability),money(q.value),q.samples]}))):'<p>Henüz karşılaştırılabilir gelişim kaydı yok.</p>')+'</details>';
+}
 function fdSportAcademyPanel(c){
  if(!c||S.fdShared)return '';const own=roster(c.id),alumni=fdSportAcademyRows(S.players,c.id);
  const young=own.filter(p=>p.age<=21).sort((a,b)=>b.potential-a.potential||a.id-b.id);
  const row=p=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',p.age,p.pos,p.ability,p.potential,p.fdMinutes||0,esc(club(p.club)?.name||'Serbest')]});
- return '<section class="card"><h3>Altyapı ve genç oyuncu yolu</h3><p>Mevcut kulübün 21 yaş ve altı oyuncuları ve bu sürümden sonra sezonluk altyapı alımında gerçekten üretilen mezunlar. Ayrı rezerv/U19 ligleri henüz yok.</p><div class="cards">'+metric('Genç oyuncu',young.length)+metric('Aktif mezun',alumni.length)+metric('Altyapı tesisi',(c.facilities?.academy||0)+'/20')+'</div>'+table(['Oyuncu','Yaş','Mevki','Yetenek','Potansiyel','Dakika','Kulüp'],young.map(row))+'<h4>Altyapı mezunları ve eski oyuncular</h4>'+table(['Oyuncu','Yaş','Mevki','Yetenek','Potansiyel','Dakika','Kulüp'],alumni.slice(0,60).map(row))+'</section>';
+ return '<section class="card"><h3>Altyapı ve genç oyuncu yolu</h3><p>Mevcut kulübün 21 yaş ve altı oyuncuları ve bu sürümden sonra sezonluk altyapı alımında gerçekten üretilen mezunlar. Ayrı rezerv/U19 ligleri henüz yok.</p><div class="cards">'+metric('Genç oyuncu',young.length)+metric('Aktif mezun',alumni.length)+metric('Altyapı tesisi',(c.facilities?.academy||0)+'/20')+'</div>'+table(['Oyuncu','Yaş','Mevki','Yetenek','Potansiyel','Dakika','Kulüp'],young.map(row))+'<h4>Altyapı mezunları ve eski oyuncular</h4>'+table(['Oyuncu','Yaş','Mevki','Yetenek','Potansiyel','Dakika','Kulüp'],alumni.slice(0,60).map(row))+'</section>'+fdDevelopmentTrendPanel(c);
 }
 function fdSportPlayerHistory(id){
  const rows=(fdSportData(S)?.history||[]).filter(z=>z.player===id).flatMap(z=>z.points.map(p=>({...p,club:z.club}))).sort((a,b)=>b.year-a.year||b.week-a.week).slice(0,28);
@@ -1300,7 +1313,7 @@ function fdSportAnalysisPanel(c){
 function fdSportWeek(){
  if(!S||S.fdShared)return;const c=me();if(!c)return;const team=roster(c.id),when=S.year*52+S.week;
  const quality=Math.min(100,(c.facilities?.training||10)*3+(c.fdStaff?.find(p=>p.role==='coach')?.rating||40)*.4);
- for(const p of team){if(p.fdPositionCourse&&p.fdPositionCourse.club!==c.id)delete p.fdPositionCourse;else if(fdSportPositionProgress(p,quality))log(p.name+' yeni mevki eğitimini tamamladı.')}
+ for(const p of team){if(p.fdPositionCourse&&p.fdPositionCourse.club!==c.id)delete p.fdPositionCourse;else if(!(typeof fdRecoveryActive==='function'&&fdRecoveryActive(p,c.id,when))&&fdSportPositionProgress(p,quality))log(p.name+' yeni mevki eğitimini tamamladı.')}
  fdSportRecord(S,c.id,team,S.year,S.week);
  const x=fdSportClub(S,c.id);if(!x)return;
  fdSportRefreshInbox(x,team,when,fdSaleOptions,isWindow());
