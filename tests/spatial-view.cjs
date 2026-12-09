@@ -36,3 +36,14 @@ const airborneFrame=V.copy(F.create(teams,4));const nextAir={...airborneFrame,ba
 const small=V.backingSize(360,3),large=V.backingSize(1200,4);assert.equal(small.width,540);assert.equal(large.width,1260);assert.equal(small.height,350);assert.equal(V.backingSize(360,1).width,360);assert.equal(V.backingSize(0,NaN).width,1050);
 const rr=V.recorder(),rs=F.create(teams,17);rs.tick=100;rs.events=Array.from({length:510},(_,i)=>({second:i/100,type:'pass'})).concat([{second:20,type:'shot'},{second:20,type:'goal'}]);V.record(rr,V.copy(rs),rs);assert.equal(rr.pending.length,1);assert.equal(rr.pending[0].event.type,'goal');
 console.log('Spatial display: bounded DPR raster size and chronological event scan passed');
+
+{
+ const normal=F.create(teams,619),quick=F.create(teams,619);
+ for(let half=1;half<=2;half++){
+  while(!normal.halfTime&&!normal.finished)F.step(normal);
+  let n=0;while(!quick.halfTime&&!quick.finished){const steps=V.advancePeriod(quick,999);assert(steps>0&&steps<=120);n+=steps}
+  assert.equal(JSON.stringify(quick),JSON.stringify(normal));assert(n>0);assert.equal(V.advancePeriod(quick),0);
+  if(half===1){assert(F.resume(normal));assert(F.resume(quick))}
+ }
+ assert(quick.finished);console.log('Fast-forward: complete seeded match, exact normal-play state, boundary stop and bounded batches passed');
+}
