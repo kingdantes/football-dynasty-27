@@ -162,3 +162,25 @@ console.log('Spatial live cup: knockout session, pending identity and earlier fi
  const fmt=new Function(slice(matchSource,'function fdReportMinute(','function fdPendingMatches(')+';return fdReportMinute;')();assert.equal(fmt({minute:105,addedMinute:2}),'105+2');assert.equal(fmt({minute:45}),'45');
  console.log('Career report clock: first half, extra-time start and extra-time interval preserved');
 }
+
+{
+ // Execute the real finish/preflight/pending consumer against a minimal weekly scheduler.
+ const check=new Function('assert',`
+ let S={year:2027,week:8,worldVersion:5,manager:{retired:false}},fdLive=null,fdPendingMatch=null,fdSpatialCupIdentity=null,fdSpatialStrict=false;
+ let pair=[1,2],cup={round:2,pair:[1,2]},applied=[],alerts=[],advances=0,skip=false,fail=false;
+ const me=()=>({id:1}),fdLeagueFixtureNow=()=>pair,fdSpatialCupFixture=()=>cup,fdPriorClose=()=>{},render=()=>{},alert=x=>alerts.push(x),console={error(){}};
+ function fdCreateMatch(a,b){return {a:a.id,b:b.id,finished:true,engineModel:'legacy'}}
+ function fdSpatialLeagueResult(){return null}function fdRunMatch(m){return m}
+ function fdApplyMatch(m){if(fail)throw Error('writer failed');applied.push(m)}
+ function advance(){advances++;if(!skip)fdMatchBase({id:1},{id:2});S.week++}
+ `+slice(matchSource,'function fdPendingMatches(','function fdSpatialOpenLive(')+slice(matchSource,'function fdLiveCancel(','const fdPriorAdvance=')+`
+ const result=(extra={})=>({a:1,b:2,year:S.year,week:S.week,finished:true,engineModel:'spatial-v1',...extra});
+ fdLive=result();const first=fdLive;assert(fdLiveFinish());assert.equal(applied.length,1);assert(applied[0]===first);assert.equal(fdPendingMatch,null);assert.equal(fdLive,null);assert(!fdLiveFinish());assert.equal(advances,1);
+ fdLive=result();pair=[2,1];assert(!fdLiveFinish());assert.equal(advances,1);assert.equal(applied.length,1);assert.equal(alerts.length,1);pair=[1,2];
+ fdLive=result();S.manager.retired=true;assert(!fdLiveFinish());assert.equal(advances,1);S.manager.retired=false;
+ fdLive=result({cupId:'cup',cupRound:2});fdSpatialCupIdentity={id:'cup',round:2};assert(fdLiveFinish());assert.equal(applied.length,2);assert.equal(applied[1].cupId,'cup');fdSpatialCupIdentity=null;
+ fdLive=result();skip=true;assert(!fdLiveFinish());assert.equal(fdPendingMatch,null);assert.equal(alerts.length,3);
+ fdLive=result();fdSpatialStrict=true;let rejected=false;try{fdLiveFinish()}catch(e){rejected=true}assert(rejected);assert.equal(fdPendingMatch,null);skip=false;
+ fdLive=result();fail=true;rejected=false;try{fdLiveFinish()}catch(e){rejected=true}assert(rejected);assert.equal(fdPendingMatch,null);assert.equal(applied.length,2);
+ `);check(assert);console.log('Live save receipt: exact league/cup fixture, single consumption, stale/retired guard, missing-consumption and writer-error detection passed');
+}
