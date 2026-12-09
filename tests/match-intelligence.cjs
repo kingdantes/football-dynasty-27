@@ -507,7 +507,7 @@ assert(run('(()=>{const p={pos:"CM",attrs:{Pas:15,Bitiricilik:NaN}},groups={Tekn
 run(slice(analyticsSource,'function fdCompletionAgenda(','function fdCompletionAgendaPanel('));
 assert(run('(()=>{const c={ban:1},team=[{injury:2,fdBan:1,contract:1}],before=JSON.stringify([c,team]),q=fdCompletionAgenda(c,{},team,[{}],[{}]);return q.length===6&&q.every(x=>x.count===1)&&JSON.stringify([c,team])===before})()'));
 
-run(analyticsSource.slice(analyticsSource.indexOf('function fdCompletionItems(')));
+run(slice(analyticsSource,'function fdCompletionItems(','/* Read-only transfer-race overview'));
 assert(run('fdCompletionItems([{id:"audio",scope:["a","b"]},{id:"squad",scope:["c"]}]).map(x=>x.id+":"+x.state).join(",")==="audio-01:excluded,audio-02:excluded,squad-01:unverified"'));
 
 const renewalSource=fs.readFileSync('public/contracts.js','utf8');
