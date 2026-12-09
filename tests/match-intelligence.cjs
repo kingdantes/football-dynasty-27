@@ -309,3 +309,14 @@ run(slice(correctionSrc,'function fdCatalogEvidenceSummary(','function sourceCat
 assert(run('(()=>{const x=fdCatalogEvidenceSummary([{clubs:[{players:[{priorLeague:{apps:8}},{priorLeague:{apps:1}},{}]}]},{clubs:[{players:[{priorLeague:{apps:20}}]}]}]);return x.players===4&&x.records===3&&x.usable===2})()'));
 assert(run('fdCatalogEvidenceSummary([]).players===0'));
 console.log('Global evidence coverage distinguishes records, usable samples and missing data');
+
+// Financial policy is optional for solo careers and does not affect shared or legacy worlds.
+assert(run('fdRecruitPolicyActive({worldVersion:5,fdRecruitPolicy:1})&&!fdRecruitPolicyActive({worldVersion:5,fdRecruitPolicy:1,fdShared:true})&&!fdRecruitPolicyActive({worldVersion:5})&&!fdRecruitPolicyActive({worldVersion:4,fdRecruitPolicy:1})'));
+assert(run('(()=>{const c=economyFixture(),before=JSON.stringify(c),p=fdRecruitFinancialPlan(c,3e7,2e6);return p.mode==="growth"&&p.feeLimit<=c.budget&&p.wageHeadroom>0&&JSON.stringify(c)===before})()'));
+assert(run('fdRecruitFinancialPlan(economyFixture({cash:2e6}),3e7,2e6).feeLimit===0'));
+assert(run('fdRecruitFinancialPlan(economyFixture({debt:1.4e8}),3e7,2e6).mode==="cautious"'));
+assert(run('(()=>{const p=fdRecruitFinancialPlan(economyFixture(),7e7,2e6,1e7,1e7);return p.mode==="cautious"&&p.wageHeadroom===0&&!fdRecruitPlanAllows(p,0,800)})()'));
+assert(run('(()=>{const p=fdRecruitFinancialPlan(economyFixture(),3e7,2e6);return fdRecruitPlanAllows(p,1e6,1000)&&!fdRecruitPlanAllows(p,p.feeLimit+1,1000)&&!fdRecruitPlanAllows(p,0,p.wageHeadroom/12+1)&&!fdRecruitPlanAllows(p,NaN,1000)})()'));
+assert(run('(()=>{const p=fdRecruitFinancialPlan(economyFixture(),3e7,2e6,0,0),q=fdRecruitFinancialPlan(economyFixture(),3e7,2e6,5e6,2e7);return q.wageHeadroom<p.wageHeadroom&&q.q.reserve>=p.q.reserve})()'));
+assert(run('fdRecruitPlanBonus({mode:"growth"},{ability:70,potential:92,age:21},{baseline:65,missing:0})>fdRecruitPlanBonus({mode:"growth"},{ability:70,potential:72,age:29},{baseline:65,missing:0})'));
+console.log('World AI financial strategy: optional scope, solvency, wages, commitments and youth preference passed');
