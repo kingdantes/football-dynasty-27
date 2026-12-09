@@ -191,3 +191,14 @@ console.log('Spatial live cup: knockout session, pending identity and earlier fi
 }
 
 console.log('Solo live transaction: deferred single save, missing/writer/late/validation rollback, season transition and separate transport failure passed');
+
+{
+ const gate=new Function('assert',`
+ let S={worldVersion:5,manager:{retired:false}},fdLive=null,fdPendingMatch=null,renders=0;
+ const render=()=>renders++;
+ `+slice(matchSource,'// Development-only session switch.','function fdSpatialLeagueResult(')+`
+ assert(!fdSpatialCareerEnabled);const raw=JSON.stringify(S);assert(fdSpatialCareerPanel().includes('Fiziksel motoru dene'));assert(fdSpatialCareerToggle());assert(fdSpatialCareerEnabled);assert(fdSpatialCareerPanel().includes('Klasik motora dön'));assert.equal(JSON.stringify(S),raw);assert.equal(renders,1);
+ fdLive={};assert(!fdSpatialCareerToggle());fdLive=null;fdPendingMatch={};assert(!fdSpatialCareerToggle());fdPendingMatch=null;
+ S.fdShared=true;assert(!fdSpatialCareerToggle());assert.equal(fdSpatialCareerPanel(),'');S.fdShared=false;S.worldVersion=4;assert(!fdSpatialCareerToggle());S.worldVersion=5;S.manager.retired=true;assert(!fdSpatialCareerToggle());S.manager.retired=false;assert(fdSpatialCareerToggle());assert(!fdSpatialCareerEnabled);assert.equal(renders,2);
+ `);gate(assert);console.log('Motor choice: explicit session opt-in, immutable save and shared/legacy/live guards passed');
+}
