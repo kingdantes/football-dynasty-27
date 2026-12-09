@@ -91,11 +91,42 @@ function fdMomentRefresh(root,m){
 }
 function fdLivePalette(m){return fdMatchPalette(club(m.sides[0].id)||m.sides[0],club(m.sides[1].id)||m.sides[1])}
 function fdVisualStatus(m,v){const s=m.sides.find(q=>q.id===v.team),p=s?.players?.[v.carrier];return (s?.name||'Başlama')+' · '+(({goal:'Gol',shot:'Şut',possession:'Oyun akışı',turnover:'Top kaybı'})[v.kind]||'Başlama')+(p?' · '+p.name:'')}
+// View-only broadcast controls. No simulation updates or new random draws.
+let fdCameraView='wide',fdPitchNames='carrier',fdFlightAnimation=null,fdFlightKey=null;
+function fdCameraBox(mode,v){
+ if(mode!=='focus')return '0 0 120 80';
+ const x=8+clamp(Number.isFinite(v?.x)?v.x:50,0,100)*1.04,y=8+clamp(Number.isFinite(v?.y)?v.y:50,0,100)*.64;
+ return [clamp(x-39,0,42),clamp(y-26,0,28),78,52].map(n=>n.toFixed(2)).join(' ');
+}
+function fdPassDisplay(m){
+ const d=m.fdChain?.display;
+ if(!d||d.minute!==m.minute||!Array.isArray(d.points)||d.points.length<2||d.points.length>5||!Array.isArray(d.names)||d.names.length!==d.points.length||!d.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=100)))return null;
+ return {points:d.points.map(([x,y])=>[8+x*1.04,8+y*.64]),names:d.names.slice(),key:m.minute+':'+m.fdChain.team+':'+d.points.flat().join(',')};
+}
+function fdPitchName(p){const name=String(p?.name||'').trim().split(/\s+/).pop()||'';return Array.from(name).slice(0,14).join('')}
+function fdCameraControls(){
+ return '<div class="fd-camera-controls"><label>Kamera <select aria-label="Maç kamerası" onchange="fdSetCamera(this.value)"><option value="wide" '+(fdCameraView==='wide'?'selected':'')+'>Tam saha</option><option value="focus" '+(fdCameraView==='focus'?'selected':'')+'>Topa yakın</option></select></label><label>Oyuncu isimleri <select aria-label="Saha oyuncu isimleri" onchange="fdSetPitchNames(this.value)"><option value="carrier" '+(fdPitchNames==='carrier'?'selected':'')+'>Topa sahip</option><option value="all" '+(fdPitchNames==='all'?'selected':'')+'>Tümü</option><option value="none" '+(fdPitchNames==='none'?'selected':'')+'>Kapalı</option></select></label></div>';
+}
+function fdSetCamera(v){if(!['wide','focus'].includes(v)||!fdLive)return;fdCameraView=v;const pitch=$('modalContent').querySelector('.fd-live-pitch');if(pitch)pitch.setAttribute('viewBox',fdCameraBox(v,fdLive.visual))}
+function fdSetPitchNames(v){if(!['carrier','all','none'].includes(v)||!fdLive)return;fdPitchNames=v;const stage=$('modalContent').querySelector('.fd-studio-pitch');if(stage)stage.dataset.names=v}
+function fdStopFlight(){if(fdFlightAnimation)fdFlightAnimation.cancel();fdFlightAnimation=null}
+function fdBroadcastSequence(pitch,m,animate=false){
+ const d=fdPassDisplay(m),path=pitch.querySelector('.fd-chain-trail'),dot=pitch.querySelector('.fd-chain-flight'),label=pitch.closest('.fd-studio-pitch')?.querySelector('.fd-chain-caption');
+ if(!path||!dot||!label)return;
+ const same=fdFlightKey?.match===m&&fdFlightKey?.key===d?.key&&fdFlightKey?.pitch===pitch;
+ if(!same||!animate)fdStopFlight();
+ path.setAttribute('d',d?d.points.map((p,i)=>(i?'L':'M')+p.map(v=>v.toFixed(2)).join(' ')).join(' '):'');
+ label.textContent=d?'Seçilen hücum · '+d.names.join(' → '):'Bu dakikada gösterilebilir pas zinciri yok.';
+ if(!same&&d&&animate&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches&&typeof dot.animate==='function'){
+  fdFlightAnimation=dot.animate(d.points.map((p,i)=>({transform:fdMotionTransform(...p),opacity:i===d.points.length-1?0:1,offset:i/(d.points.length-1)})),{duration:Math.max(90,fdAutoSpeed*.68),easing:'linear',fill:'none'});
+ }
+ fdFlightKey={match:m,key:d?.key,pitch};
+}
 function fdVisualPitch(m){
  const [a,b]=m.sides,v=m.visual||{x:50,y:50,kind:'kickoff'},nodes=[],venue=fdVenueInfo(club(a.id)),colors=fdLivePalette(m),w=fdWeatherScene(m);
- for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],visible=!!p&&!p.red&&!p.injury,[x,y]=fdMotionCoordinates(m,s,i);nodes.push('<g class="fd-motion-player" data-side="'+s.id+'" data-slot="'+i+'" data-player="'+(p?id:'')+'" style="display:'+(visible?'':'none')+';transform:'+fdMotionTransform(x,y)+'"><ellipse cy="1.4" rx="2.7" ry="1.4" fill="#0007"/><circle r="2.45" fill="'+(s===a?colors.home:colors.away)+'" stroke="#142b24" stroke-width=".65"/>'+(s===a?'':'<circle r="3.15" fill="none" stroke="#ffffff" stroke-width=".35" stroke-dasharray="1.2 .7"/>')+'<text y=".75" text-anchor="middle" fill="#10242c" font-size="2.4" font-weight="900">'+(i+1)+'</text><title>'+esc(p?.name||'Boş')+'</title></g>')});
+ for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],visible=!!p&&!p.red&&!p.injury,[x,y]=fdMotionCoordinates(m,s,i);nodes.push('<g class="fd-motion-player" data-side="'+s.id+'" data-slot="'+i+'" data-player="'+(p?id:'')+'" data-carrier="'+(v.team===s.id&&v.carrier!=null&&v.carrier===id&&visible?'true':'false')+'" style="display:'+(visible?'':'none')+';transform:'+fdMotionTransform(x,y)+'"><ellipse cy="1.4" rx="2.7" ry="1.4" fill="#0007"/><circle r="2.45" fill="'+(s===a?colors.home:colors.away)+'" stroke="#142b24" stroke-width=".65"/>'+(s===a?'':'<circle r="3.15" fill="none" stroke="#ffffff" stroke-width=".35" stroke-dasharray="1.2 .7"/>')+'<text y=".75" text-anchor="middle" fill="#10242c" font-size="2.4" font-weight="900">'+(i+1)+'</text><circle class="fd-carrier-ring" r="3.8" fill="none" stroke="#f5d584" stroke-width=".65"/><text class="fd-pitch-name" y="5.7" text-anchor="middle">'+esc(fdPitchName(p))+'</text><title>'+esc(p?.name||'Boş')+'</title></g>')});
  const x=8+v.x*1.04,y=8+v.y*.64;
- return fdVenueBanner(m)+'<div class="fd-match-moment">'+fdMatchMomentHTML(m)+'</div><div class="card fd-visual-card fd-studio-pitch" data-weather="'+w.sky+'" data-light="'+w.light+'" data-event="'+esc(v.kind)+'"><div class="fd-visual-head"><b>MAÇ SAHASI</b><small class="fd-motion-label">'+esc(fdVisualStatus(m,v))+'</small></div><div class="fd-team-legend"><span><i style="background:'+colors.home+'"></i>'+esc(a.name)+' · Ev</span><span><i class="away" style="background:'+colors.away+'"></i>'+esc(b.name)+' · Dep</span></div><svg class="fd-live-pitch" viewBox="0 0 120 80" role="img" aria-label="Canlı şematik futbol sahası · '+fdWeatherLabel(w)+'"><defs><linearGradient id="fdGrass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+(w.light==='day'?'#468c55':w.sky==='rain'?'#296651':'#32794d')+'"/><stop offset="1" stop-color="'+(w.light==='day'?'#286b42':w.sky==='rain'?'#163f35':'#194f36')+'"/></linearGradient></defs><rect width="120" height="80" fill="#10232f"/>'+fdVenueStands(venue.scene,venue.occupancy)+'<rect x="8" y="8" width="104" height="64" rx="1" fill="url(#fdGrass)"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(8+i*10.4)+'" y="8" width="10.4" height="64" fill="'+(i%2?'#ffffff':'#000000')+'" opacity=".075"/>').join('')+'<g fill="none" stroke="#d0e7d3" stroke-width=".38"><rect x="9" y="9" width="102" height="62"/><path d="M60 9V71 M9 20H25V60H9 M111 20H95V60H111 M9 31H15V49H9 M111 31H105V49H111 M9 35H5V45H9 M111 35H115V45H111"/><circle cx="60" cy="40" r="9"/><path d="M25 34Q31 40 25 46M95 34Q89 40 95 46"/></g>'+nodes.join('')+'<g class="fd-motion-ball" style="transform:'+fdMotionTransform(x,y)+'"><circle r="2.1" fill="none" stroke="#fff" opacity=".6" stroke-width=".35"/><circle r="1" fill="#fff" stroke="#172b22" stroke-width=".25"/></g>'+fdWeatherLayer(w)+'</svg><small>Temsili hava ve ışık, yalnızca görsel. Şematik hareketler fiziksel top ve oyuncu takibi değildir.</small></div>';
+ return fdVenueBanner(m)+'<div class="fd-match-moment">'+fdMatchMomentHTML(m)+'</div><div class="card fd-visual-card fd-studio-pitch" data-weather="'+w.sky+'" data-light="'+w.light+'" data-event="'+esc(v.kind)+'" data-names="'+fdPitchNames+'"><div class="fd-visual-head"><b>MAÇ SAHASI</b><small class="fd-motion-label">'+esc(fdVisualStatus(m,v))+'</small></div>'+fdCameraControls()+'<div class="fd-team-legend"><span><i style="background:'+colors.home+'"></i>'+esc(a.name)+' · Ev</span><span><i class="away" style="background:'+colors.away+'"></i>'+esc(b.name)+' · Dep</span></div><svg class="fd-live-pitch" viewBox="'+fdCameraBox(fdCameraView,v)+'" role="img" aria-label="Canlı şematik futbol sahası · '+fdWeatherLabel(w)+'"><defs><linearGradient id="fdGrass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+(w.light==='day'?'#468c55':w.sky==='rain'?'#296651':'#32794d')+'"/><stop offset="1" stop-color="'+(w.light==='day'?'#286b42':w.sky==='rain'?'#163f35':'#194f36')+'"/></linearGradient></defs><rect width="120" height="80" fill="#10232f"/>'+fdVenueStands(venue.scene,venue.occupancy)+'<rect x="8" y="8" width="104" height="64" rx="1" fill="url(#fdGrass)"/>'+Array.from({length:10},(_,i)=>'<rect x="'+(8+i*10.4)+'" y="8" width="10.4" height="64" fill="'+(i%2?'#ffffff':'#000000')+'" opacity=".075"/>').join('')+'<g fill="none" stroke="#d0e7d3" stroke-width=".38"><rect x="9" y="9" width="102" height="62"/><path d="M60 9V71 M9 20H25V60H9 M111 20H95V60H111 M9 31H15V49H9 M111 31H105V49H111 M9 35H5V45H9 M111 35H115V45H111"/><circle cx="60" cy="40" r="9"/><path d="M25 34Q31 40 25 46M95 34Q89 40 95 46"/></g><path class="fd-chain-trail" d="" fill="none" stroke="#f0cb77" stroke-width=".65" stroke-dasharray="1.4 1"/>'+nodes.join('')+'<g class="fd-chain-flight" style="opacity:0"><circle r="1.3" fill="#ffe4a2" stroke="#fff" stroke-width=".3"/></g><g class="fd-motion-ball" style="transform:'+fdMotionTransform(x,y)+'"><circle r="2.1" fill="none" stroke="#fff" opacity=".6" stroke-width=".35"/><circle r="1" fill="#fff" stroke="#172b22" stroke-width=".25"/></g>'+fdWeatherLayer(w)+'</svg><p class="fd-chain-caption" aria-label="Seçilen hücum zinciri"></p><small>Forma üzerindeki sayılar diziliş sırasıdır. Temsili hava ve ışık, yalnızca görsel. Şematik hareketler fiziksel top ve oyuncu takibi değildir.</small></div>';
 }
 function fdBroadcastReplacePanel(root,selector,html){
  const old=root.querySelector(selector);if(!old)return null;
@@ -109,8 +140,8 @@ function fdBroadcastRefresh(m,forceSquad=false){
  const root=$('modalContent'),pitch=root.querySelector('.fd-live-pitch'),v=m.visual||{x:50,y:50,kind:'kickoff'};
  if(!pitch){fdLiveRender();return}
  const duration=Math.max(100,fdAutoSpeed*.82)+'ms',slots=new Map(Array.from(pitch.querySelectorAll('.fd-motion-player'),n=>[n.dataset.side+':'+n.dataset.slot,n]));
- for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],node=slots.get(s.id+':'+i);if(!node)return;node.style.display=!p||p.red||p.injury?'none':'';node.style.transitionDuration=duration;node.style.transform=fdMotionTransform(...fdMotionCoordinates(m,s,i));if(node.dataset.player!==String(p?id:'')){node.dataset.player=p?String(id):'';node.querySelector('title').textContent=p?.name||'Boş'}});
- const stage=pitch.closest('.fd-studio-pitch');if(stage)stage.dataset.event=v.kind;
+ for(const s of m.sides)s.slots.forEach((_,i)=>{const id=s.line[i],p=s.players[id],node=slots.get(s.id+':'+i);if(!node)return;node.style.display=!p||p.red||p.injury?'none':'';node.style.transitionDuration=duration;node.style.transform=fdMotionTransform(...fdMotionCoordinates(m,s,i));if(node.dataset.player!==String(p?id:'')){node.dataset.player=p?String(id):'';node.querySelector('title').textContent=p?.name||'Boş';node.querySelector('.fd-pitch-name').textContent=fdPitchName(p)}node.dataset.carrier=String(!!p&&!p.red&&!p.injury&&v.team===s.id&&v.carrier===id)});
+ const stage=pitch.closest('.fd-studio-pitch');if(stage)stage.dataset.event=v.kind;pitch.setAttribute('viewBox',fdCameraBox(fdCameraView,v));fdBroadcastSequence(pitch,m,fdAutoTimer!==null);
  fdMomentRefresh(root,m);
  fdBroadcastControlsRefresh();
  const ball=pitch.querySelector('.fd-motion-ball');if(ball){ball.style.transform=fdMotionTransform(8+v.x*1.04,8+v.y*.64);ball.style.transitionDuration=Math.max(100,fdAutoSpeed*.82)+'ms'}
@@ -139,8 +170,8 @@ fdLiveStep=function(n){
  fdRunMatch(m,end);fdBroadcastAfterStep(m);
 };
 const fdV10Cancel=fdLiveCancel,fdV10Finish=fdLiveFinish;
-fdLiveCancel=function(){fdStopAuto();fdV10Cancel()};
-fdLiveFinish=function(){fdStopAuto();fdV10Finish()};
+fdLiveCancel=function(){fdStopFlight();fdStopAuto();fdV10Cancel()};
+fdLiveFinish=function(){fdStopFlight();fdStopAuto();fdV10Finish()};
 fdLiveSub=function(){
  const m=fdLive;if(!m||m.finished)return;fdLivePauseForDecision();
  const s=m.sides.find(x=>x.mine),out=$('fdSubOut'),incoming=$('fdSubIn'),error=$('fdLiveError');
@@ -224,7 +255,7 @@ const fdStudioRenderBefore=fdLiveRender;
 fdLiveRender=function(){
  const m=fdLive;if(!m)return;const el=$('modalContent'),same=fdStudioView.match===m;
  const scroll=same?el.scrollTop||0:0,priorOut=same?$('fdSubOut')?.value:null,priorIn=same?$('fdSubIn')?.value:null;
- fdStudioSync(m);fdStudioRenderBefore();
+ fdStudioSync(m);fdStopFlight();fdStudioRenderBefore();const pitch=el.querySelector('.fd-live-pitch');if(pitch)fdBroadcastSequence(pitch,m,false);
  if(same&&$('fdSubOut')&&priorOut!==null&&Array.from($('fdSubOut').options).some(o=>o.value===priorOut))$('fdSubOut').value=priorOut;
  fdLiveRefreshSub();if(same&&$('fdSubIn')&&priorIn!==null&&Array.from($('fdSubIn').options).some(o=>o.value===priorIn))$('fdSubIn').value=priorIn;
  if(Number.isFinite(scroll))el.scrollTop=scroll;
