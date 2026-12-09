@@ -129,7 +129,7 @@ const fdOldProfile=playerProfile;
 playerProfile=function(id){
  fdOldProfile(id);const p=playerById(id);if(!p)return;
  const hero=$('modalContent').querySelector('.fd-player-hero'),d=fdCardIdentity(p);
- if(hero){hero.dataset.role=d.role;hero.dataset.tier=d.tier}
+ if(hero){hero.dataset.role=d.role;hero.dataset.tier=d.tier;hero.querySelector('.fd-player-avatar')?.insertAdjacentHTML('beforeend',fdAvatarArt(p));hero.querySelector('.fd-player-identity')?.insertAdjacentHTML('beforeend','<small class="fd-profile-avatar-label">Temsili avatar · gerçek futbolcu fotoğrafı değildir.</small>')}
  $('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Yetenek ve mevki raporu</h3><p>Mevcut '+fdStars(p.ability)+' · Potansiyel '+fdStars(p.potential)+'</p>'+fdPosChips(p)+'<small>Yıldızlar 0–100 oyun puanlarının 0–5 ölçeğine dönüşümüdür. Mevki uyumu simülasyon tahminidir.</small></div>'+fdPlayerHealth(p)+(p.club===S.manager.club?'<button onclick="closeModal();fdSelect('+p.id+')">Taktik sahası için seç</button>':''));
 };
 function fdInstructions(){return S.fdInstructions||(S.fdInstructions={press:'normal',tempo:'normal',width:'normal'})}
@@ -157,8 +157,18 @@ function fdCardIdentity(p){
  const tier=ability===null?'unknown':ability>=85?'elite':ability>=70?'advanced':ability>=55?'established':'development';
  return {role,ability,potential,tier,label:{keeper:'KALECİ',defense:'SAVUNMA',midfield:'ORTA SAHA',attack:'HÜCUM'}[role]};
 }
+// Fictional shared avatars, selected only from a stable game identity, never ethnicity, nationality or real appearance.
+function fdAvatarIndex(p){
+ const key=String(p.sourceKey||('game:'+p.id));let h=2166136261;
+ for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);
+ h^=h>>>16;return ((h>>>0)%12)+1;
+}
+function fdAvatarArt(p){
+ const n=String(fdAvatarIndex(p)).padStart(2,'0');
+ return '<span class="fd-avatar-art" data-avatar="'+n+'" aria-hidden="true" style="background-image:url(assets/avatars/avatar-'+n+'.webp)"></span>';
+}
 function fdCardShowcase(p,d){
- return '<div class="fd-card-showcase"><div class="fd-card-score"><small>YETENEK</small><strong>'+ (d.ability??'—')+'</strong><span>PT '+(d.potential??'—')+'</span></div>'+fdPlayerKit(p)+'<div class="fd-card-role"><strong>'+esc(p.pos||'—')+'</strong><small>'+d.label+'</small></div></div>';
+ return '<div class="fd-card-showcase"><div class="fd-card-score"><small>YETENEK</small><strong>'+ (d.ability??'—')+'</strong><span>PT '+(d.potential??'—')+'</span></div><div class="fd-avatar-frame">'+fdPlayerKit(p)+fdAvatarArt(p)+'</div><div class="fd-card-role"><strong>'+esc(p.pos||'—')+'</strong><small>'+d.label+'</small></div><small class="fd-avatar-disclaimer">TEMSİLİ AVATAR</small></div>';
 }
 function fdRosterDesk(c,players,line,bench){
  const groups=['start','bench','reserve','unavailable'],counts=Object.fromEntries(groups.map(k=>[k,players.filter(p=>fdRosterGroup(p,line,bench)===k).length]));
