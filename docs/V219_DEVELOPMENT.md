@@ -22,3 +22,6 @@ Lower shot frequency via possession and decision criteria, distance/pressure-sen
 
 ### Contact laws and marking
 Spatial close-contact fouls, location-based penalty decisions, yellow and second-yellow/direct red, dismissed actors removed from active play, simplified seven-player abandonment, penalty shot after taker movement, offside involvement from the pass-time snapshot, unique man-mark assignments and bounded support-space choices. Experimental law model: no advantage, no full restart laws or encroachment, no full offside interference law; pass selection still generally avoids offside targets. No integration with production career accounting.
+
+### Isolated real-time broadcast laboratory
+The live match controls expose a local-only experimental dialog, starting a separate 0:0 match with copied current squads and tactics. Canvas draws the actual fixed-step kernel positions and interpolates between snapshots; no scripted pass trajectory, independent score overlay or career write. Fixed-step accumulator with 12-step frame cap, explicit play/pause, 1/5/10/20×, visibility pause, cleanup and measured drawing-loop cadence. Browser test added for actual advancement and unchanged career snapshot. Full integration, realistic restarts, replay and device FPS validation remain open. No release label change.

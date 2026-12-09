@@ -23,7 +23,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  });
  await page.setContent(html.replace('<head>','<head><base href="https://fd-art.test/">'));
  await page.addStyleTag({path:'public/tactics.css'});
- for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/spatial-engine.js','public/football-depth.js','public/foundation.js'])await page.addScriptTag({path:p});
+ for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/spatial-engine.js','public/spatial-view.js','public/football-depth.js','public/foundation.js'])await page.addScriptTag({path:p});
  const art=await page.evaluate(async(names)=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve({name,w:img.naturalWidth,h:img.naturalHeight});img.onerror=()=>resolve({name,w:0,h:0});img.src='assets/cinematic/'+name+'.webp'}))),scenes);
  assert(art.every(x=>x.w===768&&x.h>=341),'All twelve original assets must decode');
  const portraits=await page.evaluate(async names=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===192&&img.naturalHeight===192);img.onerror=()=>resolve(false);img.src='assets/avatars/'+name}))),avatars);
@@ -344,6 +344,12 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await page.setViewportSize({width:1280,height:900});
  await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
  assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.locator('.fd-live-pitch circle').count()>10);
+ await page.evaluate(()=>window.__labCareer=JSON.stringify(fdLive));await page.getByRole('button',{name:'Fiziksel maç laboratuvarı (deneysel)',exact:true}).click();
+ const lab=page.getByRole('dialog',{name:'Deneysel fiziksel maç laboratuvarı'});assert(await lab.isVisible());assert(await lab.locator('canvas').isVisible());
+ await lab.getByRole('button',{name:'Oynat',exact:true}).click();await page.waitForFunction(()=>FDSpatialView.status()?.tick>=3);await lab.getByRole('button',{name:'Duraklat',exact:true}).click();
+ const paused=await page.evaluate(()=>FDSpatialView.status().tick);assert(await page.evaluate(()=>JSON.stringify(fdLive)===__labCareer&&!FDSpatialView.status().playing));await page.waitForTimeout(120);assert.equal(await page.evaluate(()=>FDSpatialView.status().tick),paused);
+ await lab.getByRole('button',{name:'Denemeyi kapat',exact:true}).click();assert(await page.evaluate(()=>FDSpatialView.status()===null&&JSON.stringify(fdLive)===__labCareer));assert(await page.locator('.fd-live-pitch').isVisible());
+
  assert(await page.evaluate(()=>{const raw=JSON.stringify(fdLive),s=FDSpatial.fromMatch(fdLive,42);for(let i=0;i<50;i++)FDSpatial.step(s);return s.players.length===fdLive.sides.reduce((n,q)=>n+q.line.filter(id=>q.players[id]&&!q.players[id].red&&!q.players[id].injury).length,0)&&s.tick===50&&JSON.stringify(fdLive)===raw}));
 
  assert(await page.evaluate(()=>{const m=fdLive,side=m.sides[0],ids=side.line.filter(id=>id!=null).slice(0,2);if(ids.length!==2)return false;const raw=JSON.stringify(m),fixture={...m,minute:3,visual:{team:side.id,x:60,y:45,kind:'possession',carrier:ids[1]},shotLog:[],fdChain:{team:side.id,display:{minute:3,ids,points:[[25,40],[55,45]],names:ids.map(id=>side.players[id].name)}}},pitch=document.querySelector('.fd-live-pitch'),ball=pitch.querySelector('.fd-motion-ball'),before=ball.style.transform;fdBroadcastSequence(pitch,fixture,true);const first=fdFlightAnimation?.effect?.getKeyframes()?.[0],ok=!!first&&first.offset===0&&fdActorAnimations.length===m.sides.reduce((sum,s)=>sum+s.line.filter(id=>s.players[id]&&!s.players[id].red&&!s.players[id].injury).length,0);fdStopFlight();ball.style.transform=before;fdBroadcastSequence(pitch,m,false);return ok&&fdActorAnimations.length===0&&JSON.stringify(m)===raw}));

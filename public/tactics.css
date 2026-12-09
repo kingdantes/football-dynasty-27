@@ -626,3 +626,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 
 /* Continuous view: a single synchronized visual timeline, no whole-team march. */
 .fd-motion-player,.fd-motion-ball{transform-origin:0 0;transform-box:view-box}
+
+/* Isolated spatial match laboratory — development only. */
+.fd-spatial-lab{width:min(960px,96vw);max-width:96vw;max-height:94vh;overflow:auto;background:#101f25;color:#e5eee8;border:1px solid #4f7268;border-radius:15px;padding:clamp(10px,2vw,22px);box-shadow:0 24px 80px #0009}
+.fd-spatial-lab::backdrop{background:#071215d9}.fd-spatial-lab header,.fd-lab-meta,.fd-lab-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.fd-spatial-lab h2{margin:4px 0}.fd-spatial-lab header small{color:#a9c8b5;letter-spacing:.08em}.fd-lab-warning{font-size:.8rem;color:#e2c88c}.fd-lab-score{text-align:center;font-weight:800;font-size:clamp(1rem,2.6vw,1.8rem);padding:12px;background:#0a161d;border-radius:9px}.fd-lab-meta{font-size:.8rem;color:#c5ddd2;padding:7px 0}.fd-spatial-lab canvas{display:block;width:100%;height:auto;border-radius:8px;border:1px solid #73988a;max-height:55vh;object-fit:contain;background:#16382a}.fd-lab-controls{margin-top:12px;justify-content:flex-start}.fd-spatial-lab [data-event]{min-height:1.3em;color:#dec991}
