@@ -177,7 +177,7 @@ newGame=function(){
  save=()=>{};render=()=>{};
  try{oldNewGame()}finally{window.fdCreatingReal=false;save=oldSave;render=oldRender}
  if(!S)return;
- S.worldVersion=5;S.leagueConfig=activeWorld.map(l=>[l.country,l.tier,l.name]);S.dataRelease=sourceWorld.asOf;S.worldMode='max';S.fdRecruitPolicy=1;
+ S.worldVersion=5;S.leagueConfig=activeWorld.map(l=>[l.country,l.tier,l.name]);S.dataRelease=sourceWorld.asOf;S.worldMode='max';S.fdRecruitPolicy=1;S.fdMarketPricing=1;
  save();render();
 };
 valid=function(x){
@@ -222,7 +222,7 @@ function sourceCatalog(){
 const oldWorld=world;
 world=function(){return oldWorld()+sourceCatalog()};
 const oldFinance=finance;
-finance=function(){const c=me();if(!c)return oldFinance();return oldFinance()+'<div class="card"><h3>Kulüp bilgileri</h3><p>'+esc(c.stadium||'Stadyum bilgisi yok')+' · '+esc(c.city||'')+'</p><p>Kaynak başlangıç teknik direktörü: '+esc(c.initialCoach||'Bilinmiyor')+'</p><p>'+crest(c)+'</p>'+facilityPanel(c)+'</div>'+fdRecruitPolicyPanel(c)};
+finance=function(){const c=me();if(!c)return oldFinance();return oldFinance()+'<div class="card"><h3>Kulüp bilgileri</h3><p>'+esc(c.stadium||'Stadyum bilgisi yok')+' · '+esc(c.city||'')+'</p><p>Kaynak başlangıç teknik direktörü: '+esc(c.initialCoach||'Bilinmiyor')+'</p><p>'+crest(c)+'</p>'+facilityPanel(c)+'</div>'+fdRecruitPolicyPanel(c)+fdMarketPricingPanel()};
 // Read-only player dossier. No re-rating, no additional save fields.
 function fdProfileAttributeRows(p,group){
  return (attrGroups[group]||[]).map(name=>{const raw=p.attrs?.[name],value=typeof raw==='number'&&Number.isFinite(raw)&&raw>=1&&raw<=20?raw:null;return {name,value}});
@@ -251,6 +251,7 @@ const oldPlayerProfile=playerProfile;
 playerProfile=function(id){
  oldPlayerProfile(id);let p=playerById(id);if(!p)return;
  const el=$('modalContent');fdUpgradeProfileAttributes(el,p);
+ if(fdMarketPricingActive(S))el.insertAdjacentHTML('beforeend',fdMarketQuotePanel(p));
  if(p.dataSource!=='real-source')return;
  const notice=el.querySelector('.notice');
  if(notice)notice.innerHTML='Gerçek kaynak oyuncusu · <a target="_blank" rel="noopener noreferrer" href="'+safeLink(p.sourceURL)+'">Kaynak kaydı</a>. Yetenek, potansiyel, kişilik, maaş, değer, kesin mevki, kilo ve ayak simülasyon tahminidir. '+(!p.birthDate?'Doğum tarihi bilinmiyor; yaş tahmini. ':'')+(!p.heightVerified?'Boy tahmini. ':'')+'Diller simülasyon tahminidir; doğrulanmış dil bilgisi değildir.';
@@ -258,6 +259,39 @@ playerProfile=function(id){
  el.insertAdjacentHTML('beforeend','<div class="card"><h3>Özelliklerin veri dayanağı</h3><p>'+ (p.fdAttributeModel===2?'Küresel mevki modeli v2 · 1–20 puanlar oyun tahminidir.':'Önceki kariyer modeli · mevcut gelişim korunuyor.')+'</p><p>Mevki: '+(p.fdPositionSource==='source-specific'?'Kaynakta ayrıntılı':p.fdPositionSource==='role-estimate'?'Geniş kaynak rolünden tahmin':'Önceki/özel kaynak düzeltmesi')+'</p>'+(e?'<p>2025/26 aynı kulüpte kaynak lig kaydı: '+e.apps+' maç · '+(e.goals??'bilinmiyor')+' gol · '+(e.assists??'bilinmiyor')+' asist. '+(e.apps>=8?'Sınırlı performans kalibrasyonunda kullanıldı.':'Örneklem düşük; gol/asist kalibrasyonu yapılmadı.')+'</p>':'<p>Eşleşen geçmiş lig kaydı yok; mevki ve kulüp gücü tahmini kullanılıyor.</p>')+'</div>');
  el.insertAdjacentHTML('beforeend','<p>Kaynak mevki: '+esc(p.sourcePosition||'Bilinmiyor')+' · Uyruk: '+esc(p.sourceNationality||'Bilinmiyor')+' · Doğum yeri: '+esc(p.birthplace||'Bilinmiyor')+' · Forma: '+esc(p.shirt||'Bilinmiyor')+'</p>');
 };
+// Price is a simulated seller demand, separate from the player's market-value estimate.
+function fdMarketPricingActive(s){return !!s&&!s.fdShared&&s.worldVersion===5&&s.fdMarketPricing===1}
+function fdSellerQuote(p,c,week){
+ if(!p||!p.club||!Number.isFinite(p.value)||p.value<=0)return {fee:0,months:0,contractFactor:0,importance:0,pressure:0};
+ const months=Math.max(0,(Number(p.contract)||0)*12-Math.floor(Math.max(0,(Number(week)||1)-1)*12/52));
+ const contractFactor=months<=6?.52+months*.035:months<=12?.73+(months-6)*.045:1+Math.min(.26,(months-12)*.009);
+ const gap=Math.max(0,(p.potential??p.ability)-p.ability),quality=c?.quality??p.ability;
+ const exposure=fdMarketExposure(p,c?.stats?.p||0);
+ const importance=Math.max(-.08,Math.min(.22,(p.ability-quality)*.012+(exposure-.55)*.22+(p.fdTerm?.role==='star'?.05:0)));
+ const upside=Math.min(.12,gap*.006)*Math.min(1,months/18);
+ const revenue=Math.max(1,c?.revenue||1);
+ const pressure=c?Math.min(.16,Math.max(0,(c.debt/revenue-1)*.10)+Math.max(0,.08-c.cash/revenue))||0:0;
+ const factor=Math.max(.38,Math.min(1.60,contractFactor+importance*Math.min(1,months/18)+upside-pressure));
+ return {fee:Math.max(10000,Math.round(p.value*factor/10000)*10000),months,contractFactor,importance,pressure};
+}
+const fdLegacyAsking=asking;
+asking=function(p){
+ if(!fdMarketPricingActive(S))return fdLegacyAsking(p);
+ return fdSellerQuote(p,club(p.club),S.week).fee;
+};
+function fdMarketPricingSet(enabled){
+ if(!S||S.fdShared||S.worldVersion!==5||!me()||S.manager.retired)return;
+ S.fdMarketPricing=enabled?1:0;commit(enabled?'Dinamik bonservis beklentisi etkin.':'Önceki bonservis beklentisi etkin.');
+}
+function fdMarketPricingPanel(){
+ if(!S||S.fdShared||S.worldVersion!==5)return '';
+ const active=fdMarketPricingActive(S);
+ return '<div class="card"><h3>Dinamik bonservis beklentisi</h3><p>'+(active?'Etkin':'Kapalı')+' · Sözleşme ayı, kadro önemi, potansiyel, lig kullanım oranı ve satıcının mali baskısı talep edilen bonservisi etkiler. Piyasa değerini otomatik değiştirmez.</p><p class="muted">Kalıcı satın alma ve AI alım fiyatlarına uygulanır. Satış teklifleri, kiralık ve ön sözleşme kuralları ayrı kalır. Gerçek piyasa fiyatı değildir.</p><button onclick="fdMarketPricingSet('+(!active)+')">'+(active?'Önceki fiyat modeline dön':'Dinamik fiyat modelini etkinleştir')+'</button></div>';
+}
+function fdMarketQuotePanel(p){
+ const q=fdSellerQuote(p,club(p.club),S.week);
+ return '<div class="card"><div class="fd-elite-eyebrow">TRANSFER ANALİZİ</div><h3>Bonservis beklentisi</h3><div class="cards">'+metric('Tahmini piyasa değeri',money(p.value))+metric('Kalıcı transfer talebi',money(q.fee))+metric('Kalan sözleşme',q.months+' ay')+'</div><p class="muted">'+(!p.club?'Serbest oyuncu: bonservis yok; maaş ve imza giderleri ayrı.': 'Sözleşme katsayısı '+q.contractFactor.toFixed(2)+' · Kadro önemi etkisi '+(q.importance>=0?'+':'')+Math.round(q.importance*100)+' puan (kalan süreye bağlı) · Mali baskı indirimi '+Math.round(q.pressure*100)+' puan. Serbest kalma maddesi ve görüşme koşulları ayrıca uygulanır.')+'</p></div>';
+}
 // AI recruitment: both solo and shared worlds use the same needs-based ranking.
 const fdRecruitPositions=[...new Set(POS)];
 function fdRecruitNeed(buyer,team,pos){
