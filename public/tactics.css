@@ -358,3 +358,12 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-motion-ball{transition-timing-function:linear}
 :root[data-fd-theme=contrast] .fd-weather-rain{display:none}
 @media(prefers-reduced-motion:reduce){.fd-motion-player,.fd-motion-ball{transition:none!important}}
+
+/* Actual match instructions, not speculative opponent commentary. */
+.fd-coach-duel{border-top:1px solid var(--line);margin-top:15px;padding-top:12px}
+.fd-coach-duel h4{margin:0 0 10px;font-size:14px}
+.fd-coach-duel-side{border:1px solid var(--line);background:var(--surface);padding:9px;border-radius:8px;margin-bottom:7px;min-width:0}
+.fd-coach-duel-side b,.fd-coach-duel-side small{display:block;overflow-wrap:anywhere}
+.fd-coach-duel-side small{color:var(--mut);line-height:1.4;margin-top:7px}
+.fd-coach-duel-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.fd-coach-duel-chips span{border:1px solid var(--line);border-radius:4px;padding:3px 5px;font-size:10px;color:var(--text)}
