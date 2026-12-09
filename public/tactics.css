@@ -586,3 +586,5 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 #fdMain>[tabindex="-1"]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .fd-section-bottom{display:block;margin:16px auto 4px;font-size:12px}
 @media(max-width:760px){.fd-section-index{padding:10px}.fd-section-results{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.fd-section-results button{min-height:42px}#fdMain>section.card,#fdMain>div.card,#fdMain>details.card{scroll-margin-top:12px}}
+
+.fd-live-pair{margin:12px 0;padding:12px;border:1px solid var(--accent);border-radius:12px;background:rgba(127,150,170,.06)}.fd-live-pair>div{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.fd-live-pair>div b{flex:1 1 150px}.fd-live-pair>div small{color:var(--mut)}

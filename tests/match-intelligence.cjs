@@ -681,3 +681,6 @@ console.log('Workspace section search: Turkish accent/case normalization, multiw
 run(slice(fs.readFileSync('public/index.html','utf8'),'function fdSectionRows(','function fdSectionIndexRefresh('));
 assert(run('fdSectionRows(null).length===0&&fdSectionRows({}).length===0&&fdSectionRows({children:[]}).length===0&&fdSectionRows({children:[],querySelector(){}}).length===0'));
 console.log('Section directory tolerates DOM-free simulation harnesses');
+
+assert(run('(()=>{const rows=[{slot:0,out:1,outName:"A",gain:20,priority:30,reasons:["Yorgunluk"]},{slot:1,out:2,outName:"B",gain:19,priority:29,reasons:["Yorgunluk"]}],choices=[[{id:3,name:"C",gain:20,fit:100},{id:4,name:"D",gain:17,fit:100}],[{id:3,name:"C",gain:19,fit:100}]],raw=JSON.stringify([rows,choices]),q=fdLivePairPick(rows,i=>choices[i],2);return q.moves[0].inId===4&&q.moves[1].inId===3&&fdLivePairPick(rows,i=>choices[i],1)===null&&fdLivePairPick(rows,i=>[choices[i][0]],2)===null&&JSON.stringify([rows,choices])===raw})()'));
+console.log('Pair substitution advice: distinct incoming players, remaining substitution limit, non-mutating selection passed');
