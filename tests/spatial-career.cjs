@@ -40,7 +40,10 @@ assert.equal(run('S.players.reduce((n,p)=>n+(p.fdOnTarget||0),0)'),run('fdExactR
 assert.equal(run('S.players.reduce((n,p)=>n+(p.fdAssists||0),0)'),run('fdExactResult.sides.reduce((n,s)=>n+s.assists,0)'));
 assert.equal(run('S.players.reduce((n,p)=>n+p.fdXg,0)>0'),true);
 const first=run('JSON.stringify(S.last[0])');run('reset();fdMatchBase(club(1),club(2))');assert.equal(run('JSON.stringify(S.last[0])'),first);
+assert.equal(run('fdSpatialCareerAudit().attempts'),2);assert.equal(run('fdSpatialCareerAudit().successes'),2);assert.equal(run('fdSpatialCareerAudit().fallbacks'),0);
 run('fdSpatialCareerSetEnabled(false)');assert.equal(run('fdSpatialLeagueResult(fixture())'),null);
+run('reset();fdSpatialCareerSetEnabled(true,true)');let strictRejected=false;try{run('fdSpatialLeagueResult({...fixture(),sides:[{id:1,mine:true},{id:2}]})')}catch(e){strictRejected=true}assert(strictRejected);assert.equal(run('fdSpatialCareerAudit().fallbacks'),1);assert.equal(run('S.last.length'),0);
+run('fdSpatialCareerSetEnabled(true)');assert.equal(run('fdSpatialLeagueResult({...fixture(),sides:[{id:1,mine:true},{id:2}]})'),null);assert.equal(run('fdSpatialCareerAudit().fallbacks'),1);run('fdSpatialCareerSetEnabled(false)');console.log('Spatial strict gate: missing result cannot silently pass CI; ordinary fallback remains available');
 console.log('Spatial opt-in league integration: real result application, points, goals, player season statistics, deterministic seed and scope guards passed');
 
  // Actual physical interactive session: stale, unfinished and duplicate result protection.
