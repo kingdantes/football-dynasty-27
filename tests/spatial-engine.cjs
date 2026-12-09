@@ -106,3 +106,10 @@ let n=0;while(cornerGame.restart&&n++<600)F.step(cornerGame);assert(!cornerGame.
 const fk=F.create(spInput,13);F.stop(fk,'freeKick',0,79,34);const ft=F.setPieceTaker(fk,fk.restart),fp=F.setPiecePlan(fk,fk.restart,ft);assert(fp.direct);assert.equal(ft.id,107);assert.equal(fp.plan.size,6);for(const [key,point] of fp.plan){if(key===ft.key||fk.players.find(p=>p.key===key).pos==='GK')continue;assert(Math.hypot(point.x-fp.spot.x,point.y-fp.spot.y)>=9.15)}
 const throwGame=F.create(spInput,11);F.stop(throwGame,'throw',0,45,0);n=0;while(throwGame.restart&&n++<600)F.step(throwGame);assert.equal(throwGame.ball.flight?.setPiece,'throw');assert.equal(throwGame.ball.flight?.offsideKeys.length,0);
 console.log('Spatial set pieces: active priority fallback, corner setup, aerial delivery, free kick wall and throw exemption passed');
+
+// Contact correction is bounded by the original step distance, deterministic and strength-sensitive.
+const c1={key:'0:1',id:1,team:0,x:50,y:34,strength:18,fitness:90,acceleration:10},c2={key:'1:2',id:2,team:1,x:50.2,y:34,strength:5,fitness:90,acceleration:10};
+const prev=new Map([c1,c2].map(q=>[q.key,{x:q.x,y:q.y,speed:F.speed(q)}]));F.contactPositions([c1,c2],prev,c1.key);assert(c2.x-c1.x>.2);assert(Math.abs(c1.x-50)<Math.abs(c2.x-50.2));for(const q of [c1,c2])assert(Math.hypot(q.x-prev.get(q.key).x,q.y-prev.get(q.key).y)<=prev.get(q.key).speed*F.DT+1e-8);
+assert(F.shieldChance({strength:18,balance:18,control:18},{strength:7,tackling:7})>F.shieldChance({strength:7,balance:7,control:7},{strength:18,tackling:18}));
+const contactGame=F.create(input,983);for(let i=0;i<4500;i++)F.step(contactGame);for(let team=0;team<2;team++){const rows=F.performanceReport(contactGame,team);for(const k of ['duelsWon','shields','tackles','passes','completed','shots'])assert.equal(rows.reduce((n,r)=>n+r[k],0),contactGame.stats[team][k]);assert(contactGame.stats[team].duelsWon>=contactGame.stats[team].shields);}
+console.log('Spatial contact: bounded separation, stronger carrier shielding, simultaneous targets and duel accounting passed');

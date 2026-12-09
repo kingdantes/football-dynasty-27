@@ -67,3 +67,6 @@ Separate keeper holds from parries using control, anticipation, incoming speed a
 
 ### Physical set-piece organization
 Copy selected penalty/free-kick/corner priorities into isolated teams, choose only active eligible takers, fall back by relevant skills. Corners use actual corner location and organized aerial delivery; direct free kicks set a four-player wall; penalties wait for coordinated positioning; throw-ins and goal kicks use explicit passes. Corner/throw/goal-kick direct receipt offside exemption. Counts and physical trajectories tested. Simplified restarts still omit full encroachment, goalkeeper goal-line details, throw animation, wall collisions and complete indirect-kick laws. No release or career accounting changes.
+
+### Bounded actor contact and shielding
+Same-frame tactical targets are computed before movement. Deterministic two-pass soft-body separation respects pre-step speed budget and pitch bounds; strength and ball shielding alter contact resistance. Actual tackles, successful shields and duel wins are separately counted in actor/team ledgers. Skill adapter now includes strength and balance. Source engine/display regressions passed. Set-piece contact, hard-body collision, injury and full foul-law calibration remain open. No release.
