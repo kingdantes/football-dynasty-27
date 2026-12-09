@@ -1756,6 +1756,7 @@ function fdRaceToggle(id){
  else {if(x.watch.length>=8){$('fdRaceStatus').textContent='En fazla sekiz hedef takip edilebilir.';return}x.watch.push(id)}
  // Already issued AI bids remain valid even when the user stops tracking.
  save();const n=$('fdRacePanel');if(n)n.outerHTML=fdRacePanel(p,c);
+ const desk=$('fdRaceDesk');if(desk)desk.outerHTML=fdRaceDeskPanel(c);
 }
 function fdRacePanel(p,c){
  const x=fdRaceData(S);if(S.fdShared||S.worldVersion!==5)return '';
@@ -1770,3 +1771,32 @@ offerDialog=function(id){fdRaceOfferBefore(id);const p=playerById(id),c=me();if(
 function fdCompletionItems(systems){
  return systems.flatMap(system=>system.scope.map((label,i)=>({id:system.id+'-'+String(i+1).padStart(2,'0'),system:system.id,label,state:system.id==='audio'?'excluded':'unverified'})));
 }
+
+
+/* Read-only transfer-race overview; removal never cancels an already issued bid. */
+function fdRaceDeskRows(x,clubId,find,current){
+ if(!x||!Array.isArray(x.watch))return [];
+ return [...new Set(x.watch)].filter(id=>Number.isSafeInteger(id)&&id>0).map(id=>{
+  const p=find(id),state=!p?'missing':p.club===clubId?'owned':'active';
+  const bids=state==='active'?current(p):[];
+  return {id,p:p||null,state,bids};
+ }).sort((a,b)=>b.bids.length-a.bids.length||a.id-b.id);
+}
+function fdRaceRemoveWatch(x,id){
+ if(!x||!Array.isArray(x.watch)||!Number.isSafeInteger(id)||id<=0||!x.watch.includes(id))return false;
+ x.watch=x.watch.filter(q=>q!==id);return true;
+}
+function fdRaceDeskRemove(id){
+ const c=me();if(!c||!S||S.fdShared||S.manager.retired||fdEliteBlocked())return;
+ if(!fdRaceRemoveWatch(fdRaceData(S),id))return;
+ save();const n=$('fdRaceDesk');if(n)n.outerHTML=fdRaceDeskPanel(c);
+}
+function fdRaceDeskPanel(c){
+ if(!c||!S||S.fdShared||S.worldVersion!==5)return '';
+ const rows=fdRaceDeskRows(fdRaceData(S),c.id,playerById,p=>fdRaceCurrent(p,c));
+ const count=rows.reduce((n,r)=>n+r.bids.length,0);
+ return '<section class="card fd-transfer-plan" id="fdRaceDesk"><div class="fd-kicker">TRANSFER REKABETİ</div><h3>Transfer takip masası</h3><div class="cards">'+metric('Takip edilen hedef',rows.length+'/8')+metric('Geçerli rakip teklif',count)+'</div><p class="muted">Rakip kulüpler yalnızca kendi gerçek AI transfer seçimleri sonucunda teklif verir. Takip listesinden çıkarmak mevcut rakip teklifi iptal etmez.</p>'+
+ (rows.length?table(['Futbolcu','Durum','En yüksek rakip teklif','İşlem'],rows.map(r=>({cells:[r.p?esc(r.p.name):'Artık kayıtlı olmayan oyuncu #'+r.id,r.state==='missing'?'Kayıt bulunamadı':r.state==='owned'?'Kadromuzda':r.bids.length?r.bids.length+' rakip teklif':'Teklif yok',r.bids.length?money(Math.max(...r.bids.map(b=>b.fee))):'—',(r.state==='active'?'<button type="button" onclick="offerDialog('+r.id+')">Rekabeti incele</button> ':'')+'<button type="button" onclick="fdRaceDeskRemove('+r.id+')">Takipten çıkar</button>']}))):'<p>Henüz hedef takip edilmiyor. Transfer görüşmesinden rekabet takibini açabilirsin.</p>')+'</section>';
+}
+const fdRaceDeskBefore=fdCompletionPlanPanel;
+fdCompletionPlanPanel=function(c){return fdRaceDeskBefore(c)+fdRaceDeskPanel(c)};
