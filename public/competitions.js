@@ -53,8 +53,8 @@ function fdShootout(sides,rng=Math.random){
  return {scores,kicks,winner,capped};
 }
 function fdCupMatch(comp,a,b){
- let as={...a.stats},bs={...b.stats},prev=fdCompetitionContext,prevSpatial=fdSpatialCupContext;fdCompetitionContext=comp.name;fdSpatialCupContext=true;
- try{play(a,b)}finally{fdCompetitionContext=prev;fdSpatialCupContext=prevSpatial;a.stats=as;b.stats=bs}
+ let as={...a.stats},bs={...b.stats},prev=fdCompetitionContext,prevSpatial=fdSpatialCupContext,prevIdentity=fdSpatialCupIdentity;fdCompetitionContext=comp.name;fdSpatialCupContext=true;fdSpatialCupIdentity={id:comp.id,round:comp.round};
+ try{play(a,b)}finally{fdCompetitionContext=prev;fdSpatialCupContext=prevSpatial;fdSpatialCupIdentity=prevIdentity;a.stats=as;b.stats=bs}
  let x=S.last[0],penalty=x.g1===x.g2,exact=fdExactResult?.a===a.id&&fdExactResult?.b===b.id?fdExactResult:null,shootout=penalty&&exact?(exact.shootout||fdShootout(exact.sides)):null;
  let winner=exact?.knockoutWinner??(penalty?(shootout?.winner??(Math.random()<.5?a.id:b.id)):x.g1>x.g2?a.id:b.id);
  const report=S.fdMatchReports?.[0];if(report?.a===a.id&&report?.b===b.id&&report.week===S.week){if(shootout)report.shootout=shootout;if(exact?.extraTime)report.extraTime=true}
@@ -66,6 +66,15 @@ function fdCupDraw(comp){
  const teams=comp.teams.slice(),target=2**Math.floor(Math.log2(teams.length)),n=teams.length===target?0:2*target-teams.length,byes=teams.splice(0,n),pairs=[];
  for(let i=0;i<teams.length;i+=2){if(i+1<teams.length)pairs.push([teams[i],teams[i+1]]);else byes.push(teams[i])}
  return {pairs,byes};
+}
+// Avoid pre-playing a cup before either club's earlier fixture.
+function fdSpatialCupFixture(id){
+ const cups=S.fdCups;if(cups?.year!==S.year||!Array.isArray(cups.competitions)||!me())return null;
+ const comp=cups.competitions.find(q=>q.id===id);if(!comp||fdCupNextWeek(comp,S.week)!==S.week)return null;
+ const pair=fdCupDraw(comp).pairs.find(q=>q.includes(S.manager.club));if(!pair)return null;
+ if(pair.some(id=>!club(id)||fdLeagueFixtureNow(club(id))))return null;
+ for(const earlier of cups.competitions){if(earlier===comp)break;if(fdCupNextWeek(earlier,S.week)===S.week&&fdCupDraw(earlier).pairs.some(p=>p.some(id=>pair.includes(id))))return null}
+ return {id:comp.id,name:comp.name,round:comp.round+1,pair:pair.slice()}
 }
 function fdCupNextWeek(comp,week){
  if(!comp||comp.deferred||comp.winner||comp.teams?.length<2)return null;
@@ -121,7 +130,7 @@ function fdCupDrawPanel(comp,c){
  if(week===null)return '<section class="card" id="fdCupDraw"><h3>Sıradaki tur</h3><p>Bekleyen kesin eşleşme yok.</p></section>';
  const mine=c?draw.pairs.find(q=>q.includes(c.id)):null;
  const pairCard=pair=>'<article class="fd-cup-match '+(c&&pair.includes(c.id)?'fd-cup-mine':'')+'">'+pair.map(id=>'<div>'+fdVisualEmblem(club(id))+'<span>'+esc(club(id)?.name||'—')+'</span></div>').join('')+'</article>';
- return '<section class="card" id="fdCupDraw"><div class="fd-kicker">KESİNLEŞMİŞ EŞLEŞMELER</div><h3>Tur '+(comp.round+1)+' · H'+week+'</h3><p class="muted">Bu eşleşmeler mevcut kura sırasından hesaplanır ve gerçek kupa motoru aynı sırayı kullanır. Sonraki turlar sonuçlardan sonra belli olur.</p>'+(mine?'<p><b>Senin maçın:</b> '+esc(club(mine[0])?.name)+' – '+esc(club(mine[1])?.name)+'</p>':c&&draw.byes.includes(c.id)?'<p><b>Kulübün bu turu maç yapmadan geçecek.</b></p>':'')+'<div class="fd-cup-grid">'+draw.pairs.map(pairCard).join('')+'</div>'+(draw.byes.length?'<h4>Bay geçen takımlar</h4><p>'+draw.byes.map(id=>esc(club(id)?.name||'—')).join(' · ')+'</p>':'')+'</section>';
+ return '<section class="card" id="fdCupDraw"><div class="fd-kicker">KESİNLEŞMİŞ EŞLEŞMELER</div><h3>Tur '+(comp.round+1)+' · H'+week+'</h3><p class="muted">Bu eşleşmeler mevcut kura sırasından hesaplanır ve gerçek kupa motoru aynı sırayı kullanır. Sonraki turlar sonuçlardan sonra belli olur.</p>'+(mine&&typeof fdSpatialCareerEnabled!=='undefined'&&fdSpatialCareerEnabled&&fdSpatialCupFixture(comp.id)?'<button class="primary" data-fd-live-cup="'+esc(comp.id)+'" onclick="fdLiveCupStart(this.dataset.fdLiveCup)">Canlı kupa maçını başlat</button>':'')+(mine?'<p><b>Senin maçın:</b> '+esc(club(mine[0])?.name)+' – '+esc(club(mine[1])?.name)+'</p>':c&&draw.byes.includes(c.id)?'<p><b>Kulübün bu turu maç yapmadan geçecek.</b></p>':'')+'<div class="fd-cup-grid">'+draw.pairs.map(pairCard).join('')+'</div>'+(draw.byes.length?'<h4>Bay geçen takımlar</h4><p>'+draw.byes.map(id=>esc(club(id)?.name||'—')).join(' · ')+'</p>':'')+'</section>';
 }
 function fdCupBracketPanel(comp,c){
  const groups=fdCupRoundGroups(comp,fdCupOnlyMine?c?.id:null,fdCupRoundFilter),rounds=[...new Set(comp.matches.map(q=>q.round))].sort((a,b)=>a-b);
