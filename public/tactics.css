@@ -341,3 +341,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-studio-stat-bar span:first-child{background:var(--fd-home,#e4c762)}
 .fd-studio-stat-bar span:last-child{background:var(--fd-away,#8db9e8)}
 @media(max-width:580px){.fd-team-legend{font-size:10px}}
+
+/* Matchday atmosphere: fictional lighting and weather, no physical simulation modifiers. */
+.fd-venue-banner[data-light=day] img{filter:brightness(1.12) saturate(1.03)}
+.fd-venue-banner[data-light=dusk] img{filter:brightness(1.04) saturate(.94)}
+.fd-venue-banner[data-light=night] img{filter:brightness(.84) saturate(.9)}
+.fd-venue-banner[data-weather=cloud] img{filter:saturate(.65) brightness(.91)}
+.fd-venue-banner[data-weather=rain] img{filter:saturate(.75) brightness(.8)}
+.fd-venue-weather{display:block;color:#dfebf1;font-weight:650;line-height:1.4;margin-top:4px}
+.fd-studio-pitch[data-light=day]{background:#1b3533}
+.fd-studio-pitch[data-light=dusk]{background:#192f36}
+.fd-studio-pitch[data-light=night]{background:#12252e}
+.fd-studio-pitch[data-weather=rain]{border-color:#6d9aad}
+.fd-weather-rain{pointer-events:none}
+.fd-motion-player{transition-timing-function:cubic-bezier(.22,.36,.42,1)}
+.fd-motion-ball{transition-timing-function:linear}
+:root[data-fd-theme=contrast] .fd-weather-rain{display:none}
+@media(prefers-reduced-motion:reduce){.fd-motion-player,.fd-motion-ball{transition:none!important}}
