@@ -1,6 +1,6 @@
 {
   "baseline": "2cadb7e147d602d0bccc241f5a6114570ce03472",
-  "definition": "Original grouped scope. Unverified is not missing: existing implementation needs individual acceptance evidence. Audio excluded per user.",
+  "definition": "Original grouped scope. Unverified is not missing: existing implementation needs individual acceptance evidence. Verified denotes inspected code and passing relevant candidate regression at the cited commit, not production deployment, real-device certification or complete system coverage. Audio excluded per user.",
   "items": [
     {
       "id": "world-data-01",
@@ -468,7 +468,17 @@
       "id": "squad-02",
       "system": "squad",
       "label": "otomatik yedek",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/tactics.js",
+          "tests/tactics-browser.cjs"
+        ],
+        "checks": "Actual optimizer chooses a distinct, ready bench; browser compares displayed bench to chooseBench and rejects overlap."
+      }
     },
     {
       "id": "squad-03",
@@ -492,7 +502,17 @@
       "id": "squad-06",
       "system": "squad",
       "label": "yedek GK seçeneği",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/tactics.js",
+          "tests/world-smoke.cjs"
+        ],
+        "checks": "Managed-club benchGK preference explicitly excludes keepers; full-world regression asserts all bench players are outfield."
+      }
     },
     {
       "id": "squad-07",
@@ -528,7 +548,17 @@
       "id": "squad-12",
       "system": "squad",
       "label": "seçim gerekçesi",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/foundation.js",
+          "tests/foundation.cjs"
+        ],
+        "checks": "Selection report classifies actual starter, bench, unavailable, exclusion and reserve states, including manual selection and no-keeper rationale; immutable input."
+      }
     },
     {
       "id": "squad-13",
@@ -780,7 +810,18 @@
       "id": "live-06",
       "system": "live",
       "label": "duraklat",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/world-depth.js",
+          "tests/tactics-browser.cjs",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Actual autoplay starts, pauses, preserves pitch identity and stops on hidden tab; newly recorded event policy tested separately."
+      }
     },
     {
       "id": "live-07",
@@ -798,13 +839,36 @@
       "id": "live-09",
       "system": "live",
       "label": "öneri gerekçesi",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/match-engine.js",
+          "tests/match-intelligence.cjs",
+          "tests/tactics-browser.cjs"
+        ],
+        "checks": "Live decision recommendations explain fatigue and injury; legal replacement, red-card and substitution-limit checks, read-only browser panel."
+      }
     },
     {
       "id": "live-10",
       "system": "live",
       "label": "canlı puan/istatistik",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/world-depth.js",
+          "public/match-engine.js",
+          "tests/match-intelligence.cjs",
+          "tests/tactics-browser.cjs"
+        ],
+        "checks": "Recorded player minutes, ratings, team passing and shot accuracy; live browser values match engine state; undefined ratios handled."
+      }
     },
     {
       "id": "live-11",
@@ -822,19 +886,52 @@
       "id": "live-13",
       "system": "live",
       "label": "maç analizi",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/competitions.js",
+          "tests/match-intelligence.cjs",
+          "tests/tactics-browser.cjs"
+        ],
+        "checks": "Historical review computes recorded participation, ratings and contribution leaders; report browser and unit tests verify immutability."
+      }
     },
     {
       "id": "live-14",
       "system": "live",
       "label": "arşiv",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/competitions.js",
+          "tests/match-intelligence.cjs",
+          "tests/tactics-browser.cjs"
+        ],
+        "checks": "24-report bounded archive, stable original indices, competition and score-result filters; browser verifies actual displayed reports."
+      }
     },
     {
       "id": "live-15",
       "system": "live",
       "label": "tekrar",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/foundation.js",
+          "tests/match-intelligence.cjs",
+          "tests/tactics-browser.cjs"
+        ],
+        "checks": "Recorded shot replay, valid bounded frames, pause/seek, actual saved outcomes and reduced-motion browser behavior. Scope is schematic shot replay, not full recorded video."
+      }
     },
     {
       "id": "market-01",
@@ -2658,7 +2755,18 @@
       "id": "saves-10",
       "system": "saves",
       "label": "tek onay silme/tombstone",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/career-hub.js",
+          "tests/career-hub-browser.cjs",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Slot-specific confirmed deletion, monotonic tombstone, stale pending protection, preservation of other save slots; mocked browser and standalone tests."
+      }
     },
     {
       "id": "saves-11",
@@ -2682,7 +2790,18 @@
       "id": "saves-14",
       "system": "saves",
       "label": "sıkıştırma",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "8823fecbe0ae38dd9f1c77fd916a493d941ffe85",
+        "worldRun": "48308121470",
+        "onlineRun": "48308121596",
+        "files": [
+          "public/save-codec.js",
+          "tests/world-smoke.cjs",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Lossless full-world JSON codec roundtrip, gzip/base64 size limit and decompression, null/unknown fields preservation and malformed codec rejection."
+      }
     },
     {
       "id": "saves-15",
