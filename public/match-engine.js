@@ -569,9 +569,31 @@ endSeason=function(){for(let p of S.players){if(p.fdYellow){p.fdCareerYellow=(p.
 const fdPriorClose=closeModal;
 closeModal=function(){if(fdLive)return;fdPriorClose()};
 function fdLiveCancel(){fdLive=null;fdPriorClose();render()}
+// A local solo-career transaction. Cloud transport acknowledgement remains asynchronous.
+function fdLiveCommitWeek(m){
+ const snapshot=JSON.stringify(S),priorSave=save,priorExact=fdExactResult,priorMessage=message;
+ const nextYear=m.week===52?m.year+1:m.year,nextWeek=m.week===52?1:m.week+1;
+ fdPendingMatch=m;fdLive=null;save=()=>{};
+ try{
+  fdPriorClose();advance(1);
+  if(fdPendingMatch!==null)throw Error('Tamamlanan maç sonucu fikstürde kullanılmadı.');
+  if(S.year!==nextYear||S.week!==nextWeek)throw Error('Kariyer haftası beklenen şekilde ilerlemedi.');
+  if(!valid(S))throw Error('Hafta sonu kariyer bütünlüğü doğrulanamadı.');
+ }catch(error){
+  S=JSON.parse(snapshot);fdExactResult=priorExact;message=priorMessage;fdPendingMatch=null;
+  invalidateRoster();
+  try{render()}catch(renderError){console.error('Kariyer geri yüklendi; ekran yenilenemedi',renderError)}
+  if(fdSpatialStrict)throw error;
+  console.error('Canlı maç işlemi geri alındı',error);alert('Maç kaydedilemedi; hafta öncesi kariyer geri yüklendi. Maçı yeniden başlatabilirsin.');return false
+ }finally{save=priorSave;fdPendingMatch=null}
+ // Never roll back after dispatch: the cloud layer may already have queued this complete state.
+ try{priorSave()}catch(error){console.error('Tamamlanan kariyer kaydı gönderilemedi',error);if(fdSpatialStrict)throw error;alert('Maç tamamlandı ancak kayıt gönderilemedi. Sayfayı kapatmadan kaydı kontrol et.');return false}
+ return true
+}
 function fdLiveFinish(){
  if(!fdLive?.finished)return false;const m=fdLive;
  if(!fdLiveFixtureCurrent(m)){fdLiveCancel();alert('Maç artık geçerli fikstüre ait değil; sonuç kaydedilmedi.');return false}
+ if(!S.fdShared&&S.worldVersion===5)return fdLiveCommitWeek(m);
  fdPendingMatch=m;fdLive=null;fdPriorClose();
  try{
   advance(1);
