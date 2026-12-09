@@ -47,3 +47,11 @@ console.log('Spatial display: bounded DPR raster size and chronological event sc
  }
  assert(quick.finished);console.log('Fast-forward: complete seeded match, exact normal-play state, boundary stop and bounded batches passed');
 }
+
+{
+ const s=F.create(teams,321);const empty=V.comparisonRows(s);assert.equal(empty[0].left,'—');assert.equal(empty[0].share,50);assert.equal(empty.length,9);
+ s.possessionSeconds=[30,70];s.stats[0].shots=8;s.stats[1].shots=2;s.stats[0].xg=1.25;s.stats[1].xg=.75;
+ s.careerEvents=Array.from({length:9},(_,i)=>({type:i===8?'pass':'goal',minute:i+1,second:60*(i+1)}));const raw=JSON.stringify(s),rows=V.comparisonRows(s);
+ assert.equal(rows[0].left,'30%');assert.equal(rows[0].right,'70%');assert.equal(rows[1].share,80);assert.equal(rows[3].left,'1.25');assert.equal(rows[3].share,62.5);assert.equal(V.recentMajorEvents(s).length,6);assert.equal(V.recentMajorEvents(s)[0].minute,8);assert.equal(V.eventLabel({minute:90,addedMinute:3}),'90+3′');assert.equal(JSON.stringify(s),raw);
+ console.log('Match desk: neutral initial state, accurate comparisons, recent major events and immutable career data passed');
+}
