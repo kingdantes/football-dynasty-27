@@ -732,7 +732,18 @@
       "id": "tactics-12",
       "system": "tactics",
       "label": "içe/dışa aktarım",
-      "state": "unverified"
+      "state": "verified",
+      "evidence": {
+        "commit": "05a65325acd298affbaf47732eacb4b8b1944f6e",
+        "worldRun": "48315579451",
+        "onlineRun": "48315579292",
+        "files": [
+          "public/foundation.js",
+          "tests/tactics-browser.cjs",
+          "tests/match-intelligence.cjs"
+        ],
+        "checks": "Canonical tactics JSON text and file export/import, invalid and oversized payload rejection, cancelled and confirmed apply, unchanged player records. Both candidate pipelines passed."
+      }
     },
     {
       "id": "tactics-13",

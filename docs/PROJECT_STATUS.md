@@ -335,3 +335,9 @@ Separate candidate branch based on roster candidate 2e4948d7; prior tests are no
 - Second evidence audit at the same proven candidate 8823fecbe: 25 additional individually scoped items with exact source and test paths. Overlap between original categories is explicit (e.g. psychology/market transfer requests, market/AI rivalry). No compound unimplemented features or production deployment claims. Added a regression verifying ledger IDs, original labels, evidence structure, source/test existence and excluded audio invariants.
 
 - Completion master: portable tactic dialog gains JSON file export and import in addition to text. Enforce 8 KB file limit, validated canonical payload, current-career/modal guard for asynchronous file reads, explicit application confirmation and no player identity export. Chromium regression verifies download, malformed/oversized file, valid upload, cancelled apply and accepted tactic without player changes. Candidate CI pending; tactics-12 remains unverified until new tests pass.
+
+## Release v2.8.0
+
+- Release based on tested candidate 05a65325acd298affbaf47732eacb4b8b1944f6e; world/tactics run 48315579451 and online run 48315579292 both succeeded. Changes in this release commit are limited to visible version strings, the verified tactics-file ledger entry, and release documentation.
+- Consolidates 26 candidate commits since prior production baseline: transfer race and portfolio, renewal preview, playing-time transfer requests, strategy and formation comparison, bench coverage, roster filters, live assistant and event-aware pause, live statistics and participant views, historical review and archive filters, tactic JSON exchange. No audio additions or save-format version changes.
+- Production deployment must pass existing Firebase Hosting workflow's engine, browser, dataset and published-file verification gates. Publication not claimed until workflow success.
