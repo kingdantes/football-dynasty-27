@@ -188,3 +188,15 @@ const xgame=F.create(input,29),xp=xgame.players.find(p=>p.team===0&&p.pos==='ST'
  }
  console.log('Discipline: calibrated box challenge risk, style and booked-player reduction passed');
 }
+
+{
+ const low={pos:'GK',anticipation:12,positioning:12,control:12,reflexes:4,handling:4,aerialCommand:4},high={...low,reflexes:19,handling:19,aerialCommand:19};
+ assert(F.reactionRadius(high,'shot')>F.reactionRadius(low,'shot'));
+ assert(F.keeperHoldChance(high,24,0)>F.keeperHoldChance(low,24,0));
+ assert(F.keeperHoldChance(high,30,1)<F.keeperHoldChance(high,20,0));
+ assert.equal(F.keeperHoldChance({anticipation:12,control:12},24,0),F.keeperHoldChance({...low,handling:12},24,0));
+ assert.equal(F.reactionRadius({pos:'GK',anticipation:12,positioning:12},'shot'),F.reactionRadius({...low,reflexes:12},'shot'));
+ const data=JSON.parse(JSON.stringify(input));Object.assign(data[0].players.find(p=>p.pos==='GK'),high);const g=F.create(data,82),k=g.players.find(p=>p.team===0&&p.pos==='GK');assert.equal(k.reflexes,19);assert.equal(k.handling,19);assert.equal(k.aerialCommand,19);
+ const shooter=g.players.find(p=>p.team===1&&p.pos==='ST');F.kick(g,shooter,0,34,'shot',null,'ground',0,'penalty');assert.equal(g.ball.flight.setPiece,'penalty');
+ console.log('Goalkeeping: specialist attribute mapping, reach, handling, fatigue-independent fallback and set-piece metadata passed');
+}
