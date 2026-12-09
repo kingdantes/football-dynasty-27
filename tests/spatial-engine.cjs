@@ -155,3 +155,15 @@ const xgame=F.create(input,29),xp=xgame.players.find(p=>p.team===0&&p.pos==='ST'
  game.lastPass={from:creator.key,to:runner.key,tick:game.tick};F.kick(game,runner,106,34,'shot',null,'ground',0,'penalty');assert.equal(game.ball.flight.assistFrom,null);assert.equal(game.stats[0].keyPasses,1);
  console.log('Spatial attacking play: through-ball, offside, xA and assist passed');
 }
+
+{
+ const fresh={tackling:13,fitness:95,yellow:0},booked={...fresh,yellow:1},poor={...fresh,tackling:6,fitness:45};
+ assert(F.challengeSeverity(fresh,'hard',.8)>F.challengeSeverity(fresh,'normal',.8));
+ assert(F.challengeSeverity(fresh,'normal',.8)>F.challengeSeverity(fresh,'easy',.8));
+ assert(F.challengeSeverity(poor,'normal',.8)>F.challengeSeverity(fresh,'normal',.8));
+ assert(F.challengeSeverity(booked,'normal',.8)<F.challengeSeverity(fresh,'normal',.8));
+ assert(F.contactFoulRisk(booked,fresh,'normal')<F.contactFoulRisk(fresh,fresh,'normal'));
+ const severities=Array.from({length:1000},(_,i)=>F.challengeSeverity(fresh,'normal',i/999));
+ assert(severities.every(x=>x>=0&&x<=1));assert(severities.some(x=>x>=.96));assert(severities.filter(x=>x>=.63).length<300);
+ console.log('Spatial discipline: tackling skill, fatigue, bookings, style and rare severe contact passed');
+}
