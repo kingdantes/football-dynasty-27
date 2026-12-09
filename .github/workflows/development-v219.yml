@@ -1,0 +1,60 @@
+name: Development v2.19 validation
+on:
+  push:
+    branches: [develop-v219]
+    paths:
+      - 'public/**'
+      - 'firebase.json'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/development-v219.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: development-v219
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check hosting files
+        run: |
+          test -s public/index.html
+          node -e "const c=require('./firebase.json');if(c.hosting.public!=='public')process.exit(1)"
+      - name: Build pinned real football dataset
+        run: |
+          mkdir -p source
+          curl --fail --location --retry 2 --max-time 180 'https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.40.0/openfootballbase-data.tar.gz' -o source/release.tar.gz
+          tar -xzf source/release.tar.gz -C source
+          python -m pip install --quiet duckdb==1.4.4
+          python scripts/build_world.py source
+      - name: Verify engine and cloud payload without deployment
+        run: |
+          node --check public/world-engine.js
+          node --check public/tactics.js
+          node --check public/staff-social.js
+          node --check public/contracts.js
+          node --check public/competitions.js
+          node --check public/save-codec.js
+          node --check public/spatial-engine.js
+          node --check public/spatial-view.js
+          node --check public/match-engine.js
+          node --check public/club-life.js
+          node --check public/national.js
+          node --check public/world-depth.js
+          node --check public/football-depth.js
+          node --check public/career-hub.js
+          node --check public/foundation.js
+          node tests/foundation.cjs
+          node tests/match-intelligence.cjs
+          node tests/shared-room.cjs
+          node tests/world-smoke.cjs
+      - name: Verify browser interactions
+        run: |
+          npm install --no-save --no-package-lock playwright-core@1.55.0
+          node tests/tactics-browser.cjs
+          node tests/career-hub-browser.cjs
+          node tests/stadium-ui-browser.cjs

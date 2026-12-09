@@ -40,3 +40,6 @@ Copy eligible bench players from the real match snapshot. Permit up to five chan
 
 ### Continuous goal restarts and opponent substitutions
 Goal restarts now move all active players to their own half and wait for a ready taker, rather than snapping the team into formation. Stoppage IDs preserve the same substitution window across ticks. Opponent substitutions use the legal shared mechanism, condition, quality, yellow cards and time on pitch; a fit star is protected and no re-entry allowed. Pass flight maintains team possession shape. Source regressions cover goal restart movement bounds, tactical bench choice and window accounting. Half-time side changes remain an explicit scene transition; production integration remains off.
+
+### Discrete event display and branch validation
+Interpolated frames keep the prior score, owner and player roster until the actual event tick, avoiding an early goal or disappearing player. Replay interruption restores the real live snapshot. Dedicated develop-v219 validation workflow runs the same source and browser regressions as production without deploying or accessing Firebase secrets; newer commits cancel older development-only validation runs. Live branch and version unchanged.

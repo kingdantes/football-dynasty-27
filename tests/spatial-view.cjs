@@ -9,7 +9,7 @@ for(const rate of [1,5,10,20])for(const hz of [30,60,120]){
  const s=F.create(teams,219);let acc=0,prev=V.copy(s),next=prev;
  for(let i=0;i<hz*5;i++){
   const r=V.advance(s,acc,1/hz,rate);acc=r.acc;if(r.n){prev=r.prev;next=r.next}else{assert.equal(r.prev,null);assert.equal(r.next,null)}
-  const raw=JSON.stringify([prev,next]),f=V.interpolate(prev,next,acc/F.DT);assert(r.n<=12);assert.equal(f.players.length,s.players.length);assert(f.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));assert.equal(JSON.stringify([prev,next]),raw);frames++
+  const raw=JSON.stringify([prev,next]),f=V.interpolate(prev,next,acc/F.DT);assert(r.n<=12);assert.equal(f.players.length,(acc/F.DT>=1?next:prev).players.length);assert(f.players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));assert.equal(JSON.stringify([prev,next]),raw);frames++
  }
  assert.equal(s.tick,5*rate/F.DT)
 }
@@ -27,3 +27,6 @@ let batches=0;while(!highlight.halfTime&&!highlight.finished){const r=V.searchHi
 assert.equal(JSON.stringify(full),JSON.stringify(highlight));assert.equal(highlight.tick,F.HALF);assert(rec.clips.length<=12);assert.equal(new Set(rec.clips.map(c=>c.id)).size,rec.clips.length);
 const tact=F.create(teams,77),rawT=JSON.stringify(teams),prior=JSON.stringify(tact.players),score=JSON.stringify(tact.score);assert(F.setTactic(tact,0,'press','high'));assert.equal(tact.teams[0].press,'high');assert(!F.setTactic(tact,0,'press','invalid'));assert(!F.setTactic(tact,2,'tempo','high'));assert(!F.setTactic(tact,0,'__proto__','high'));assert.equal(JSON.stringify(tact.players),prior);assert.equal(JSON.stringify(tact.score),score);assert.equal(JSON.stringify(teams),rawT);
 console.log('Highlight search: '+batches+' bounded batches, identical seeded halftime state; validated isolated live tactics passed');
+
+const discreteA=V.copy(F.create(teams,4)),discreteB={...discreteA,score:[1,0],owner:'new',players:discreteA.players.slice(1),tick:1};const mid=V.interpolate(discreteA,discreteB,.5);assert.equal(mid.score[0],0);assert.equal(mid.owner,discreteA.owner);assert.equal(mid.players.length,22);assert.equal(V.interpolate(discreteA,discreteB,1).players.length,21);assert.equal(V.interpolate(discreteA,discreteB,1).score[0],1);
+console.log('Discrete events: no early goal or dismissal during interpolation');

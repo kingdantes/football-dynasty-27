@@ -4,7 +4,12 @@ const FDSpatialView=(()=>{
  let lab=null;
  const escText=s=>String(s??'');
  const copy=s=>({ball:{x:s.ball.x,y:s.ball.y},players:s.players.map(p=>({key:p.key,id:p.id,team:p.team,pos:p.pos,x:p.x,y:p.y,vx:p.vx,vy:p.vy})),score:s.score.slice(),tick:s.tick,half:s.half,owner:s.ball.owner,stopped:!!s.restart});
- const interpolate=(a,b,f)=>{const t=Math.max(0,Math.min(1,f)),prev=new Map(a.players.map(p=>[p.key,p]));return {...b,ball:{x:a.ball.x+(b.ball.x-a.ball.x)*t,y:a.ball.y+(b.ball.y-a.ball.y)*t},players:b.players.map(p=>{const q=prev.get(p.key)||p;return {...p,x:q.x+(p.x-q.x)*t,y:q.y+(p.y-q.y)*t}})}};
+ const interpolate=(a,b,f)=>{
+  const t=Math.max(0,Math.min(1,f));if(t<=0)return a;if(t>=1)return b;
+  const next=new Map(b.players.map(p=>[p.key,p]));
+  // Discrete events remain at their recorded tick; only continuous coordinates interpolate.
+  return {...a,ball:{x:a.ball.x+(b.ball.x-a.ball.x)*t,y:a.ball.y+(b.ball.y-a.ball.y)*t},players:a.players.map(p=>{const q=next.get(p.key)||p;return {...p,x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,vx:p.vx+(q.vx-p.vx)*t,vy:p.vy+(q.vy-p.vy)*t}})};
+ };
  // Hard cap per display frame; discard excess wall time rather than consuming hidden match time.
  function advance(s,acc,dt,multiplier,onStep){
   acc+=Math.max(0,Math.min(.1,dt))*multiplier;let n=0,prev=null,next=null;
@@ -92,7 +97,7 @@ const FDSpatialView=(()=>{
   for(const c of l.rec.clips.slice().reverse()){const opt=document.createElement('option');opt.value=String(c.id);opt.textContent=Math.floor(c.event.second/60)+"′ · "+(labels[c.event.type]||c.event.type);l.archive.append(opt)}
   if(l.rec.clips.some(c=>String(c.id)===old))l.archive.value=old;l.archive.disabled=!l.rec.clips.length;
  }
- function pause(l){l.playing=false;l.replay=null;if(l.raf!==null)cancelAnimationFrame(l.raf);l.raf=null;l.last=null;l.fpsStart=null;l.fpsCount=0;l.fps.textContent='Duraklatıldı';update(l)}
+ function pause(l){const wasReplay=!!l.replay;l.playing=false;l.replay=null;if(l.raf!==null)cancelAnimationFrame(l.raf);l.raf=null;l.last=null;l.fpsStart=null;l.fpsCount=0;l.fps.textContent='Duraklatıldı';if(wasReplay)draw(l,copy(l.state));update(l)}
  function playReplay(l,now){
   if(l!==lab||!l.dialog.isConnected||!l.dialog.open||document.hidden){pause(l);return}
   if(!l.replay)return;const r=l.replay;if(r.start===null)r.start=now;const result=replayFrame(r.clip,(now-r.start)/1000);if(!result){pause(l);return}
@@ -100,7 +105,7 @@ const FDSpatialView=(()=>{
   if(result.done){const resume=r.auto&&l.mode==='highlights'&&!l.state.finished&&!l.state.halfTime;l.replay=null;l.raf=null;draw(l,copy(l.state),.1);if(resume){l.playing=true;l.last=null;l.raf=requestAnimationFrame(ts=>frame(l,ts))}update(l);return}
   l.raf=requestAnimationFrame(ts=>playReplay(l,ts));
  }
- function startReplay(l,clip=null,auto=false){clip=clip||l.rec.clips.find(c=>String(c.id)===l.archive.value)||l.rec.clips.at(-1);if(!clip)return;pause(l);l.replay={clip,start:null,auto};l.replayButton.disabled=true;l.status.textContent='TEKRAR';l.toggle.textContent='Tekrarı kapat';l.toggle.disabled=false;l.raf=requestAnimationFrame(ts=>playReplay(l,ts))}
+ function startReplay(l,clip=null,auto=false){clip=clip||l.rec.clips.find(c=>String(c.id)===l.archive.value)||l.rec.clips.at(-1);if(!clip)return;pause(l);l.replay={clip,start:null,auto};syncSubs(l);l.replayButton.disabled=true;l.status.textContent='TEKRAR';l.toggle.textContent='Tekrarı kapat';l.toggle.disabled=false;l.raf=requestAnimationFrame(ts=>playReplay(l,ts))}
  function frame(l,now){
   if(l!==lab||!l.dialog.isConnected||!l.dialog.open||document.hidden){pause(l);return}
   if(!l.playing)return;
