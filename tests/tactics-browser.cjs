@@ -207,7 +207,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.locator('#modalContent .fd-attribute-desk').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
  await page.screenshot({path:'ui-previews/09-player-dossier-mobile.png',animations:'disabled'});
  await page.setViewportSize({width:1280,height:900});
- assert(await page.getByText('Sağlık ve maç uygunluğu',{exact:true}).isVisible());
+ assert(await page.getByRole('heading',{name:'Sağlık ve maç uygunluğu',exact:true}).isVisible());
  assert(await page.locator('#modalContent .fd-dossier').getByRole('heading',{name:'Sezon performansı',exact:true}).isVisible());
  await page.locator('#modalContent h2').first().click();assert(await page.locator('#modal').isVisible());
  await page.mouse.click(2,2);await page.locator('#modal').waitFor({state:'hidden'});
@@ -232,8 +232,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.locator('.fd-bubble.staff').innerText().then(t=>t.includes('önerim')));
  await page.evaluate(()=>closeModal());
  await page.getByRole('button',{name:'Tribün & sosyal medya',exact:true}).click();
- assert(await page.getByText('Taraftar memnuniyeti',{exact:true}).isVisible());
- await page.getByRole('button',{name:'Transfer masası',exact:true}).click();assert(await page.getByText('Gözlem raporları',{exact:true}).isVisible());
+ assert(await page.getByRole('heading',{name:'Taraftar memnuniyeti',exact:true}).isVisible());
+ await page.getByRole('button',{name:'Transfer masası',exact:true}).click();assert(await page.getByRole('heading',{name:'Gözlem raporları',exact:true}).isVisible());
  assert(await page.locator('#fdScoutArchive').isVisible());await page.evaluate(()=>window.__scoutArchiveBefore=JSON.stringify(S));await page.getByLabel('Gözlem arşivi filtresi',{exact:true}).selectOption('pending');assert(await page.evaluate(()=>document.querySelectorAll('#fdScoutArchive tbody tr').length===fdScoutArchiveRows(S.fdDeals.reports,me().id,S.year*52+S.week,'pending').length&&JSON.stringify(S)===__scoutArchiveBefore));await page.getByLabel('Gözlem arşivi filtresi',{exact:true}).selectOption('all');
  assert(await page.locator('#fdRenewBatch').isVisible());
  assert(await page.locator('#fdContractCalendar').isVisible());
@@ -256,7 +256,7 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
   assert(await page.locator('#fdRenewBatchSubmit').isDisabled());assert(await page.evaluate(()=>JSON.stringify(S)===__batchRenewBefore));
  }
 
- await page.getByRole('button',{name:'Kupalar',exact:true}).click();assert(await page.getByText('Kupalar ve uluslararası turnuvalar',{exact:true}).isVisible());
+ await page.getByRole('button',{name:'Kupalar',exact:true}).click();assert(await page.getByRole('heading',{name:'Kupalar ve uluslararası turnuvalar',exact:true}).isVisible());
  await page.evaluate(()=>go('squad'));await page.locator('#fdMegaTemplateName').fill('Test kadrom');await page.getByRole('button',{name:'Şablonu kaydet',exact:true}).first().click();await page.waitForFunction(()=>fdMegaClub(S,me().id)?.templates.length===1);assert(await page.getByText('Test kadrom',{exact:false}).isVisible());
  await page.getByRole('button',{name:'Transfer merkezi',exact:true}).click();
  await page.locator('#fdMarketForm [name="pageSize"]').selectOption('25');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),25);assert.equal(await page.locator('.fd-market-footballer').count(),25);
@@ -313,7 +313,7 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await page.evaluate(()=>{if(window.__raceHistoryPrior===undefined)delete S.fdRace.history;else S.fdRace.history=window.__raceHistoryPrior;delete window.__raceHistoryPrior;render()});
 
  assert.equal(await page.evaluate(()=>JSON.stringify(S.fdRace.bids)),watchBefore);
- await page.getByRole('button',{name:'Antrenman',exact:true}).click();assert(await page.getByText('Bireysel planlar',{exact:true}).isVisible());assert(await page.getByRole('heading',{name:'Yeni mevki eğitimi',exact:true}).isVisible());assert(await page.getByRole('heading',{name:'Altyapı ve genç oyuncu yolu',exact:true}).isVisible());
+ await page.getByRole('button',{name:'Antrenman',exact:true}).click();assert(await page.getByRole('heading',{name:'Bireysel planlar',exact:true}).isVisible());assert(await page.getByRole('heading',{name:'Yeni mevki eğitimi',exact:true}).isVisible());assert(await page.getByRole('heading',{name:'Altyapı ve genç oyuncu yolu',exact:true}).isVisible());
  assert(await page.locator('#fdMedicalCenter').isVisible());assert(await page.locator('#fdTrainingWorkspace').isVisible());assert(await page.locator('#fdDevelopmentTrend').isVisible());
  const recoveryId=await page.evaluate(()=>roster(me().id)[0].id);await page.locator('#fdMedicalCenter select[name=player]').selectOption(String(recoveryId));await page.locator('#fdMedicalCenter select[name=weeks]').selectOption('2');await page.getByRole('button',{name:'Dinlenme planını kaydet',exact:true}).click();assert(await page.evaluate(id=>fdRecoveryRemaining(playerById(id),me().id,S.year*52+S.week)===2,recoveryId));
  await page.locator('#fdMedicalCenter select[name=player]').selectOption(String(recoveryId));await page.locator('#fdMedicalCenter select[name=weeks]').selectOption('0');await page.getByRole('button',{name:'Dinlenme planını kaydet',exact:true}).click();assert(await page.evaluate(id=>!fdRecoveryActive(playerById(id),me().id,S.year*52+S.week),recoveryId));
@@ -431,9 +431,9 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await page.locator('.fd-replay').scrollIntoViewIfNeeded();await page.screenshot({path:'ui-previews/20-replay-studio.png',animations:'disabled'});
 assert.equal(await page.locator('.fd-shot-interval').count(),6);assert.equal(await page.locator('.fd-zone-map').count(),2);assert.equal(await page.locator('.fd-pass-network').count(),2);assert(await page.evaluate(()=>{const r=S.fdMatchReports.find(r=>Array.isArray(r.detail?.shots)),t=r?.detail?.telemetry;if(!t)return false;return r.detail.sides.every(s=>{const q=fdTelemetrySummary(t.teams[s.id]);return q&&q.completed===s.completed&&q.linked+q.unlinked===q.completed&&q.samples>0&&q.samples<=990})}));await page.locator('.fd-telemetry').scrollIntoViewIfNeeded();await page.screenshot({path:'ui-previews/19-pass-network.png',animations:'disabled'});await page.locator('.fd-shot-analytics').scrollIntoViewIfNeeded();await page.screenshot({path:'ui-previews/18-match-analytics-desktop.png',animations:'disabled'});await page.setViewportSize({width:390,height:844});assert(await page.locator('.fd-shot-analytics').evaluate(n=>n.scrollWidth<=n.clientWidth+1));await page.locator('.fd-shot-analytics').scrollIntoViewIfNeeded();await page.screenshot({path:'ui-previews/18-match-analytics-mobile.png',animations:'disabled'});await page.setViewportSize({width:1280,height:900});await page.mouse.click(2,2);
  await page.evaluate(()=>go('operations'));await page.getByRole('button',{name:'Sportif direktör',exact:true}).click();assert(await page.getByRole('heading',{name:'Satış listesi ve gelen teklifler',exact:true}).isVisible());assert(await page.getByRole('heading',{name:'Otomatik gözlemci görevi',exact:true}).isVisible());await page.getByRole('button',{name:'Gelişim ligi',exact:true}).click();assert(await page.getByRole('heading',{name:'Gelişim ligi ve rezerv kadro',exact:true}).isVisible());assert(await page.getByRole('button',{name:'Gelişim ligine katıl',exact:true}).isVisible());
- await page.getByRole('button',{name:'İstatistik & tarih',exact:true}).click();assert(await page.getByText('Yıllık ödüller',{exact:true}).isVisible());
+ await page.getByRole('button',{name:'İstatistik & tarih',exact:true}).click();assert(await page.getByRole('heading',{name:'Yıllık ödüller',exact:true}).isVisible());
  await page.getByRole('button',{name:'Kayıt & ayarlar',exact:true}).click();assert(await page.getByRole('button',{name:'Yuva 2',exact:true}).isVisible());
- await page.getByRole('button',{name:'Roller & talimatlar',exact:true}).click();assert(await page.getByText('Kaptan ve duran toplar',{exact:true}).isVisible());
+ await page.getByRole('button',{name:'Roller & talimatlar',exact:true}).click();assert(await page.getByRole('heading',{name:'Kaptan ve duran toplar',exact:true}).isVisible());
  assert(await page.locator('#fdPriorityDesk').isVisible());assert(await page.locator('#fdRolePlans').isVisible());
  const priorityIds=await page.evaluate(()=>roster(me().id).filter(p=>p.pos!=='GK').slice(0,3).map(p=>p.id));const priorityForm=page.locator('#fdPriorityDesk [data-kind=penalty]');for(let i=0;i<3;i++)await priorityForm.locator('select[name=p'+(i+1)+']').selectOption(String(priorityIds[i]));await priorityForm.getByRole('button',{name:'Önceliği kaydet',exact:true}).click();assert(await page.evaluate(ids=>me().fdTacticalRoles.priorities.penalty.join(',')===ids.join(','),priorityIds));
  await page.evaluate(()=>window.__rolesPlanBefore=JSON.stringify(S));await page.locator('#fdRolePlans').getByRole('button',{name:'Yoğun pres',exact:true}).click();assert(await page.getByRole('button',{name:'Rol planını uygula',exact:true}).isVisible());assert(await page.evaluate(()=>JSON.stringify(S)===__rolesPlanBefore));await page.getByRole('button',{name:'Vazgeç',exact:true}).click();
