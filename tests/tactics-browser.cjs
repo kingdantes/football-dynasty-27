@@ -13,6 +13,10 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.route('https://fd-art.test/assets/avatars/**',route=>{
   const file=route.request().url().split('/').pop();return avatars.includes(file)?route.fulfill({path:'public/assets/avatars/'+file,contentType:'image/webp'}):route.abort();
  });
+ const venues=['local','city','arena','grand'];
+ await page.route('https://fd-art.test/assets/stadiums/**',route=>{
+  const file=route.request().url().split('/').pop();return venues.some(x=>x+'.webp'===file)?route.fulfill({path:'public/assets/stadiums/'+file,contentType:'image/webp'}):route.abort();
+ });
  await page.setContent(html.replace('<head>','<head><base href="https://fd-art.test/">'));
  await page.addStyleTag({path:'public/tactics.css'});
  for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/football-depth.js','public/foundation.js'])await page.addScriptTag({path:p});
@@ -20,6 +24,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(art.every(x=>x.w===768&&x.h>=341),'All twelve original assets must decode');
  const portraits=await page.evaluate(async names=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===192&&img.naturalHeight===192);img.onerror=()=>resolve(false);img.src='assets/avatars/'+name}))),avatars);
  assert(portraits.every(Boolean),'All 12 avatar images must decode');
+ const stadiumArt=await page.evaluate(async names=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img.naturalWidth===768&&img.naturalHeight>=430);img.onerror=()=>resolve(false);img.src='assets/stadiums/'+name+'.webp'}))),venues);
+ assert(stadiumArt.every(Boolean),'All four fictional stadium assets must decode');
  fs.mkdirSync('ui-previews',{recursive:true});
  await page.screenshot({path:'ui-previews/10-cinematic-login.png',animations:'disabled'});
  await page.evaluate(()=>{document.getElementById('cloudgate').classList.add('hidden');document.getElementById('app').classList.remove('hidden');gameCloud.load(null)});
@@ -109,6 +115,15 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>{for(let i=0;i<8&&!fdLeagueFixtureNow(me());i++)advance(1)});
  await page.getByRole('button',{name:'Maç merkezi',exact:true}).click();await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
  assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.locator('.fd-live-pitch circle').count()>10);
+ const venue=page.locator('.fd-venue-banner');
+ assert(await venue.isVisible());
+ assert.equal(await venue.getAttribute('data-venue'),await page.evaluate(()=>fdVenueInfo(club(fdLive.sides.find(s=>s.home).id)).scene));
+ await page.waitForFunction(()=>document.querySelector('.fd-venue-banner img')?.naturalWidth===768);
+ await page.screenshot({path:'ui-previews/14-stadium-broadcast-desktop.png',animations:'disabled'});
+ await page.setViewportSize({width:390,height:844});
+ assert(await venue.evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+ await page.screenshot({path:'ui-previews/14-stadium-broadcast-mobile.png',animations:'disabled'});
+ await page.setViewportSize({width:1280,height:900});
  await page.mouse.click(2,2);await page.keyboard.press('Escape');assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.evaluate(()=>!!fdLive));assert(await page.getByRole('heading',{name:'Canlı oyuncu performansı',exact:true}).isVisible());assert.equal(await page.locator('.fd-studio-squad tbody tr').count(),11);await page.getByLabel('Maç olaylarını filtrele').selectOption('goals');assert.equal(await page.getByLabel('Maç olaylarını filtrele').inputValue(),'goals');await page.getByRole('button',{name:'Sonraki önemli olay · en çok 15 dk',exact:true}).click();assert(await page.evaluate(()=>fdLive.minute>0&&fdLive.minute<=15));await page.evaluate(()=>{fdLiveCancel();fdLiveStart()});
  await page.evaluate(()=>{window.__pitchNode=document.querySelector('.fd-live-pitch');window.__pitchSlots=[...document.querySelectorAll('.fd-motion-player')]});await page.getByRole('button',{name:'▶ Otomatik oynat',exact:true}).click();await page.waitForFunction(()=>fdLive.minute>=1);assert(await page.evaluate(()=>window.__pitchNode===document.querySelector('.fd-live-pitch')&&window.__pitchSlots.every((n,i)=>n===document.querySelectorAll('.fd-motion-player')[i])));assert.equal(await page.getByText('Ses kapalı',{exact:true}).count(),0);await page.getByRole('button',{name:'Ⅱ Duraklat',exact:true}).click();assert(await page.evaluate(()=>window.__pitchNode===document.querySelector('.fd-live-pitch')));
  await page.evaluate(()=>{fdLiveCancel();fdLiveStart()});
