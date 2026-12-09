@@ -248,3 +248,12 @@ assert(run('fdStudioImportant([{kind:"yellow"},{kind:"goal"}],1)&&!fdStudioImpor
 assert(run('fdStudioRisk({id:1,fitness:50,yellow:1})==="Kritik kondisyon"&&fdStudioRisk({id:1,fitness:90,red:true})==="Kırmızı kart"'));
 assert(run('fdStudioShare(0,0)===50&&fdStudioShare(3,1)===75'));
 console.log('Match Studio: highlight boundaries, event filter, live status and comparison bars passed');
+
+const correctionSrc=fs.readFileSync('public/world-engine.js','utf8');
+run(slice(correctionSrc,'function fdIdentityKey(','function facilities('));
+assert(run('fdVerifiedPosition("Victor Osimhen").pos==="ST"&&fdVerifiedPosition("Roland Sallai").pos==="RW"'));
+assert(run('position("Centre-Forward",1)==="ST"&&position("Right Winger",2)==="RW"&&position("Defensive Midfield",4)==="DM"'));
+assert(run('(()=>{const p={name:"Victor Osimhen",dataSource:"real-source",pos:"RW",ability:73,potential:80};fdCorrectSourcePosition(p,false);return p.pos==="ST"&&p.ability===73})()'));
+run(slice(tactic,'function fdNaturalScore(','score=fdGrade;'));
+assert(run('fdGrade({pos:"ST",ability:86,fitness:85},"ST","best")>fdGrade({pos:"RW",ability:92,fitness:100},"ST","best")'));
+console.log('Verified position mapping and natural-first XI selection passed');

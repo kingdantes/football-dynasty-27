@@ -30,11 +30,26 @@ function configureWorld(real,leagues){
   leagueDefs.splice(0,leagueDefs.length,...(leagues||(real?activeWorld.map(l=>[l.country,l.tier,l.name]):originalLeagues)));
 }
 function safeLink(s){try{let u=new URL(s);return u.protocol==='https:'?esc(u.href):''}catch{return ''}}
+// Source catalogue often contains broad roles only. Verified overrides are deliberately limited.
+function fdIdentityKey(name){return String(name||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ı/g,'i').replace(/[^a-z0-9]+/g,' ').trim()}
+function fdVerifiedPosition(name){
+ const n=fdIdentityKey(name);
+ if(n==='victor osimhen'||n==='osimhen victor')return {pos:'ST',initialAbility:88};
+ if(n==='roland sallai'||n==='sallai roland')return {pos:'RW',secondary:{RB:.88,RM:.92},initialAbility:78};
+ return null;
+}
+function fdCorrectSourcePosition(p,initial=false){
+ if(p.dataSource!=='real-source')return false;
+ const q=fdVerifiedPosition(p.name);if(!q)return false;
+ p.pos=q.pos;p.fdSecondary={...q.secondary,...p.fdSecondary};p.fdPositionSource='curated-gs-2026';
+ if(initial){p.ability=q.initialAbility;p.potential=Math.max(p.ability,p.potential)}
+ return true;
+}
 function position(raw,index){
   let p=String(raw||'').toLowerCase().trim();
   if(/^(gk|g)$|goalkeeper|kaleci|gardien|torwart|portero|portiere|guarda-redes/.test(p))return 'GK';
   if(/^(lb|rb|cb|dm|cm|am|lw|rw|lm|rm|st)$/.test(p))return p.toUpperCase();
-  if(/left.back/.test(p))return 'LB';if(/right.back/.test(p))return 'RB';
+  if(/left.back|left.full.back|sol bek/.test(p))return 'LB';if(/right.back|right.full.back|sağ bek/.test(p))return 'RB';if(/centre.back|center.back|central.defen|stoper/.test(p))return 'CB';if(/centre.forward|center.forward|striker|santrafor|santrfor/.test(p))return 'ST';if(/left.wing|sol kanat/.test(p))return 'LW';if(/right.wing|sağ kanat/.test(p))return 'RW';if(/defensive.midfield|ön libero/.test(p))return 'DM';if(/attacking.midfield|ofansif orta/.test(p))return 'AM';if(/central.midfield|centre.midfield|center.midfield|merkez orta/.test(p))return 'CM';
   if(/defen|savun|^df$|^d$|verteid|défens|defens/.test(p))return ['CB','LB','RB','CB'][index%4];
   if(/midfield|orta saha|^mf$|^m$|mittelfeld|milieu|medio|centro/.test(p))return ['CM','DM','AM','CM','LM','RM'][index%6];
   if(/forward|forvet|striker|attack|^fw$|^f$|sturm|attaquant|delanter|attacc/.test(p))return ['ST','LW','RW','ST'][index%4];
@@ -74,7 +89,7 @@ seedRoster=function(c){
    p.heightVerified=Number(x.height)>=130&&Number(x.height)<=230;if(p.heightVerified)p.height=Number(x.height);
    p.birthplace=x.birthplace||'';p.shirt=x.shirt||'';p.languages={};const native=countryLanguages[p.nat];const local=countryLanguages[c.country];if(native)p.languages[native]=100;if(local&&local!==native)p.languages[local]=rnd(20,85); // explicitly simulated language estimates
    p.ability=clamp(c.quality+rnd(-12,7)-(p.age<20?8:0),28,95);p.potential=clamp(p.ability+(p.age<24?rnd(4,24):rnd(0,5)),p.ability,98);
-   p.wage=Math.max(800,Math.round(Math.pow(Math.max(5,p.ability-35),2.3)*4/100)*100);
+   fdCorrectSourcePosition(p,true);p.wage=Math.max(800,Math.round(Math.pow(Math.max(5,p.ability-35),2.3)*4/100)*100);
    for(let [group,keys] of Object.entries(attrGroups))for(let k of keys){let base=p.ability/5+(posBoost[p.pos]?.includes(k)?2:0)-(group==='Kalecilik'&&p.pos!=='GK'?9:0);p.attrs[k]=clamp(Math.round(base+rnd(-3,3)),1,20);}
    updateValue(p);
  }
@@ -86,7 +101,7 @@ start=function(){
  oldStart();
  const notice=$('app').querySelector('.notice');
  if(notice)notice.textContent='Maksimum ayrıntı · '+activeWorld.length+' oynanabilir kaynak ligi · '+realClubs.length+' kulüp · '+realClubs.reduce((n,c)=>n+c.players.length,0)+' gerçek oyuncu kaydı. Veri tarihi '+sourceWorld.asOf+'. Lig formatları, yetenek ve mali değerler simülasyon. Eksik ligler veri kataloğunda gösterilir.';
- $('headerText').textContent='Kariyer simülasyonu · v2.1.0';
+ $('headerText').textContent='Kariyer simülasyonu · v2.4.0';
  const select=$('countryChoice');if(select&&[...select.options].some(o=>o.value==='Türkiye')){select.value='Türkiye';refreshLeagues()}
 };
 newGame=function(){
@@ -107,7 +122,7 @@ valid=function(x){
 };
 migrateWorld=function(){
  if(!S)return;
- if(S.worldVersion===5){configureWorld(false,S.leagueConfig);for(let c of S.clubs)c.facilities=c.facilities||facilities(c);return}
+ if(S.worldVersion===5){configureWorld(false,S.leagueConfig);for(let c of S.clubs)c.facilities=c.facilities||facilities(c);if(!S.fdShared&&!S.fdPositionCorrection){for(const p of S.players)fdCorrectSourcePosition(p,false);S.fdPositionCorrection=1}return}
  configureWorld(false);oldMigrate();for(let c of S.clubs)c.facilities=c.facilities||facilities(c);
 };
 window.gameCloud.valid=valid;
