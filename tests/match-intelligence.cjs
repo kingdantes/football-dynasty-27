@@ -245,6 +245,8 @@ const studioSrc=fs.readFileSync('public/world-depth.js','utf8');
 run(slice(studioSrc,'const fdStudioMajor=','let fdStudioView='));
 assert(run('fdStudioNextBoundary(40)===45&&fdStudioNextBoundary(75)===90&&fdStudioNextBoundary(0)===15'));
 assert(run('fdStudioImportant([{kind:"yellow"},{kind:"goal"}],1)&&!fdStudioImportant([{kind:"goal"},{kind:"yellow"}],1)'));
+assert(run('(()=>{const m={sides:[{id:1,mine:true},{id:2}],events:[{minute:3,kind:"injury",team:1},{minute:4,kind:"goal",team:2},{minute:4,kind:"red",team:2},{minute:4,kind:"red",team:1}]},raw=JSON.stringify(m);return fdAutoPauseEvent(m,1,"own").team===1&&fdAutoPauseEvent(m,1,"major").kind==="goal"&&fdAutoPauseEvent(m,1,"off")===null&&fdAutoPauseEvent(m,4,"major")===null&&JSON.stringify(m)===raw})()'));
+
 assert(run('fdStudioRisk({id:1,fitness:50,yellow:1})==="Kritik kondisyon"&&fdStudioRisk({id:1,fitness:90,red:true})==="Kırmızı kart"'));
 assert(run('fdStudioShare(0,0)===50&&fdStudioShare(3,1)===75'));
 console.log('Match Studio: highlight boundaries, event filter, live status and comparison bars passed');
