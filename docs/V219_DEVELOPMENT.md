@@ -49,3 +49,6 @@ Track active match time, open-play distance, possession seconds and actual event
 
 ### Match analysis and assistant advice
 Experimental 3–10 ratings after ten played minutes from actual role-weighted actions and disciplinary events; no reputation bonus. Direction-normalized 8×6 position density, top eight completed pass links and controlled-possession share. Read-only manager advice from score, shots, pass accuracy and fatigue; explicit tactical apply and legal substitution suggestions, no forced changes. Source regressions passed; browser/device validation pending. Ratings require calibration. No production release.
+
+### Individual skill differentiation
+Acceleration affects speed, decision skill changes decision cadence, passing/composure/pressure and distance affect perpendicular pass dispersion, vision changes leading and range, finishing/composure affect shot spread, tackling/anticipation versus control/dribbling changes duel chance, positioning affects marking, keeper anticipation/positioning affects reach and workrate changes fatigue. Independent controlled attribute tests passed. Eight exploratory paired 90-minute matches (same seeds, reversed strong/weak home side) are not a production balance guarantee. No production release or career write.

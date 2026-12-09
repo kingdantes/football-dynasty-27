@@ -58,3 +58,9 @@ const baseRating={seconds:3600,pos:'ST',passes:30,completed:24,tackles:0,interce
 assert.equal(F.playerRating({...baseRating,seconds:599}),null);assert(F.playerRating({...baseRating,goals:2})>F.playerRating(baseRating));assert(F.playerRating({...baseRating,reds:1})<F.playerRating(baseRating));assert(F.playerRating({...baseRating,pos:'GK',saves:5})>F.playerRating({...baseRating,pos:'GK'}));
 const advise=F.create(input,17);advise.tick=21000;advise.score=[0,1];advise.stats[0].passes=80;advise.stats[0].completed=35;assert(F.managerAdvice(advise,0).some(q=>q.key==='tempo'));assert(F.managerAdvice(advise,0).some(q=>q.key==='build'));assert.equal(advise.teams[0].tempo,'normal');
 console.log('Spatial analysis: position density, role ratings, event-based advice and immutable reports passed');
+
+// A skill's mechanical contribution is tested with all other attributes held constant.
+const low={passing:5,finishing:5,composure:5,decision:5,vision:5,control:5,dribbling:5,tackling:5,anticipation:5,positioning:5,acceleration:5,fitness:90,pos:'GK'},high=Object.fromEntries(Object.entries(low).map(([k,v])=>[k,k==='fitness'||k==='pos'?v:18]));
+assert(F.speed(high)>F.speed(low));assert(F.passError(high,30,2)<F.passError(low,30,2));assert(F.shotSpread(high,16,2)<F.shotSpread(low,16,2));assert(F.tackleChance(high,low)>F.tackleChance(low,high));assert(F.reactionRadius(high,'shot')>F.reactionRadius(low,'shot'));assert(F.decisionDelay(high,'normal')<F.decisionDelay(low,'normal'));
+assert(F.passError(high,30,1)>F.passError(high,30,6));assert(F.shotSpread(high,20,2)>F.shotSpread(high,10,2));
+console.log('Spatial skills: independently varied acceleration, passing, composure, finishing, tackling, keeper reach and decisions passed');
