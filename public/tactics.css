@@ -257,3 +257,31 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-player-hero{--fd-scene:url("assets/cinematic/locker.webp")}
 .fd-player-avatar{border:1px solid #bda16895;box-shadow:inset 0 0 18px #07121c99,0 4px 14px #0004}
 .fd-player-rating{border-color:#bb98575c}
+
+/* Player Card Studio — role palette and absolute in-game ability bands. No invented player likeness. */
+[data-role=keeper]{--fd-role-color:#e4b76b;--fd-role-shade:#543923}
+[data-role=defense]{--fd-role-color:#9abaf4;--fd-role-shade:#253e64}
+[data-role=midfield]{--fd-role-color:#6de3c4;--fd-role-shade:#184c49}
+[data-role=attack]{--fd-role-color:#f3a6ae;--fd-role-shade:#63303e}
+[data-tier=elite]{--fd-tier-color:#e5c172}
+[data-tier=advanced]{--fd-tier-color:#92badc}
+[data-tier=established]{--fd-tier-color:#8fbcae}
+[data-tier=development],[data-tier=unknown]{--fd-tier-color:var(--line)}
+.fd-roster-grid .fd-collectible{position:relative;overflow:hidden;border-top:1px solid var(--fd-tier-color);padding:9px;gap:10px;background:linear-gradient(150deg,var(--raised),var(--panel) 65%)}
+.fd-card-showcase{position:relative;display:grid;grid-template-columns:minmax(56px,.9fr) minmax(44px,1fr) minmax(65px,1fr);align-items:center;gap:6px;min-height:105px;padding:10px 9px;border:1px solid var(--fd-tier-color);border-radius:9px;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 75%,var(--fd-role-shade),transparent 75%),linear-gradient(125deg,#122333,#07131d);color:#f5f8fc}
+.fd-card-showcase:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(125deg,transparent 0 24px,#ffffff08 25px,transparent 26px 48px)}
+.fd-card-showcase:after{content:"";position:absolute;bottom:0;height:2px;left:12%;right:12%;background:linear-gradient(90deg,transparent,var(--fd-role-color),transparent);pointer-events:none}
+.fd-card-showcase .fd-player-kit{width:min(100%,64px);height:64px;justify-self:center;color:var(--fd-role-color);filter:drop-shadow(0 4px 8px #0007)}
+.fd-card-score,.fd-card-role{display:flex;flex-direction:column;min-width:0;line-height:1.1}
+.fd-card-score>small,.fd-card-role>small{font-size:8px;letter-spacing:.65px;color:#cfdae5;overflow-wrap:anywhere}
+.fd-card-score>strong{font-size:33px;font-weight:900;letter-spacing:-1.4px;color:var(--fd-tier-color);font-variant-numeric:tabular-nums;margin:3px 0}
+.fd-card-score>span{font-size:11px;font-weight:700;color:#f1f5fa}
+.fd-card-role{text-align:right;gap:4px}.fd-card-role>strong{font-size:19px;color:var(--fd-role-color)}
+.fd-collectible .fd-roster-identity{grid-template-columns:minmax(0,1fr) auto;min-height:38px;padding:0 3px}
+.fd-collectible .fd-roster-name{font-size:15px;line-height:1.3}.fd-collectible .fd-roster-actions button{min-height:42px}
+.fd-player-hero[data-role]{border-top:2px solid var(--fd-tier-color)}
+.fd-player-hero[data-role] .fd-player-avatar{color:var(--fd-role-color);border-color:var(--fd-tier-color)}
+.fd-player-hero[data-role] .fd-player-rating strong{color:var(--fd-tier-color)}
+:root[data-fd-theme=contrast] .fd-card-showcase{background:#11151b;border-color:#687789}
+:root[data-fd-theme=contrast] .fd-card-score>strong,:root[data-fd-theme=contrast] .fd-player-hero[data-role] .fd-player-rating strong{color:#fff}
+@media(max-width:400px){.fd-card-showcase{min-height:94px}.fd-card-score>strong{font-size:29px}.fd-card-showcase .fd-player-kit{height:54px}}
