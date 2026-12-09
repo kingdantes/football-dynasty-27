@@ -348,7 +348,7 @@ const FDSpatial=(()=>{
   }
   b.x=next.x;b.y=next.y;const vertical=verticalStep(b,DT);b.z=vertical.z;b.vz=vertical.vz;if(vertical.bounced){b.vx*=.76;b.vy*=.76;}f.remaining-=DT;
   if(arrived){const pace=Math.hypot(b.vx,b.vy);if(pace>1.5){b.vx*=1.5/pace;b.vy*=1.5/pace}f.remaining=0;b.flight={...f,originalKind:'pass',kind:'loose',remaining:0};}
-  if(f.remaining<=0&&b.z<=.01&&b.vz<=0){// Loose ball is recovered only by physical proximity.
+  if(f.remaining<=0&&b.z<=.01&&b.vz<=0&&(f.kind!=='pass'||!f.controlledDelivery||arrived)){// Loose ball is recovered only by physical proximity.
    rollBall(b,DT);f.remaining=0;
    const nearest=s.players.filter(p=>p.key!==f.from||s.tick-(f.launchTick??-100)>=4).sort((p,q)=>dist(p,b)-dist(q,b)||p.id-q.id)[0];if(nearest&&dist(nearest,b)<=1.4){if((f.kind==='pass'||f.originalKind==='pass')&&nearest.team===f.team&&f.offsideKeys?.includes(nearest.key)){s.stats[nearest.team].offsides++;stop(s,'offside',1-nearest.team,nearest.x,nearest.y,nearest);return}if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&nearest.team===f.team&&nearest.key!==f.from){s.stats[f.team].completed++;s.lastPass={from:f.from,to:nearest.key,tick:s.tick};emit(s,'receive',nearest,{from:f.from})}else if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&nearest.team!==f.team){s.stats[nearest.team].interceptions++;emit(s,'interception',nearest,{from:f.from})}else{s.stats[nearest.team].recoveries++;emit(s,'recover',nearest)}take(s,nearest)}else{b.flight={...f,originalKind:f.originalKind||f.kind,kind:'loose',remaining:0};if(Math.hypot(b.vx,b.vy)<.15){b.vx=0;b.vy=0}}}
  }
