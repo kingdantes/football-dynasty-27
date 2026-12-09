@@ -224,7 +224,7 @@ assert(run("fdMarketPageInfo(100,-1,25).index===0&&fdMarketPageInfo(100,-1,25).c
 assert(run("fdMarketSortRows([{id:3,value:50,age:20},{id:1,value:50,age:20},{id:2,value:100,age:20}],'age').map(p=>p.id).join()==='2,1,3'"));
 console.log('Accent-insensitive player search, stable sort and bounded pagination passed');
 
-run(slice(src,'function fdShotLocation(','function fdMinute('));
+// Shot and coaching helpers already loaded by the initial match-engine slice.
 run('function fdActive(s){return s.line.map(id=>s.players[id]).filter(p=>p&&!p.red&&!p.injury)}');
 assert(run('fdShotLocation("penalty",.75,5,10,0).x===88&&fdShotLocation("penalty",.75,5,10,0).y===50'));
 assert(run('(()=>{const p={id:1,name:"P"},a={id:2,name:"A"},s={id:1,mine:true},m={minute:10,sides:[s]};fdRecordShot(m,s,p,a,"open",.2,true,false);return p.xg===.2&&a.xa===.2&&m.shotLog.length===1&&!m.shotLog[0].goal})()'));
