@@ -524,3 +524,9 @@ console.log('Renewal preview: matching payroll limit, reservations, low morale, 
 run(slice(tactic,'function fdLineupPreviewSummary(','function fdLineupPreviews('));
 assert(run('(()=>{const ps={1:{id:1,age:19,ability:80,fitness:90},2:{id:2,age:31,ability:90,fitness:70},3:{id:3,age:24,ability:70,fitness:100}},line=[1,2,null],bench=[3],current=[2,3,null],before=JSON.stringify({ps,line,bench,current}),q=fdLineupPreviewSummary(line,bench,current,id=>ps[id],["GK","CB","CB"],(pos,p)=>p.id===1?1:.8);return q.filled===2&&q.ability===85&&q.fitness===80&&q.age===25&&q.young===1&&q.changed===1&&q.natural===1&&q.bench[0].id===3&&JSON.stringify({ps,line,bench,current})===before})()'));
 console.log('Lineup strategy preview summary: readiness counts, metrics, new starters and immutability passed');
+
+// Bench coverage is independent per position, deduplicates bench IDs and never mutates the roster.
+run(slice(tactic,'function fdBenchCoverage(','function fdBenchCoveragePanel('));
+assert(run('(()=>{const ps={1:{id:1,pos:"CB",ability:70,fitness:80},2:{id:2,pos:"ST",ability:90,fitness:100}},slots=["GK","CB","CB","ST"],bench=[1,2,1],before=JSON.stringify([ps,slots,bench]),r=fdBenchCoverage(slots,bench,id=>ps[id],fit);return r.length===3&&r[0].viable===0&&r[0].best===null&&r[1].slots===2&&r[1].natural===1&&r[1].viable===1&&r[2].best.p.id===2&&JSON.stringify([ps,slots,bench])===before})()'));
+assert(run('fdBenchCoverage(["GK","ST"],[],()=>null,fit).every(r=>r.viable===0&&r.best===null)'));
+console.log('Bench coverage: keeper isolation, duplicate slots, duplicate bench IDs and read-only calculation passed');

@@ -91,6 +91,10 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert.equal(await page.locator('#fdFormationCompare tbody tr').count(),await page.evaluate(()=>Object.keys(formationMap).length));
  assert(await page.evaluate(()=>{const c=me(),rows=fdFormationCompareRows(c,choose(c,S.mode,S.formation,true));return rows.every(r=>r.line.join(',')===choose(c,S.mode,r.formation,true,true).join(','))&&JSON.stringify(S)===__formationCompareBefore}));
  await page.getByRole('button',{name:'Karşılaştırmayı gizle',exact:true}).click();
+ assert(await page.locator('#fdBenchCoverage').isVisible());
+ assert.equal(await page.locator('#fdBenchCoverage tbody tr').count(),await page.evaluate(()=>new Set(formationMap[S.formation]).size));
+ assert(await page.evaluate(()=>{const c=me(),line=choose(c,S.mode,S.formation,true),bench=chooseBench(c,line,S.mode),raw=JSON.stringify(S),rows=fdBenchCoverage(formationMap[S.formation],bench,playerById,fit);return rows.every(r=>!r.best||bench.includes(r.best.p.id))&&JSON.stringify(S)===raw}));
+
 
  assert(await page.evaluate(()=>{const c=me(),before=JSON.stringify(S),rows=fdLineupPreviews(c,choose(c,S.mode,S.formation,true));return rows.length===3&&rows.every(r=>r.line.length===11&&new Set(r.line.filter(Boolean)).size===r.line.filter(Boolean).length&&r.benchIds.every(id=>!r.line.includes(id))&&JSON.stringify(r.line)===JSON.stringify(choose(c,r.mode,S.formation,true,true)))&&JSON.stringify(S)===before}));
 
