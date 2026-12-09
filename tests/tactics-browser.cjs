@@ -123,6 +123,18 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.evaluate(()=>{const c=me(),rows=fdFormationCompareRows(c,choose(c,S.mode,S.formation,true));return rows.every(r=>r.line.join(',')===choose(c,S.mode,r.formation,true,true).join(','))&&JSON.stringify(S)===__formationCompareBefore}));
  await page.getByRole('button',{name:'Karşılaştırmayı gizle',exact:true}).click();
  assert(await page.locator('#fdBenchCoverage').isVisible());
+ assert(await page.locator('#fdDepthWorkspace').isVisible());
+ assert(await page.locator('#fdBenchPolicy').isVisible());assert.equal(await page.locator('#fdBenchPolicy article').count(),2);
+ await page.locator('#fdBenchPolicy article').nth(1).getByRole('button',{name:'Stratejiyi seç',exact:true}).click();
+ assert(await page.evaluate(()=>{const c=me(),line=choose(c,S.mode,S.formation,true),a=chooseBench(c,line,S.mode),b=chooseBench(c,line,S.mode,S.formation,'coverage'),raw=JSON.stringify(S);return fdMegaClub(S,c.id).benchPolicy==='coverage'&&a.join(',')===b.join(',')&&a.every(id=>!line.includes(id))&&JSON.stringify(S)===raw}));
+ await page.locator('#fdBenchPolicy article').nth(0).getByRole('button',{name:'Stratejiyi seç',exact:true}).click();
+ assert(await page.evaluate(()=>fdMegaClub(S,me().id).benchPolicy==='quality'));
+ await page.locator('#fdDepthAlternate summary').click();
+ assert.equal(await page.locator('#fdDepthAlternate tbody tr').count(),11);
+ await page.locator('#fdDepthRecruit summary').click();
+ assert.equal(await page.locator('#fdDepthRecruit tbody tr').count(),await page.evaluate(()=>new Set(formationMap[S.formation]).size));
+ assert(await page.evaluate(()=>{const c=me(),slots=formationMap[S.formation],line=choose(c,S.mode,S.formation,true),team=roster(c.id),raw=JSON.stringify(S),alt=fdDepthAlternate(slots,team,line,p=>fdReady(p)&&!p.fdBan,fit,(p,pos)=>fdGrade(p,pos,'best'),fdAssignment),ids=alt.filter(Boolean).map(q=>q.id);return alt.length===11&&new Set(ids).size===ids.length&&ids.every(id=>!line.includes(id))&&JSON.stringify(S)===raw}));
+
  assert.equal(await page.locator('#fdBenchCoverage tbody tr').count(),await page.evaluate(()=>new Set(formationMap[S.formation]).size));
  assert(await page.evaluate(()=>{const c=me(),line=choose(c,S.mode,S.formation,true),bench=chooseBench(c,line,S.mode),raw=JSON.stringify(S),rows=fdBenchCoverage(formationMap[S.formation],bench,playerById,fit);return rows.every(r=>!r.best||bench.includes(r.best.p.id))&&JSON.stringify(S)===raw}));
 
@@ -309,11 +321,12 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await page.evaluate(()=>{for(let i=0;i<8&&!fdLeagueFixtureNow(me());i++)advance(1)});
  await page.getByRole('button',{name:'Maç merkezi',exact:true}).click();
  assert(await page.getByRole('heading',{name:'Rakip analiz merkezi',exact:true}).isVisible());
- assert(await page.locator('#fdMatchday').isVisible());assert(await page.locator('#fdCompetitionPlan').isVisible());assert(await page.locator('#fdMatchCalendar').isVisible());await page.locator('#fdMatchday summary').click();assert.equal(await page.locator('.fd-matchday-player').count(),11);await page.locator('#fdMatchday summary').click();
+ assert(await page.locator('#fdMatchday').isVisible());assert(await page.locator('#fdCompetitionPlan').isVisible());assert(await page.locator('#fdMatchCalendar').isVisible());assert(await page.locator('#fdFixtureLoad').isVisible());assert.equal(await page.locator('#fdFixtureLoad article').count(),await page.evaluate(()=>Math.min(6,53-S.week)));await page.locator('#fdMatchday summary').click();assert.equal(await page.locator('.fd-matchday-player').count(),11);await page.locator('#fdMatchday summary').click();
  await page.evaluate(()=>window.__quickResultBefore=JSON.stringify(S));page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'Hızlı sonucu simüle et',exact:true}).click();assert(await page.evaluate(()=>JSON.stringify(S)===__quickResultBefore));
  await page.locator('#fdCompetitionPlan select[name=domestic]').selectOption('cup');await page.locator('#fdCompetitionPlan select[name=continental]').selectOption('best');await page.getByRole('button',{name:'Turnuva planını kaydet',exact:true}).click();assert(await page.evaluate(()=>me().fdCompetitionPlan.domestic==='cup'&&me().fdCompetitionPlan.continental==='best'&&fdCompetitionPolicy(me(),'league')===S.mode));
 
  assert.equal(await page.locator('.fd-prep-player').count(),22);
+ assert(await page.locator('#fdRivalEvidence').isVisible());assert.equal(await page.locator('#fdRivalEvidence tbody tr').count(),6);
  assert(await page.evaluate(()=>{const c=me(),pair=fdLeagueFixtureNow(c),b=club(pair.find(id=>id!==c.id)),before=JSON.stringify(S);fdOppositionPanel(c,b);return JSON.stringify(S)===before}));
  await page.locator('.fd-opposition summary').click();await page.screenshot({path:'ui-previews/17-opposition-desktop.png',animations:'disabled'});
  await page.setViewportSize({width:390,height:844});
@@ -397,6 +410,7 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  const liveWeek=await page.evaluate(()=>S.week);await page.getByRole('button',{name:'Maçı kaydet ve haftayı tamamla',exact:true}).click();assert.equal(await page.evaluate(()=>S.week),liveWeek+1);
  await page.evaluate(()=>{go('matches');window.__archiveBefore=JSON.stringify(S)});
  assert(await page.locator('#fdMatchArchive').isVisible());
+ assert(await page.locator('#fdPerformanceWorkspace').isVisible());await page.evaluate(()=>window.__performanceBefore=JSON.stringify(S));await page.getByLabel('Performans saha filtresi',{exact:true}).selectOption('home');assert(await page.evaluate(()=>fdPerformanceVenue==='home'&&JSON.stringify(S)===__performanceBefore));await page.getByLabel('Performans saha filtresi',{exact:true}).selectOption('all');assert(await page.evaluate(()=>JSON.stringify(S)===__performanceBefore));
  assert(await page.locator('#fdRecentMatches').isVisible());assert(await page.locator('#fdRecentPlayers').isVisible());await page.getByLabel('Son maç oyuncu sırası',{exact:true}).selectOption('rating');await page.evaluate(()=>window.__recentBefore=JSON.stringify(S));await page.getByLabel('Son maç sayısı',{exact:true}).selectOption('10');assert(await page.evaluate(()=>fdRecentMatchLimit===10&&JSON.stringify(S)===__recentBefore));
 
  await page.getByLabel('Rapor sonucu',{exact:true}).selectOption('win');
