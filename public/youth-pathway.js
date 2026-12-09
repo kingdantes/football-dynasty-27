@@ -1,23 +1,16 @@
 'use strict';
-// Youth pathway summary using age, potential gap and professionalism.
+// Youth pathway outlook using age, potential and current ability.
 
 function fdYouthPathway(p) {
   if (!p || p.age > 23) return null;
   const gap = Math.max(0, (p.potential || p.ability) - p.ability);
-  const prof = p.professionalism ?? 10;
-  let path = 'Rotasyon';
-  let advice = '';
-  if (gap >= 10 && prof >= 14 && p.age <= 20) {
-    path = 'Yıldız adayı';
-    advice = 'Düzenli süre ve mentorluk önerilir.';
-  } else if (gap >= 6) {
-    path = 'Gelişim odaklı';
-    advice = 'Kademeli süre artışı faydalı.';
-  } else if (gap <= 2) {
-    path = 'Sınırlı potansiyel';
-    advice = 'Rol oyuncusu olarak değerlendir.';
-  }
-  return { path, advice, gap };
+  const age = p.age;
+  let stage = 'Gelişim';
+  let advice = 'Düzenli süre ve antrenman.';
+  if (age <= 18 && gap >= 10) { stage = 'Yüksek potansiyel'; advice = 'Altyapı + kademeli A takım süresi.'; }
+  else if (age <= 21 && gap >= 6) { stage = 'Yükseliş'; advice = 'Rotasyon ve kupa maçları faydalı.'; }
+  else if (gap < 3) { stage = 'Plato'; advice = 'Rol netleştirme veya kiralık düşünülebilir.'; }
+  return { stage, gap, advice };
 }
 
 function fdInjectYouth() {
@@ -32,7 +25,7 @@ function fdInjectYouth() {
         const y = fdYouthPathway(p);
         if (y) {
           modal.insertAdjacentHTML('beforeend',
-            `<div class="fd-youth-path card"><h3>Genç Oyuncu Yolu</h3><p><strong>${y.path}</strong></p><p>${y.advice}</p><small>Potansiyel boşluğu: ${y.gap}</small></div>`);
+            `<div class="fd-youth-path card"><h3>Genç Oyuncu Yolu</h3><p>Aşama: <strong>${y.stage}</strong> (boşluk ${y.gap})</p><p>${y.advice}</p></div>`);
         }
       }
     } catch (e) {}

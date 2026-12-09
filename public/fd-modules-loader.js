@@ -29,6 +29,9 @@
     'ai-club-depth.js',
     'setpiece-depth.js',
     'youth-pathway.js',
+    'media-interaction.js',
+    'setpiece-depth.js',
+    'youth-pathway.js',
     'media-interaction.js'
   ];
   let loaded = 0;

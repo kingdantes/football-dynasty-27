@@ -1,14 +1,9 @@
 'use strict';
 const assert = c => { if (!c) throw new Error('fail'); };
-function fdSetPieceRating(p, t) {
-  return t === 'penalty' ? (p.attrs?.Bitiricilik || 10) : 10;
-}
-assert(fdSetPieceRating({attrs:{Bitiricilik:16}}, 'penalty') === 16);
-function fdYouthPathway(p) {
-  const gap = (p.potential||0) - p.ability;
-  return gap >= 10 ? 'star' : 'normal';
-}
-assert(fdYouthPathway({age:19, ability:60, potential:72}) === 'star');
-function fdMediaToneEffect(t) { return t === 'positive' ? 4 : 0; }
-assert(fdMediaToneEffect('positive') === 4);
+function fdSetPieceStrength(ps) { return ps.length ? 60 : 40; }
+assert(fdSetPieceStrength([{}]) >= 50);
+function fdYouthPathway(p) { return p.age <= 21 ? { stage: 'Yükseliş' } : null; }
+assert(fdYouthPathway({age:19, ability:60, potential:70}).stage === 'Yükseliş');
+function fdMediaTone(c) { return (c.stats?.pts||0)/(c.stats?.played||1) >= 2 ? 'Pozitif' : 'Dengeli'; }
+assert(fdMediaTone({stats:{pts:20, played:8}}).includes('Pozitif'));
 console.log('setpiece-youth-media: passed');

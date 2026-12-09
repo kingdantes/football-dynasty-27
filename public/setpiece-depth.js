@@ -1,43 +1,48 @@
 'use strict';
-// Set-piece quality estimate from existing attributes.
+// Set-piece strength estimate from existing player attributes.
 
-function fdSetPieceRating(p, type) {
-  if (!p) return 10;
-  const attrs = p.attrs || {};
-  if (type === 'corner' || type === 'freekick') {
-    return Math.round(((attrs['Duran top'] || 10) * 0.5 + (attrs.Pas || 10) * 0.3 + (attrs['Oyun görüşü'] || 10) * 0.2));
-  }
-  if (type === 'penalty') {
-    return Math.round(((attrs.Bitiricilik || 10) * 0.6 + (attrs.Soğukkanlılık || 10) * 0.4));
-  }
-  return 10;
+function fdSetPieceStrength(players, type) {
+  if (!players || !players.length) return 50;
+  const key = type === 'corner' ? 'Orta' : type === 'freekick' ? 'Uzaktan şut' : 'Bitiricilik';
+  let sum = 0, n = 0;
+  players.forEach(p => {
+    const v = p.attrs?.[key] || p.attrs?.['Duran top'] || 10;
+    sum += v;
+    n++;
+  });
+  const avg = n ? sum / n : 10;
+  return Math.round(40 + avg * 3);
 }
 
-function fdSetPieceAdvice(players) {
-  if (!players || !players.length) return 'Veri yok';
-  const corner = [...players].sort((a,b) => fdSetPieceRating(b,'corner') - fdSetPieceRating(a,'corner'))[0];
-  const pen = [...players].sort((a,b) => fdSetPieceRating(b,'penalty') - fdSetPieceRating(a,'penalty'))[0];
-  return `Korner önerisi: ${corner?.name || '—'} (${fdSetPieceRating(corner,'corner')}) · Penaltı: ${pen?.name || '—'} (${fdSetPieceRating(pen,'penalty')})`;
+function fdSetPieceLabel(score) {
+  if (score >= 75) return 'Çok güçlü';
+  if (score >= 60) return 'İyi';
+  if (score >= 45) return 'Orta';
+  return 'Zayıf';
 }
 
-function fdInjectSetPiece() {
+function fdShowSetPieces() {
   if (typeof me !== 'function' || typeof roster !== 'function') return;
   const c = me();
   if (!c) return;
-  const team = roster(c.id).filter(p => !p.injury).slice(0, 16);
+  const team = roster(c.id).slice(0, 16);
+  const corner = fdSetPieceStrength(team, 'corner');
+  const fk = fdSetPieceStrength(team, 'freekick');
   const app = document.getElementById('app');
   if (app && !document.getElementById('fdSetPiece')) {
     const d = document.createElement('div');
     d.id = 'fdSetPiece';
     d.className = 'card';
     d.style.margin = '8px 0';
-    d.innerHTML = `<h3>Duran Top Önerisi</h3><p>${fdSetPieceAdvice(team)}</p><small>Özelliklere göre tahmini.</small>`;
+    d.innerHTML = `<h3>Duran Top Gücü</h3>
+      <p>Korner: <strong>${corner}</strong> — ${fdSetPieceLabel(corner)}</p>
+      <p>Serbest vuruş: <strong>${fk}</strong> — ${fdSetPieceLabel(fk)}</p>
+      <small>Mevcut orta, uzak şut ve duran top niteliklerine göre.</small>`;
     app.prepend(d);
   }
 }
 
 if (typeof window !== 'undefined') {
-  window.fdSetPieceRating = fdSetPieceRating;
-  window.fdSetPieceAdvice = fdSetPieceAdvice;
-  setInterval(() => { try { fdInjectSetPiece(); } catch(e){} }, 7000);
+  window.fdSetPieceStrength = fdSetPieceStrength;
+  setInterval(() => { try { fdShowSetPieces(); } catch(e){} }, 7000);
 }
