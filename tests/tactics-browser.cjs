@@ -345,7 +345,7 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  // Exercise the actual opt-in live career route and cancellation, not the standalone lab.
  await page.evaluate(()=>{window.__physicalCareerBefore=JSON.stringify(S)});await page.getByRole('button',{name:'Fiziksel motoru dene',exact:true}).click();assert(await page.getByRole('button',{name:'Klasik motora dön',exact:true}).isVisible());assert(await page.evaluate(()=>fdSpatialCareerEnabled&&JSON.stringify(S)===__physicalCareerBefore));await page.evaluate(()=>fdSpatialCareerSetEnabled(true,true));
  await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
- const physical=page.getByRole('dialog',{name:'Fiziksel canlı kariyer maçı'});assert(await physical.isVisible());assert.equal(await physical.locator('[data-career-save]').isVisible(),false);
+ const physical=page.getByRole('dialog',{name:'Fiziksel canlı kariyer maçı'});assert(await physical.isVisible());assert.equal(await physical.locator('[data-career-save]').isVisible(),false);assert.equal(await physical.locator('[data-score-numbers]').textContent(),'0 : 0');assert.equal(await physical.locator('.fd-lab-stat').count(),9);assert(await physical.getByText('Henüz önemli olay yok.',{exact:true}).isVisible());
  await physical.locator('.fd-lab-tactics summary').click();await physical.getByLabel('Deneme Oyun anlayışı',{exact:true}).selectOption('attack');
  assert(await page.evaluate(()=>FDSpatialView.status().tactics.some(t=>t.mentality==='attack')));
  await physical.getByRole('button',{name:'Oynat',exact:true}).click();await page.waitForFunction(()=>FDSpatialView.status()?.tick>=3);await physical.getByRole('button',{name:'Duraklat',exact:true}).click();
@@ -366,7 +366,7 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await page.setViewportSize({width:390,height:844});
  await page.evaluate(()=>FDSpatialView.open(fdLive));assert(await lab.isVisible());
  const raster=await lab.locator('canvas').first().evaluate(c=>({width:c.width,height:c.height,css:c.getBoundingClientRect().width,overflow:c.closest('dialog').scrollWidth>c.closest('dialog').clientWidth+2}));
- assert(raster.width<=1260&&raster.width>=315&&raster.css<=390&&!raster.overflow);
+ assert(raster.width<=1260&&raster.width>=315&&raster.css<=390&&!raster.overflow);assert(await lab.locator('.fd-lab-matchdesk').evaluate(n=>n.scrollWidth<=n.clientWidth+1));assert.equal(await lab.locator('.fd-lab-stat').count(),9);
  await page.screenshot({path:'ui-previews/physical-match-mobile.png',animations:'disabled'});
  await lab.getByRole('button',{name:'Denemeyi kapat',exact:true}).click();assert(await page.evaluate(()=>JSON.stringify(fdLive)===__labCareer));
  await page.setViewportSize({width:1280,height:900});
