@@ -42,3 +42,17 @@ assert.equal(run('S.players.reduce((n,p)=>n+p.fdXg,0)>0'),true);
 const first=run('JSON.stringify(S.last[0])');run('reset();fdMatchBase(club(1),club(2))');assert.equal(run('JSON.stringify(S.last[0])'),first);
 run('fdSpatialCareerSetEnabled(false)');assert.equal(run('fdSpatialLeagueResult(fixture())'),null);
 console.log('Spatial opt-in league integration: real result application, points, goals, player season statistics, deterministic seed and scope guards passed');
+
+ // Actual physical interactive session: stale, unfinished and duplicate result protection.
+{
+ const m=fixture();m.interactive=true;const original=JSON.stringify(m);
+ const engine={...F,fromMatch:(match,seed)=>F.create(match.sides.map(squad),seed,{addedTime:true})};
+ const session=C.liveSession(m,engine);let rejected=false;try{session.finish(()=>true)}catch(e){rejected=true}assert(rejected);assert.equal(session.phase(),'open');
+ const s=session.state;assert(F.setTactic(s,0,'press','high'));assert.equal(s.teams[0].press,'high');assert.equal(JSON.stringify(m),original);
+ while(!s.finished&&s.tick<33000){F.step(s);if(s.halfTime)F.resume(s)}
+ rejected=false;try{session.finish(()=>false)}catch(e){rejected=true}assert(rejected);
+ const result=session.finish(()=>true);assert(result.finished&&result.interactive);assert.deepEqual(result.sides.map(q=>q.goals),s.score);assert.equal(session.phase(),'completed');
+ rejected=false;try{session.finish(()=>true)}catch(e){rejected=true}assert(rejected);assert(!session.cancel());assert.equal(JSON.stringify(m),original);
+ const cancelled=C.liveSession(m,engine);assert(cancelled.cancel());assert(!cancelled.cancel());rejected=false;try{cancelled.finish(()=>true)}catch(e){rejected=true}assert(rejected);
+ console.log('Spatial live session: isolated state, tactics, completion guard, stale rejection and cancellation passed');
+}
