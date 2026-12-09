@@ -411,3 +411,8 @@ Audit of 27 commits following v2.13.0. Preserve original experiment head on arch
 ## Candidate v2.15.0 — engine-driven broadcast
 
 Two automatic watch modes, display-refresh-driven scheduler without catch-up, observed browser FPS, seven pacing presets including 9/18-minute full match, actual event dwell in highlights, one real ball animation over existing recorded pass paths with distance-weighted timing. Existing match outcome RNG, checkpoints, halftime, substitutions and shared rules unchanged. No independent score/clock or extra timers. The positional model remains schematic and is not continuous physical simulation. Unit and browser checks added; no production or FPS target guarantee until validated.
+
+
+## Candidate v2.16.0 — premium vector match presentation
+
+Vector pitch surrounds, pitch markings, goal nets and kit glyphs preserve the existing 22 DOM nodes and real team colors. Single recorded shot phase strip, actual player and xG when available; never fabricate a shot. No extra animation loop, no external visual assets, no simulation or save changes. Production source unit and Chromium assertions; CI pending. The match remains an abstract role-target model, not physical tracking.

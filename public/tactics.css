@@ -608,3 +608,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-chain-flight{display:none}
 .fd-motion-player,.fd-motion-ball{will-change:transform}
 @media(prefers-reduced-motion:reduce){.fd-motion-player,.fd-motion-ball{will-change:auto;transition:none!important}}
+
+/* Premium 2D broadcast. Vector-only pitch and kit details, no extra game loop. */
+.fd-studio-pitch{position:relative;background:linear-gradient(160deg,#132d2d,#0b1d24 78%);border:1px solid #46675e;box-shadow:0 12px 34px #0003;padding:clamp(9px,1.8vw,16px)}
+.fd-studio-pitch .fd-live-pitch{display:block;border:1px solid #8ba99b38;box-shadow:0 9px 24px #0005,inset 0 0 0 1px #fff1;border-radius:12px;max-height:600px}
+.fd-pitch-phase{display:flex;align-items:center;gap:10px;min-height:54px;border:1px solid #84b4a530;border-radius:9px;background:#091e23;padding:8px 12px;margin:9px 0;color:#e9f5ef}
+.fd-pitch-phase>div{flex:1;min-width:0}.fd-pitch-phase strong,.fd-pitch-phase small{display:block;overflow-wrap:anywhere}.fd-pitch-phase strong{font-size:.82rem;letter-spacing:.09em}.fd-pitch-phase small{color:#a8c5bb;font-size:.75rem;min-height:1em}.fd-phase-indicator{width:8px;height:8px;border-radius:50%;background:#a0b8ad;flex:none}.fd-pitch-phase[data-phase=goal]{border-color:#e5c879;background:#28301f}.fd-pitch-phase[data-phase=goal] .fd-phase-indicator{background:#f0d180;box-shadow:0 0 10px #f0d18077}.fd-pitch-phase[data-phase=target] .fd-phase-indicator,.fd-pitch-phase[data-phase=shot] .fd-phase-indicator{background:#79d6c2}.fd-pitch-phase[data-phase=miss] .fd-phase-indicator{background:#d39c76}.fd-phase-xg{font-variant-numeric:tabular-nums;font-size:.8rem;color:#dce7dc;white-space:nowrap}
+.fd-motion-player .fd-kit-shoulders{pointer-events:none}.fd-motion-player[data-carrier=true] .fd-kit-core{stroke:#f0db9e;stroke-width:.65}
+.fd-studio-pitch[data-event=goal] .fd-goal-net{opacity:1}.fd-chain-trail{stroke-opacity:.65}
+@media(max-width:500px){.fd-studio-pitch .fd-live-pitch{border-radius:8px}.fd-pitch-phase{padding:7px 9px;min-height:46px}}
+@media(prefers-reduced-motion:reduce){.fd-pitch-phase{transition:none}}

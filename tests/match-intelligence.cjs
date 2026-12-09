@@ -702,3 +702,8 @@ assert(run('(()=>{const m={events:[{kind:"goal"},{kind:"yellow"}],visual:{kind:"
 assert(run('fdWatchDeadline(10000,850)===10850&&fdWatchFrameRate(60,1000)===60&&fdWatchFrameRate(120,1000)===120&&fdWatchFrameRate(1,50)===null'));
 assert(run('(()=>{const a=[[0,0],[1,0],[1,0],[4,0]],raw=JSON.stringify(a),r=fdWatchFlightFrames(a);return r.length===3&&r[0].offset===0&&r[1].offset===.25&&r[2].offset===1&&JSON.stringify(a)===raw&&fdWatchFlightFrames([[0,0],[0,0]]).length===0})()'));
 console.log('Broadcast: actual event pacing, clock without catch-up, measured FPS, and distance-weighted recorded ball path passed');
+
+run(slice(watchSrc,'function fdBroadcastShot(','function fdBroadcastPhaseHTML('));
+assert(run('(()=>{const m={minute:20,sides:[{id:1,name:"Home",home:true},{id:2,name:"Away",home:false}],visual:{kind:"possession",team:1},shotLog:[{minute:19,team:1,goal:true,on:true,xg:.2,player:"Old"},{minute:20,team:2,goal:false,on:true,xg:.3,player:"New"}]},raw=JSON.stringify(m),q=fdBroadcastPhase(m);return q.phase==="İSABETLİ ŞUT"&&q.team==="Away"&&q.side==="away"&&q.player==="New"&&q.xg===.3&&JSON.stringify(m)===raw&&fdBroadcastShot({...m,minute:21})===null&&fdBroadcastPhase({...m,minute:45}).phase==="DEVRE ARASI"})()'));
+assert(run('(()=>{const m={minute:9,sides:[{id:1,name:"H",home:true}],visual:{team:1,kind:"goal"},shotLog:[{minute:9,team:1,goal:true,on:true,xg:.42,player:"P"}]};return fdBroadcastPhase(m).kind==="goal"&&fdBroadcastPhase(m).xg===.42&&fdBroadcastPhase({...m,finished:true}).phase==="MAÇ SONU"})()'));
+console.log('2D presentation: actual current shot, side, outcome, player and xG; no fabricated historic events');

@@ -344,6 +344,8 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await page.setViewportSize({width:1280,height:900});
  await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
  assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.locator('.fd-live-pitch circle').count()>10);
+ assert.equal(await page.locator('.fd-live-pitch .fd-kit-core').count(),22);assert.equal(await page.locator('.fd-live-pitch .fd-goal-net').count(),2);assert(await page.locator('.fd-pitch-phase').isVisible());assert(await page.evaluate(()=>{const m=fdLive,raw=JSON.stringify(m),q=fdBroadcastPhase(m);return document.querySelector('.fd-pitch-phase strong').textContent===q.phase&&JSON.stringify(m)===raw}));
+
  await page.evaluate(()=>{window.__cameraPitch=document.querySelector('.fd-live-pitch');window.__cameraState=JSON.stringify(fdLive)});
  await page.getByLabel('Maç kamerası',{exact:true}).selectOption('focus');assert(await page.evaluate(()=>document.querySelector('.fd-live-pitch')===__cameraPitch&&__cameraPitch.getAttribute('viewBox')===fdCameraBox('focus',fdLive.visual)&&JSON.stringify(fdLive)===__cameraState));
  await page.getByLabel('Saha oyuncu isimleri',{exact:true}).selectOption('all');assert.equal(await page.locator('.fd-studio-pitch').getAttribute('data-names'),'all');assert.equal(await page.locator('.fd-pitch-name').count(),22);
