@@ -37,6 +37,23 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>{document.getElementById('cloudgate').classList.add('hidden');document.getElementById('app').classList.remove('hidden');gameCloud.load(null)});
  await page.locator('#managerName').fill('Tarayıcı test');
  await page.getByRole('button',{name:'Kariyere başla',exact:true}).click();
+ await page.evaluate(()=>go('home'));
+ assert.equal(await page.locator('.fd-workspace-tile').count(),6);
+ assert(await page.evaluate(()=>{const before=JSON.stringify(S),html=fdWorkspaceTiles(me());return html.includes('fd-workspace-tile')&&JSON.stringify(S)===before&&fdWorkspaceModules(false).length===4}));
+ await page.screenshot({path:'ui-previews/21-workspace-desktop.png',animations:'disabled'});
+ await page.locator('.fd-workspace-tile[data-destination="roles"]').click();
+ assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'tactics');
+ await page.evaluate(()=>go('home'));
+ await page.setViewportSize({width:390,height:844});
+ assert(await page.locator('.fd-workspace-grid').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+ await page.locator('.fd-workspace').scrollIntoViewIfNeeded();
+ await page.screenshot({path:'ui-previews/21-workspace-mobile.png',animations:'disabled'});
+ await page.getByRole('button',{name:'Tüm kariyer bölümleri',exact:true}).click();
+ assert.equal(await page.locator('.fd-workspace-menu-link').count(),20);
+ assert.equal(await page.locator('.fd-workspace-menu-link[aria-current="page"]').count(),1);
+ await page.locator('.fd-workspace-menu-link').filter({hasText:'Transfer merkezi'}).click();
+ assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'transfer');
+ await page.setViewportSize({width:1280,height:900});
  const menuArt=await page.evaluate(()=>nav.map(([key])=>({key,scene:fdCinematicSpec(key)[0]})));
  assert.equal(menuArt.length,20);assert(menuArt.every(x=>scenes.includes(x.scene)));
  for(const [key,scene] of [['market','transfer'],['finance','finance'],['training','academy'],['operations','manager'],['cups','trophy'],['staff','medical'],['board','press'],['records','heritage'],['personal','manager']]){
