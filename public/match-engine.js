@@ -309,6 +309,11 @@ function fdMinuteBuildup(m,s,active,first,budget){
  }
  // Select the most recent successful shot-eligible buildup, not a failed sequence.
  const result=eligible||last||{team:s.id,carrier:first.id,creator:null,completed:0,attempts:0,turnover:false,links:[]};
+ // Snapshot the selected sequence before later substitutions or dismissals change its participants.
+ if(m.interactive&&result.links.length){
+  const ids=[result.links[0][0],...result.links.map(q=>q[1])];
+  result.display={minute:m.minute,points:ids.map(id=>{const [x,y]=fdRoleMovement(s,s.line.indexOf(id),true,m.minute);return [x,y]}),names:ids.map(id=>s.players[id]?.name||'—')};
+ }
  s.fdLastPasser=result.creator;return result;
 }
 function fdChainShotLocation(s,chain){
