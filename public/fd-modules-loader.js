@@ -26,7 +26,10 @@
     'finance-view.js',
     'transfer-negotiation.js',
     'injury-detail.js',
-    'ai-club-depth.js'
+    'ai-club-depth.js',
+    'setpiece-depth.js',
+    'youth-pathway.js',
+    'media-interaction.js'
   ];
   let loaded = 0;
   function loadNext() {
