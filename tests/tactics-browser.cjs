@@ -202,7 +202,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.locator('#modalContent .fd-attribute-row').count()>=28);
  assert.equal(await page.locator('#modalContent .fd-dossier-season .fd-metric').count(),6);assert(await page.locator('#modalContent .fd-dossier-highlights>div').count()<=4);
  assert.equal(await page.evaluate(()=>JSON.stringify(S)),profileBefore);
- assert(await page.locator('.fd-player-hero[data-role][data-tier]').isVisible());
+ assert(await page.locator('.fd-player-hero[data-role][data-tier]').isVisible());assert(await page.locator('.fd-player-source-summary').isVisible());assert.equal(await page.locator('.fd-player-source-summary .fd-source-finance>div').count(),4);assert(await page.locator('.fd-source-dossier').isVisible());assert(await page.locator('.fd-player-source-summary').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
  assert(await page.locator('.fd-player-hero .fd-avatar-art').isVisible());
  assert(await page.getByText('Temsili avatar · gerçek futbolcu fotoğrafı değildir.',{exact:true}).isVisible());
  fs.mkdirSync('ui-previews',{recursive:true});

@@ -17,6 +17,15 @@ def trusted_url(value, host, prefix):
     except ValueError:
         return ""
 
+def photo_status(profile):
+    if not text(profile.get("photo_url")): return "missing_url"
+    if not text(profile.get("photo_license")): return "missing_license"
+    if not re.fullmatch(r"CC (?:BY|BY-SA) (?:2\.0|2\.5|3\.0|4\.0)|CC0 1\.0|Public domain",text(profile.get("photo_license")),re.I): return "unsupported_license"
+    if not text(profile.get("photo_author")): return "missing_author"
+    if not trusted_url(profile.get("photo_url"),"upload.wikimedia.org","/wikipedia/commons/"): return "unsupported_image_url"
+    if not trusted_url(profile.get("photo_page"),"commons.wikimedia.org","/wiki/File:"): return "unsupported_file_page"
+    return "accepted"
+
 def photo(profile):
     license=text(profile.get("photo_license"))
     if not re.fullmatch(r"CC (?:BY|BY-SA) (?:2\.0|2\.5|3\.0|4\.0)|CC0 1\.0|Public domain",license,re.I):

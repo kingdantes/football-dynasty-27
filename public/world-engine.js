@@ -253,6 +253,13 @@ function fdPlayerSourceEvidence(p){
  if(p?.dataSource!=='real-source'||!/^Q[1-9]\d*$/.test(p.sourceKey||''))return null;
  return fdSourcePlayers.get(p.sourceKey)?.profile||null
 }
+function fdPlayerSourceSummary(p){
+ const q=fdPlayerSourceEvidence(p),source=p.dataSource==='real-source';
+ const items=[['Kimlik',source?'Kaynak oyuncusu':'Simülasyon'],['Doğum tarihi',p.birthDate&&source?p.birthDate:'Bilinmiyor'],['Boy',p.heightVerified&&source?p.height+' cm':'Doğrulanmadı'],['Kulüp geçmişi',q?.clubs?.length?String(q.clubs.length)+' kayıt':'Kaynak yok'],['Milli takım',q?.national?.length?String(q.national.length)+' kayıt':'Kaynak yok'],['Fotoğraf',q?.photo?'Lisanslı kaynak':'Mevcut değil']];
+ const finance=[['Piyasa değeri',money(p.value)],['Aylık maaş',money(p.wage)],['Yıllık maaş',money(p.wage*12)],['Sözleşme süresi',String(p.contract)+' yıl']];
+ const cards=rows=>rows.map(([label,value])=>'<div><small>'+esc(label)+'</small><b>'+esc(value)+'</b></div>').join('');
+ return '<section class="fd-player-source-summary card" aria-label="Futbolcu veri özeti"><div class="fd-source-summary-title"><h3>Kimlik ve veri kapsamı</h3><span>Kaynak / oyun ayrımı</span></div><div class="fd-source-summary-grid">'+cards(items)+'</div><div class="fd-source-summary-title"><h3>Mali profil</h3><span>Oyun içi tahmin</span></div><div class="fd-source-summary-grid fd-source-finance">'+cards(finance)+'</div><p class="muted">Piyasa değeri satış bedeli değildir. Maaş ve sözleşme mevcut kariyere aittir; gerçek sözleşme kaydı değildir.</p></section>'
+}
 function fdPlayerEvidencePanel(p){
  const q=fdPlayerSourceEvidence(p),photo=q?.photo;
  const img=photo&&safeLink(photo.url)&&safeLink(photo.page)?'<figure class="fd-source-portrait"><img src="'+safeLink(photo.url)+'" alt="'+esc(p.name)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer"><figcaption>'+esc(photo.author)+' · '+esc(photo.license)+' · <a href="'+safeLink(photo.page)+'" target="_blank" rel="noopener noreferrer">Görsel kaynağı</a></figcaption></figure>':'<div class="fd-source-portrait-placeholder" aria-label="Lisanslı fotoğraf mevcut değil">'+esc(p.name.split(/\s+/).filter(Boolean).slice(0,2).map(n=>n[0]).join('').toUpperCase())+'</div>';
@@ -265,6 +272,7 @@ playerProfile=function(id){
  const el=$('modalContent');fdUpgradeProfileAttributes(el,p);
  if(fdMarketPricingActive(S))el.insertAdjacentHTML('beforeend',fdMarketQuotePanel(p));
  if(p.dataSource!=='real-source')return;
+ const hero=el.querySelector('.fd-player-hero');if(hero)hero.insertAdjacentHTML('afterend',fdPlayerSourceSummary(p));else el.insertAdjacentHTML('beforeend',fdPlayerSourceSummary(p));
  el.insertAdjacentHTML('beforeend',fdPlayerEvidencePanel(p));
  const notice=el.querySelector('.notice');
  if(notice)notice.innerHTML='Gerçek kaynak oyuncusu · <a target="_blank" rel="noopener noreferrer" href="'+safeLink(p.sourceURL)+'">Kaynak kaydı</a>. Yetenek, potansiyel, kişilik, maaş, değer, kesin mevki, kilo ve ayak simülasyon tahminidir. '+(!p.birthDate?'Doğum tarihi bilinmiyor; yaş tahmini. ':'')+(!p.heightVerified?'Boy tahmini. ':'')+'Diller simülasyon tahminidir; doğrulanmış dil bilgisi değildir.';
