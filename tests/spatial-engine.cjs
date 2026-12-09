@@ -167,3 +167,15 @@ const xgame=F.create(input,29),xp=xgame.players.find(p=>p.team===0&&p.pos==='ST'
  assert(severities.every(x=>x>=0&&x<=1));assert(severities.some(x=>x>=.96));assert(severities.filter(x=>x>=.63).length<300);
  console.log('Spatial discipline: tackling skill, fatigue, bookings, style and rare severe contact passed');
 }
+
+{
+ const game=F.create(input,219),carrier=game.players.find(p=>p.team===0&&p.pos==='ST'),backs=game.players.filter(p=>p.team===1&&p.pos==='CB'),keeper=game.players.find(p=>p.team===1&&p.pos==='GK');
+ carrier.x=84;carrier.y=34;game.ball.x=84;game.ball.y=34;game.teams[1].press='high';game.transition={team:0,tick:0,kind:'turnover'};
+ backs.forEach((p,i)=>{p.x=85+i;p.y=34+i});const press=F.pressers(game,carrier);assert(backs.some(p=>!press.has(p.key)));
+ const zones=F.defensivePlan(game,carrier,new Set());assert.equal(zones.size,4);assert(zones.get(backs[0].key).x!==zones.get(backs[1].key).x);assert(zones.get(backs[0].key).y<zones.get(backs[1].key).y);
+ game.teams[1].marking='man';assert.equal(F.defensivePlan(game,carrier,new Set()).size,0);
+ game.ball.x=60;game.ball.y=34;const regular=F.keeperTarget(game,keeper,carrier);const sweeper=F.keeperTarget(game,{...keeper,role:'SK'},carrier);assert(sweeper.x<regular.x);
+ game.ball.x=85;game.ball.y=50;const near=F.keeperTarget(game,keeper,carrier);assert(near.y>34&&near.y<=42);
+ game.ball={x:85,y:34,vx:24,vy:4,flight:{kind:'shot',team:0,launchTick:100}};game.tick=101;const early=F.keeperTarget(game,keeper,null);game.tick=106;const late=F.keeperTarget(game,keeper,null);assert.equal(early.y,34);assert(late.y>early.y);
+ console.log('Spatial defence: reserved centre-back, zonal coverage, sweeper depth, angle and reaction delay passed');
+}
