@@ -23,7 +23,10 @@
     'player-feedback.js',
     'development-depth.js',
     'squad-chemistry.js',
-    'finance-view.js'
+    'finance-view.js',
+    'transfer-negotiation.js',
+    'injury-detail.js',
+    'ai-club-depth.js'
   ];
   let loaded = 0;
   function loadNext() {
