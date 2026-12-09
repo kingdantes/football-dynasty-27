@@ -409,8 +409,38 @@ function fdLiveSubChoices(s,slot){
  const out=s.players[s.line[slot]];if(!out)return [];
  return s.bench.filter(id=>fdCanSub(s,slot,id)).map(id=>{const p=s.players[id];return {id,name:p.name,pos:p.pos,fitness:Math.round(p.fitness),fit:Math.round(fit(s.slots[slot],p)*100),gain:Math.round(fdSubQuality(p,s.slots[slot])-fdSubQuality(out,s.slots[slot],true))}}).sort((a,b)=>b.gain-a.gain||b.fit-a.fit||a.id-b.id);
 }
+// Advisory only: choose legal replacements based on the actual live match, not pre-match form alone.
+function fdLiveDecisionRows(m,s){
+ if(!m||m.finished||!s)return [];
+ const other=m.sides?.find(q=>q.id!==s.id),gap=s.goals-(other?.goals||0);
+ return s.line.flatMap((id,slot)=>{
+  const p=s.players[id],pos=s.slots[slot];if(!p||p.red)return [];
+  const injured=!!p.injury,fitness=Math.round(p.fitness??100),rating=fdMatchRating(p,gap);
+  if(pos==='GK'&&!injured&&fitness>=35)return [];
+  const choices=fdLiveSubChoices(s,slot).filter(q=>injured||q.fit>=50);
+  if(!choices.length)return [];
+  const q=choices[0],reasons=[];
+  if(injured)reasons.push('Sakatlık');
+  if(fitness<70)reasons.push('Yorgunluk');
+  if(p.yellow)reasons.push('Sarı kart');
+  if(p.minutes>=25&&rating!==null&&rating<6.1)reasons.push('Düşük maç puanı');
+  if(q.gain>=8)reasons.push('Tahmini katkı artışı');
+  if(!injured&&(m.minute<25||!reasons.length||q.gain< -12))return [];
+  const priority=injured?1000+q.gain:q.gain+Math.max(0,78-fitness)*.4+(p.yellow?5:0)+(p.minutes>=25&&rating!==null?Math.max(0,6.3-rating)*8:0);
+  if(!injured&&priority<5)return [];
+  return [{slot,out:id,outName:p.name,inId:q.id,inName:q.name,fitness,rating,gain:q.gain,reasons,priority}];
+ }).sort((a,b)=>b.priority-a.priority||a.slot-b.slot||a.inId-b.inId).slice(0,3);
+}
+function fdLiveDecisionHTML(m,s){
+ const rows=fdLiveDecisionRows(m,s);
+ return rows.length?rows.map(q=>'<div class="fd-sub-advice"><b>'+esc(q.outName)+' → '+esc(q.inName)+'</b><p>'+esc(q.reasons.join(' · '))+' · '+q.fitness+'% · Maç puanı '+(q.rating??'—')+' · Katkı farkı '+(q.gain>0?'+':'')+q.gain+'</p><button type="button" onclick="fdLiveDecisionSelect('+q.slot+','+q.inId+')">Değişikliği hazırla</button></div>').join(''):'<p class="muted">Şu anda güçlü bir değişiklik önerisi yok.</p>';
+}
+function fdLiveDecisionSelect(slot,id){
+ const m=fdLive,s=m?.sides.find(q=>q.mine);if(!m||m.finished||!s||!fdCanSub(s,slot,id)||!$('fdSubOut')||!$('fdSubIn'))return;
+ fdLivePauseForDecision();$('fdSubOut').value=String(slot);fdLiveRefreshSub(true);$('fdSubIn').value=String(id);
+}
 function fdLiveOutLabel(s,i){const p=s.players[s.line[i]];return (p?.name||'Boş')+' · '+s.slots[i]+' · '+Math.round(p?.fitness||0)+'%'+(p?.red?' · Kırmızı':p?.injury?' · Sakat':'')+(p?.yellow&&!p.red?' · Sarı':'')}
-function fdLiveSubPanel(s){return '<section class="card fd-sub-panel"><div class="fd-elite-eyebrow">MAÇ İÇİ KARAR</div><h3 id="fdSubHeading">Oyuncu değişikliği</h3><p>Mevki uyumu, kondisyon ve tahmini katkı farkına göre sıralanan yasal seçenekler.</p><div class="fd-sub-fields"><label>Çıkacak oyuncu<select id="fdSubOut" onchange="fdLiveRefreshSub(true)" onfocus="fdLivePauseForDecision()">'+s.line.map((id,i)=>'<option value="'+i+'">'+esc(fdLiveOutLabel(s,i))+'</option>').join('')+'</select></label><label>Girecek oyuncu<select id="fdSubIn" onfocus="fdLivePauseForDecision()"></select></label></div><div id="fdSubAdvice" class="fd-sub-advice"></div><button id="fdSubConfirm" class="primary" onclick="fdLiveSub()">Değiştir</button><p id="fdLiveError" class="warn"></p></section>'}
+function fdLiveSubPanel(s){return '<section class="card fd-sub-panel"><div class="fd-elite-eyebrow">MAÇ İÇİ KARAR</div><h3 id="fdSubHeading">Oyuncu değişikliği</h3><p>Mevki uyumu, kondisyon ve tahmini katkı farkına göre sıralanan yasal seçenekler.</p><div class="fd-sub-fields"><label>Çıkacak oyuncu<select id="fdSubOut" onchange="fdLiveRefreshSub(true)" onfocus="fdLivePauseForDecision()">'+s.line.map((id,i)=>'<option value="'+i+'">'+esc(fdLiveOutLabel(s,i))+'</option>').join('')+'</select></label><label>Girecek oyuncu<select id="fdSubIn" onfocus="fdLivePauseForDecision()"></select></label></div><div id="fdSubAdvice" class="fd-sub-advice"></div><h4>Asistanın maç içi önerileri</h4><p class="muted">Canlı kondisyon, maç puanı, kart ve mevki uyumuna göre. Seçim yalnızca formu hazırlar; değişiklik için onayın gerekir.</p><div id="fdLiveDecisions"></div><button id="fdSubConfirm" class="primary" onclick="fdLiveSub()">Değiştir</button><p id="fdLiveError" class="warn"></p></section>'}
 function fdLiveRefreshSub(reset=false){
  const m=fdLive,s=m?.sides.find(x=>x.mine),out=$('fdSubOut'),incoming=$('fdSubIn');if(!s||!out||!incoming)return;
  for(const opt of out.options){const i=Number(opt.value),p=s.players[s.line[i]];opt.textContent=fdLiveOutLabel(s,i);opt.disabled=!p||!!p.red}
@@ -419,6 +449,7 @@ function fdLiveRefreshSub(reset=false){
  incoming.innerHTML=choices.map(q=>'<option value="'+q.id+'">'+esc(q.name)+' · '+q.pos+' · '+q.fitness+'% · uyum '+q.fit+'% · '+(q.gain>0?'+':'')+q.gain+'</option>').join('');
  if(choices.some(q=>String(q.id)===previous))incoming.value=previous;
  incoming.disabled=!choices.length;$('fdSubConfirm').disabled=!choices.length;
+ const decision=$('fdLiveDecisions');if(decision){const html=fdLiveDecisionHTML(m,s);if(decision.innerHTML!==html)decision.innerHTML=html}
  $('fdSubAdvice').textContent=choices.length?'Öneri: '+choices[0].name+' · '+(choices[0].gain>0?'+':'')+choices[0].gain+' tahmini katkı puanı. Kesin performans garantisi değildir.':'Bu mevki için şu anda geçerli değişiklik yok.';
 }
 function fdLivePauseForDecision(){if(typeof fdAutoTimer!=='undefined'&&fdAutoTimer!==null){fdStopAuto();const button=document.querySelector('.fd-broadcast-field button[onclick="fdToggleAuto()"]');if(button)button.textContent='▶ Otomatik oynat'}}

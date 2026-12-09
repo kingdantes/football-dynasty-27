@@ -269,6 +269,10 @@ assert(run('JSON.stringify(fdPinMove([1,null,3],[1,2,3],["ST","CM","CB"],1,1,()=
 run(slice(src,'function fdLiveSubChoices(','function fdLiveOutLabel('));
 assert(run('(()=>{const [m,s]=fixture({fitness:45},{ability:84},65);return fdLiveSubChoices(s,0)[0].id===2&&fdLiveSubChoices(s,0)[0].gain>0})()'));
 assert(run('(()=>{const [m,s]=fixture({red:1},{},65);return fdLiveSubChoices(s,0).length===0})()'));
+assert(run('(()=>{const [m,s]=fixture({fitness:45,minutes:65},{ability:84},65);m.sides=[s,{id:99,goals:1}];s.goals=0;const raw=JSON.stringify([m,s]),rows=fdLiveDecisionRows(m,s);return rows.length===1&&rows[0].inId===2&&rows[0].reasons.includes("Yorgunluk")&&JSON.stringify([m,s])===raw})()'));
+assert(run('(()=>{const [m,s]=fixture({injury:1},{},10);m.sides=[s];if(fdLiveDecisionRows(m,s)[0]?.reasons[0]!=="Sakatlık")return false;s.subs=5;return fdLiveDecisionRows(m,s).length===0})()'));
+assert(run('(()=>{const [m,s]=fixture({red:1},{},70);m.sides=[s];return fdLiveDecisionRows(m,s).length===0})()'));
+
 console.log('Partial manual pins and legal live substitution ranking passed');
 
  // Global attribute generation: real-world identity is not a measured skill rating.
