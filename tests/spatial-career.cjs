@@ -98,3 +98,20 @@ const eligibility=new Function('assert',`
  S.fdCups.competitions.unshift(prior);assert.equal(fdSpatialCupFixture('cup'),null);S.fdCups.competitions.shift();S.week=7;assert.equal(fdSpatialCupFixture('cup'),null);
  `);eligibility(assert);
 console.log('Spatial live cup: knockout session, pending identity and earlier fixture safety passed');
+
+{
+ const codecSource=fs.readFileSync('public/save-codec.js','utf8'),foundationSource=fs.readFileSync('public/foundation.js','utf8');
+ const codec=new Function(slice(codecSource,'function fdEncodeSave(','const fdSaveBaseValid=')+';return {encode:fdEncodeSave,decode:fdDecodeSave,integrity:fdSaveIntegrity};')();
+ const analytics=new Function(slice(foundationSource,'function fdShotAnalytics(','function fdShotTimeline(')+';return fdShotAnalytics;')();
+ const m=fixture(),state=F.create(m.sides.map(squad),82,{knockout:true});
+ for(const length of [F.HALF,F.HALF,4500,4500]){state.tick=state.clock.start+length-1;F.step(state);if(!state.shootout)assert(F.resume(state))}
+ while(!state.finished&&state.shootout.kicks.length<120)assert(F.shootoutKick(state));
+ const result=C.project(m,state);
+ const report={a:1,b:2,year:2027,week:8,g1:0,g2:0,engineModel:result.engineModel,duration:result.minute,extraTime:result.extraTime,shootout:result.shootout,detail:{shots:[{team:1,minute:91,xg:.15,x:80,y:25,on:true,goal:false},{team:2,minute:119,xg:.2,x:90,y:50,on:false,goal:false}]}};
+ const oldReport={a:1,b:2,week:7,detail:{shots:[{team:1,minute:45,xg:.1}]}};
+ const save={worldVersion:5,year:2027,week:9,nextId:2,leagueConfig:[{}],manager:{club:1,name:'Manager',age:30,cash:0,savings:0,salary:0,reputation:50},clubs:[{id:1,name:'Club',country:'Türkiye',tier:1,stats:{p:1,w:0,d:1,l:0,gf:0,ga:0,pts:1},cash:1,revenue:1,budget:1,debt:0,rep:50,quality:50,ledger:{}}],players:[{id:1,club:1,name:'Player',pos:'ST',age:25,ability:70,potential:80,fitness:90,morale:70,form:7,wage:100,value:1000,contract:24,apps:1,goals:0,starts:1,injury:0,attrs:{Pas:12},careerTotals:{apps:0,goals:0},careerLog:[],fdMinutes:120,fdXa:.2,future:null}],fdMatchReports:[report,oldReport],future:{keep:true}};
+ assert.equal(codec.integrity(save),'');const restored=JSON.parse(codec.decode(codec.encode(JSON.stringify(save))));assert.deepEqual(restored,save);assert.equal(codec.integrity(restored),'');assert.deepEqual(JSON.parse(codec.decode(JSON.stringify(save))),save);
+ const data=analytics(restored.fdMatchReports[0]);assert.equal(data.duration,120);assert.equal(data.shots.length,2);assert.equal(data.series[0].points.length,121);assert.equal(data.series[1].intervals.length,8);assert(!data.partial);
+ const legacy=analytics(restored.fdMatchReports[1]);assert.equal(legacy.duration,90);assert.equal(legacy.series[0].points.length,91);assert(!legacy.partial);
+ console.log('Spatial save compatibility: codec v1 roundtrip, integrity, legacy report and extra-time analytics passed');
+}
