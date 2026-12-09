@@ -38,6 +38,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.locator('#managerName').fill('Tarayıcı test');
  await page.getByRole('button',{name:'Kariyere başla',exact:true}).click();
  await page.evaluate(()=>go('home'));
+ assert(await page.locator('#fdCareerAvailability').isVisible());assert(await page.evaluate(()=>{const raw=JSON.stringify(S),q=fdCareerAvailability(roster(me().id));return q.percent>=0&&q.percent<=100&&JSON.stringify(S)===raw&&!document.querySelector('#fdMatchViewer')}));
+
  assert.equal(await page.locator('.fd-workspace-tile').count(),6);
  assert(await page.evaluate(()=>{const before=JSON.stringify(S),html=fdWorkspaceTiles(me());return html.includes('fd-workspace-tile')&&JSON.stringify(S)===before&&fdWorkspaceModules(false).length===4}));
  await page.screenshot({path:'ui-previews/21-workspace-desktop.png',animations:'disabled'});
@@ -96,6 +98,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.evaluate(()=>S.tactic==='defense'&&S.formation===JSON.parse(__portableBefore).formation&&JSON.stringify(S.players)===JSON.stringify(JSON.parse(__portableBefore).players)));
 
  await page.evaluate(()=>{closeModal();playerProfile(roster(me().id)[0].id)});
+ assert.equal(await page.locator('#fdCareerAssessment').count(),1);assert(await page.locator('#fdCareerAssessment').isVisible());
+
  assert(await page.locator('.fd-dossier').isVisible());
  await page.screenshot({path:'ui-previews/23-player-dossier.png',animations:'disabled'});
  await page.evaluate(()=>closeModal());

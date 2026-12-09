@@ -399,3 +399,8 @@ Separate candidate branch based on roster candidate 2e4948d7; prior tests are no
 ## Release v2.13.0
 
 - Integrates the validated transfer finance and negotiation desk files from cec89ec3ccf2a4ab817166a1ac875b9095f181ea. World/tactics 48350462059 and online league 48350462034 passed. Workspace navigation and live pair advice excluded pending their own validation. Deployment requires the Firebase workflow to pass.
+
+
+## Candidate v2.14.0 — recovery and integrated insights
+
+Audit of 27 commits following v2.13.0. Preserve original experiment head on archive-grok-20261209. Remove 59 experimental scripts and imitation tests from candidate distribution; replace them with bounded, read-only insights rendered by the existing dashboard and dossier. Preserve old saves and established match/transfer/tactical systems, no new schema or timers. Real source regression and browser assertions added to existing test entrypoints. Candidate only until CI succeeds; no claim of full 498-item completion or live release.

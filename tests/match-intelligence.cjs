@@ -673,3 +673,5 @@ run(slice(contracts,'function fdOfferDraftCopy(','function fdOfferDraftContext('
 assert(run('(()=>{const t={type:"permanent",role:"starter",years:3,fee:100000,deferred:20000,wage:5000,agent:1000,bonus:0},a=[null,null,null],raw=JSON.stringify(t),b=fdOfferDraftSet(a,0,t);t.fee=1;return a.every(x=>x===null)&&b[0].fee===100000&&fdOfferDraftSet(b,0,null)[0]===null&&fdOfferDraftSet(b,3,t)===null&&fdOfferDraftCopy({...t,wage:0})===null&&JSON.parse(raw).fee===100000})()'));
 assert(run('(()=>{const t={type:"permanent",role:"starter",years:3,fee:100000,deferred:20000,wage:5000,agent:1000,bonus:0},raw=JSON.stringify(t),r=fdOfferPaymentVariants(t),e=t.fee+.92*t.deferred;return r.length===3&&r[0].terms.deferred===0&&r[2].terms.deferred>r[1].terms.deferred&&r.every(q=>q.terms.fee+.92*q.terms.deferred>=e-.00001&&q.terms.fee+.92*q.terms.deferred<e+1.01&&q.terms.wage===t.wage&&q.terms.agent===t.agent)&&fdOfferPaymentVariants({...t,type:"loan"}).length===0&&JSON.stringify(t)===raw})()'));
 console.log('Negotiation drafts: isolated copies, bounded slots, exact weighted seller amount and no mutation passed');
+
+require('./recovery-insights.cjs');

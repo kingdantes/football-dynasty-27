@@ -1666,11 +1666,30 @@ function fdDossierGroups(p,groups){
 function fdDossierRows(history,id){
  return (history||[]).filter(z=>z.player===id&&Array.isArray(z.points)).flatMap(z=>z.points.map(p=>({...p,club:z.club}))).filter(p=>Number.isInteger(p.year)&&Number.isInteger(p.week)&&p.week>=1&&p.week<=52).sort((a,b)=>a.year-b.year||a.week-b.week).slice(-28);
 }
+function fdCareerPlayerAssessment(p,rows,role){
+ if(!p||typeof p!=='object')return null;
+ const notes=[];
+ if(Number.isFinite(p.professionalism))notes.push(p.professionalism>=16?'Profesyonellik yüksek.':p.professionalism<=8?'Profesyonellik düşük.':'Profesyonellik orta düzeyde.');
+ if(Number.isFinite(p.morale))notes.push(p.morale>=80?'Moral yüksek.':p.morale<=40?'Moral düşük.':'Moral dengeli.');
+ if(Number.isFinite(p.form))notes.push(p.form>=7.5?'Son form güçlü.':p.form<=5.5?'Son form düşük.':'Son form orta düzeyde.');
+ if(p.injury>0)notes.push('Sakatlık: '+p.injury+' hafta.');
+ if(p.fdBan>0)notes.push('Ceza: '+p.fdBan+' maç.');
+ const gap=Number.isFinite(p.potential)&&Number.isFinite(p.ability)?Math.max(0,p.potential-p.ability):null;
+ if(gap!==null&&gap>=8&&p.age<=23)notes.push('Genç futbolcuda en az 8 puanlık potansiyel farkı var; gelişim garanti değildir.');
+ const samples=(Array.isArray(rows)?rows:[]).filter(r=>r&&Number.isInteger(r.year)&&Number.isInteger(r.week)&&r.week>=1&&r.week<=52&&Number.isFinite(r.value)&&r.value>=0).slice().sort((a,b)=>a.year-b.year||a.week-b.week);
+ const first=samples[0],last=samples[samples.length-1],value=first&&last&&(first.year!==last.year||first.week!==last.week)?{change:last.value-first.value,from:first.year+'/H'+first.week,to:last.year+'/H'+last.week}:null;
+ return {notes,gap,value,role:role&&Number.isFinite(role.share)&&Number.isFinite(role.target)?{actual:Math.round(role.share*100),target:Math.round(role.target*100),count:role.count,unhappy:!!role.unhappy}:null};
+}
+function fdCareerAssessmentHTML(p,rows){
+ const a=fdCareerPlayerAssessment(p,rows,typeof fdRoleStatus==='function'?fdRoleStatus(p):null);if(!a)return '';
+ const trend=a.value?(a.value.change>0?'+':'')+money(a.value.change)+' ('+a.value.from+' → '+a.value.to+')':'Karşılaştırma için yeterli tarihli ölçüm yok.';
+ return '<div class="fd-career-assessment" id="fdCareerAssessment"><h3>Menajer değerlendirmesi</h3><div class="cards">'+metric('Potansiyel farkı',a.gap===null?'—':a.gap+' puan')+metric('Kayıtlı değer değişimi',esc(trend))+(a.role?metric('Son '+a.role.count+' uygun maçta süre','%'+a.role.actual+' / hedef %'+a.role.target):'')+'</div>'+(a.notes.length?'<ul>'+a.notes.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>':'<p class="muted">Değerlendirme için yeterli veri yok.</p>')+(a.role?.unhappy?'<p class="bad">Sözleşmedeki süre beklentisi karşılanmıyor.</p>':'')+'<small>Mevcut kariyer değerleri ve kaydedilmiş ölçümler kullanılır; ayrı moral sistemi veya tahmini piyasa getirisi oluşturulmaz.</small></div>';
+}
 function fdDossierPanel(p){
  const groups=fdDossierGroups(p,attrGroups),rows=fdDossierRows(fdSportData(S)?.history,p.id),c=me(),roles=c?fdMarketRoleOptions(p,c,S.formation).slice(0,3):[];
  const rate=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&b>0&&a>=0&&a<=b?Math.round(a/b*100)+'%':'—';
  const minutes=Number.isFinite(p.fdMinutes)?p.fdMinutes:0,perf=[['Dakika',minutes],['Gol / 90',fdMegaPer90(p.goals,minutes)??'—'],['Asist / 90',fdMegaPer90(p.fdAssists||0,minutes)??'—'],['Pas isabeti',rate(p.fdCompleted,p.fdPasses)],['Şut isabeti',rate(p.fdOnTarget,p.fdShots)],['Maç puanı',p.fdRatingGames?(p.fdRatingSum/p.fdRatingGames).toFixed(2):'—']];
- return '<section class="card fd-dossier"><div class="fd-kicker">GELİŞİM VE PERFORMANS</div><h3>Özellik grubu ortalamaları</h3><div class="cards fd-dossier-metrics">'+groups.map(g=>metric(esc(g.key),(g.mean??'—')+'/20')).join('')+'</div><h3>Sezon performansı</h3><div class="cards fd-dossier-metrics fd-dossier-season">'+perf.map(([k,v])=>metric(k,v)).join('')+'</div><h3>Mevcut taktiğe uyum</h3>'+(roles.length?table(['Mevki','Rol','Uyum'],roles.map(q=>({cells:[esc(q.pos),esc(q.name),q.score+'/100']}))):'<p class="muted">Uygun taktik yuvası bulunmuyor.</p>')+'<h3>Ölçülen gelişim</h3><div class="fd-trend-grid">'+fdEliteChart(rows,'ability','Yetenek',v=>v+'/100',[0,100])+fdEliteChart(rows,'potential','Potansiyel',v=>v+'/100',[0,100])+fdEliteChart(rows,'value','Piyasa değeri',money)+fdEliteChart(rows,'minutes','Sezon dakika kaydı',v=>String(v))+'</div><small>Yalnızca kayıtlı ölçümler kullanılır; eski sezonlara veri eklenmez. Dakika serisi sezon başında sıfırlanabilir.</small></section>';
+ return '<section class="card fd-dossier"><div class="fd-kicker">GELİŞİM VE PERFORMANS</div>'+fdCareerAssessmentHTML(p,rows)+'<h3>Özellik grubu ortalamaları</h3><div class="cards fd-dossier-metrics">'+groups.map(g=>metric(esc(g.key),(g.mean??'—')+'/20')).join('')+'</div><h3>Sezon performansı</h3><div class="cards fd-dossier-metrics fd-dossier-season">'+perf.map(([k,v])=>metric(k,v)).join('')+'</div><h3>Mevcut taktiğe uyum</h3>'+(roles.length?table(['Mevki','Rol','Uyum'],roles.map(q=>({cells:[esc(q.pos),esc(q.name),q.score+'/100']}))):'<p class="muted">Uygun taktik yuvası bulunmuyor.</p>')+'<h3>Ölçülen gelişim</h3><div class="fd-trend-grid">'+fdEliteChart(rows,'ability','Yetenek',v=>v+'/100',[0,100])+fdEliteChart(rows,'potential','Potansiyel',v=>v+'/100',[0,100])+fdEliteChart(rows,'value','Piyasa değeri',money)+fdEliteChart(rows,'minutes','Sezon dakika kaydı',v=>String(v))+'</div><small>Yalnızca kayıtlı ölçümler kullanılır; eski sezonlara veri eklenmez. Dakika serisi sezon başında sıfırlanabilir.</small></section>';
 }
 const fdCompletionProfileBefore=playerProfile;
 playerProfile=function(id){fdCompletionProfileBefore(id);const p=playerById(id);if(!p||!S||S.fdShared)return;const el=$('modalContent'),hero=el.querySelector('.fd-player-hero');if(hero)hero.insertAdjacentHTML('afterend',fdDossierPanel(p));else el.insertAdjacentHTML('beforeend',fdDossierPanel(p))};

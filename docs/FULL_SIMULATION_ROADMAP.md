@@ -1,29 +1,69 @@
-# Football Dynasty 27 — Tam Simülasyon Yol Haritası
+# Recovery audit — 2026-12-09
 
-## Durum: Mantık katmanlarının büyük kısmı eklendi
+Original experimental work is preserved at archive-grok-20261209 (99afa2d164297ef438441d05daa7a53915a5ad7c). It remains available for selective porting; no experimental feature is claimed complete merely because a helper exists.
 
-### Tüm modüller (public/)
-- player-psychology.js
-- academy-depth.js
-- transfer-dynamics.js
-- squad-intelligence.js
-- media-fans.js
-- club-ai.js
-- finance-depth.js
-- manager-career.js
-- training-health.js
-- board-management.js
-- history-awards.js
-- game-modes.js
-- scouting-network.js
-- stadium-sponsors.js
-- statistics-center.js
-- fd-modules-loader.js  ← tek satırla hepsini yükler
+- Quarantine all 59 experimental JS/test files from the active distribution. Original v2.13.0 engine and all established systems remain. The loader, independent match clock, repeated timers, duplicate psychology and greedy selector no longer run.
+- Port useful concepts into the existing dashboard and player dossier: true bounded readiness, existing morale/form/professionalism, actual contract-role history, recorded market value change and explicit missing data. No new persistent fields or changes to match result calculations.
+- Replace self-contained imitation tests with tests executing the actual production functions and Chromium UI checks. The existing engine workflow invokes the new test through match-intelligence.cjs.
+- Remaining work: validate the integrated candidate; selectively improve real team relationships, youth forecasts based on intake history, media and world evolution; audit long-run save integrity and mobile performance. Do not enable archived code blindly. Shared mode gameplay remains untouched.
 
-### Entegrasyon
-index.html içine şunu eklemek yeterli:
-<script src="fd-modules-loader.js"></script>
-
-Ardından mevcut fonksiyonlarda (haftalık tick, profil, kadro, transfer) ilgili window.* fonksiyonları çağrılabilir.
-
-Liste kapsamının çekirdek mantığı hazır. Canlı bağlantı bir sonraki adım.
+## Archived experimental files
+- public/academy-depth.js
+- public/ai-club-depth.js
+- public/awards-preview.js
+- public/board-management.js
+- public/budget-tracker.js
+- public/captaincy-depth.js
+- public/club-ai.js
+- public/contract-satisfaction.js
+- public/defense-depth.js
+- public/development-depth.js
+- public/fd-integration.js
+- public/fd-modules-loader.js
+- public/fd-real-integration.js
+- public/finance-depth.js
+- public/finance-view.js
+- public/fixture-difficulty.js
+- public/game-modes.js
+- public/history-awards.js
+- public/home-away-form.js
+- public/injury-detail.js
+- public/injury-list.js
+- public/manager-career.js
+- public/match-readiness.js
+- public/match-viewer.js
+- public/media-fans.js
+- public/media-interaction.js
+- public/objective-tracker.js
+- public/opponent-analysis.js
+- public/player-feedback.js
+- public/player-psychology.js
+- public/pressing-depth.js
+- public/scouting-network.js
+- public/season-summary.js
+- public/setpiece-depth.js
+- public/shooting-detail.js
+- public/squad-chemistry.js
+- public/squad-depth.js
+- public/squad-intelligence.js
+- public/stadium-sponsors.js
+- public/statistics-center.js
+- public/training-health.js
+- public/training-load.js
+- public/transfer-dynamics.js
+- public/transfer-negotiation.js
+- public/value-tracker.js
+- public/youth-pathway.js
+- public/youth-preview.js
+- tests/budget-ready-youth.cjs
+- tests/captain-training-awards.cjs
+- tests/depth-modules.cjs
+- tests/fixture-opp-contract.cjs
+- tests/home-depth-injury.cjs
+- tests/match-viewer-smoke.cjs
+- tests/negotiation-injury-ai.cjs
+- tests/player-feedback.cjs
+- tests/press-def-season.cjs
+- tests/psychology-compat.cjs
+- tests/setpiece-youth-media.cjs
+- tests/shoot-obj-value.cjs

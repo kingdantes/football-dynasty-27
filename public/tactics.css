@@ -573,3 +573,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-negotiation-slot strong{font-size:20px;overflow-wrap:anywhere}.fd-negotiation-slot .toolbar{margin-top:auto}
 .fd-negotiation details{margin:12px 0;padding:10px;border:1px solid var(--line);border-radius:10px}.fd-negotiation summary{cursor:pointer}
 @media(max-width:900px){.fd-negotiation-grid{grid-template-columns:1fr}}
+
+/* v2.14 recovery: integrated, non-polling insight cards */
+.fd-availability-note{margin:12px 0 4px;font-size:.88rem;line-height:1.5}
+.fd-career-assessment{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0 18px;background:rgba(125,145,170,.06);min-width:0}
+.fd-career-assessment .cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.fd-career-assessment ul{padding-inline-start:20px;line-height:1.6;margin:10px 0}
+.fd-career-assessment .metric{overflow-wrap:anywhere;min-width:0}
