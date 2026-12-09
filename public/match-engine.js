@@ -85,7 +85,47 @@ function fdScoreResponse(s,other,minute){
  if(gap>0&&minute>=71)return {tactic:'defense',press:'normal',tempo:'low'};
  return null;
 }
+// v2.6 solo AI: decisions are deterministic, based only on the current match.
+function fdCoachSnapshot(s){
+ return {tactic:s.tactic||'balanced',press:s.instructions?.press||'normal',tempo:s.instructions?.tempo||'normal',width:s.instructions?.width||'normal',line:s.team?.line||'normal',build:s.team?.build||'mixed'};
+}
+function fdAdaptiveCoachPlan(s,other,minute){
+ if(s.mine)return null;
+ const active=fdActive(s),opponents=fdActive(other),gap=s.goals-other.goals,men=active.length-opponents.length;
+ const condition=active.length?active.reduce((n,p)=>n+(p.fitness??100),0)/active.length:0;
+ const base=s.fdCoachBase||fdCoachSnapshot(s),p={...base};
+ const finish=(reason)=>({...p,reason});
+ // A deficit in numbers and fatigue must not be treated as unlimited pressing capacity.
+ if(active.length<=8||men<=-2){Object.assign(p,{tactic:'defense',press:'low',tempo:'low',line:'deep',build:'direct'});return finish('Sayısal eksiklik · kompakt savunma')}
+ if(gap<0&&(minute>=65||gap<=-2&&minute>=46)){
+  Object.assign(p,{tactic:'attack',press:condition>=70&&men>=0?'high':condition<55?'low':'normal',tempo:condition>=58?'high':'normal',line:men<0?'normal':'high',build:'direct',width:men<0?'normal':'high'});
+  return finish('Skor açığı · gol arayışı');
+ }
+ if(gap>0&&minute>=70){
+  Object.assign(p,{tactic:'defense',press:condition<65?'low':'normal',tempo:'low',line:'deep',build:'mixed',width:'normal'});
+  return finish('Skor avantajı · kontrollü oyun');
+ }
+ if(condition<58){Object.assign(p,{press:'low',tempo:'low',line:'normal'});return finish('Kondisyon düşüşü · enerji yönetimi')}
+ if(men>0&&gap<=0&&minute>=35){Object.assign(p,{tactic:'attack',press:condition>=72?'high':'normal',tempo:'normal',width:'high'});return finish('Sayısal üstünlük · alan kullanımı')}
+ return finish('Başlangıç planına dönüş');
+}
+function fdAdaptiveCoachAdjust(m,s,other){
+ if(s.mine||m.minute<20)return;
+ const now=m.minute,incident=(m.events||[]).some(e=>e.minute===now-1&&['goal','red'].includes(e.kind));
+ if(![20,35,46,60,70,80,85].includes(now)&&!incident)return;
+ const urgent=fdActive(s).length<=8||fdActive(other).length-fdActive(s).length>=2;
+ if(!urgent&&now-(s.fdCoachLastChange??-10)<5)return;
+ if(!s.fdCoachBase)s.fdCoachBase=fdCoachSnapshot(s);
+ const q=fdAdaptiveCoachPlan(s,other,now),before=fdCoachSnapshot(s);
+ if(!q||Object.keys(before).every(k=>q[k]===before[k]))return;
+ s.tactic=q.tactic;Object.assign(s.instructions,{press:q.press,tempo:q.tempo,width:q.width});
+ if(s.team)Object.assign(s.team,{line:q.line,build:q.build});
+ s.fdCoachLastChange=now;s.fdCoachReason=q.reason;
+ fdEvent(m,s,'tactic',null,q.reason);
+}
 function fdScoreAdjust(m,s,other){
+ if(S.worldVersion===5){fdAdaptiveCoachAdjust(m,s,other);return}
+
  const q=fdScoreResponse(s,other,m.minute);if(!q)return;
  if(s.tactic===q.tactic&&s.instructions.press===q.press&&s.instructions.tempo===q.tempo)return;
  s.tactic=q.tactic;s.instructions.press=q.press;s.instructions.tempo=q.tempo;
