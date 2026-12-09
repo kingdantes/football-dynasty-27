@@ -1570,7 +1570,7 @@ function fdDossierPanel(p){
  const groups=fdDossierGroups(p,attrGroups),rows=fdDossierRows(fdSportData(S)?.history,p.id),c=me(),roles=c?fdMarketRoleOptions(p,c,S.formation).slice(0,3):[];
  const rate=(a,b)=>Number.isFinite(a)&&Number.isFinite(b)&&b>0&&a>=0&&a<=b?Math.round(a/b*100)+'%':'—';
  const minutes=Number.isFinite(p.fdMinutes)?p.fdMinutes:0,perf=[['Dakika',minutes],['Gol / 90',fdMegaPer90(p.goals,minutes)??'—'],['Asist / 90',fdMegaPer90(p.fdAssists||0,minutes)??'—'],['Pas isabeti',rate(p.fdCompleted,p.fdPasses)],['Şut isabeti',rate(p.fdOnTarget,p.fdShots)],['Maç puanı',p.fdRatingGames?(p.fdRatingSum/p.fdRatingGames).toFixed(2):'—']];
- return '<section class="card fd-dossier"><div class="fd-kicker">FUTBOLCU ANALİZ MERKEZİ</div><h3>Özellik profili</h3><p class="muted">Bunlar kariyer içindeki tahmini özelliklerdir. Eksik değerler grafiğe alınmaz.</p><div class="fd-dossier-groups">'+groups.map(g=>'<section><h4>'+esc(g.key)+' <strong>'+(g.mean??'—')+'/20</strong></h4>'+g.attrs.map(q=>'<div class="fd-dossier-attr"><span>'+esc(q.key)+'</span><progress max="20" value="'+q.value+'"></progress><b>'+q.value+'</b></div>').join('')+'</section>').join('')+'</div><h3>Sezon performansı</h3><div class="cards fd-dossier-metrics">'+perf.map(([k,v])=>metric(k,v)).join('')+'</div><h3>Mevcut taktiğe uyum</h3>'+(roles.length?table(['Mevki','Rol','Uyum'],roles.map(q=>({cells:[esc(q.pos),esc(q.name),q.score+'/100']}))):'<p class="muted">Uygun taktik yuvası bulunmuyor.</p>')+'<h3>Ölçülen gelişim</h3><div class="fd-trend-grid">'+fdEliteChart(rows,'ability','Yetenek',v=>v+'/100',[0,100])+fdEliteChart(rows,'potential','Potansiyel',v=>v+'/100',[0,100])+fdEliteChart(rows,'value','Piyasa değeri',money)+fdEliteChart(rows,'minutes','Sezon dakika kaydı',v=>String(v))+'</div><small>Yalnızca kayıtlı ölçümler kullanılır; eski sezonlara veri eklenmez. Dakika serisi sezon başında sıfırlanabilir.</small></section>';
+ return '<section class="card fd-dossier"><div class="fd-kicker">GELİŞİM VE PERFORMANS</div><h3>Özellik grubu ortalamaları</h3><div class="cards fd-dossier-metrics">'+groups.map(g=>metric(esc(g.key),(g.mean??'—')+'/20')).join('')+'</div><h3>Sezon performansı</h3><div class="cards fd-dossier-metrics fd-dossier-season">'+perf.map(([k,v])=>metric(k,v)).join('')+'</div><h3>Mevcut taktiğe uyum</h3>'+(roles.length?table(['Mevki','Rol','Uyum'],roles.map(q=>({cells:[esc(q.pos),esc(q.name),q.score+'/100']}))):'<p class="muted">Uygun taktik yuvası bulunmuyor.</p>')+'<h3>Ölçülen gelişim</h3><div class="fd-trend-grid">'+fdEliteChart(rows,'ability','Yetenek',v=>v+'/100',[0,100])+fdEliteChart(rows,'potential','Potansiyel',v=>v+'/100',[0,100])+fdEliteChart(rows,'value','Piyasa değeri',money)+fdEliteChart(rows,'minutes','Sezon dakika kaydı',v=>String(v))+'</div><small>Yalnızca kayıtlı ölçümler kullanılır; eski sezonlara veri eklenmez. Dakika serisi sezon başında sıfırlanabilir.</small></section>';
 }
 const fdCompletionProfileBefore=playerProfile;
 playerProfile=function(id){fdCompletionProfileBefore(id);const p=playerById(id);if(!p||!S||S.fdShared)return;const el=$('modalContent'),hero=el.querySelector('.fd-player-hero');if(hero)hero.insertAdjacentHTML('afterend',fdDossierPanel(p));else el.insertAdjacentHTML('beforeend',fdDossierPanel(p))};
@@ -1616,6 +1616,35 @@ function fdCompletionSelectionPanel(c){
 }
 const fdCompletionOverviewBefore=fdFoundationOverview;
 fdFoundationOverview=function(c){return fdCompletionOverviewBefore(c)+fdCompletionSelectionPanel(c)};
+
+
+/* Compare a small portfolio of permanent transfers, without signing or mutating any footballer. */
+function fdCompletionTransferPlan(rows,c,payroll,reserved,open){
+ if(!c||!Array.isArray(rows)||rows.length<1||rows.length>3||new Set(rows.map(r=>r.id)).size!==rows.length||![c.cash,c.budget,c.revenue,payroll,reserved].every(Number.isFinite)||c.revenue<=0||payroll<0||reserved<0||rows.some(r=>!Number.isSafeInteger(r.id)||r.id<=0||r.club===c.id||![r.fee,r.wage,r.interest].every(Number.isFinite)||r.fee<0||r.wage<800||r.club===0&&r.fee!==0||r.interest<0||r.interest>100))return null;
+ const fee=rows.reduce((n,r)=>n+r.fee,0),wage=rows.reduce((n,r)=>n+r.wage,0),after=payroll+reserved+wage*12,limit=c.revenue*.70,issues=[],counts=new Map();
+ if(!open)issues.push('Transfer dönemi kapalı.');
+ if(c.ban)issues.push('Kulüp transfer yasağı altında.');
+ if(fee>c.budget)issues.push('Toplam bonservis transfer bütçesini aşıyor.');
+ if(fee>c.cash)issues.push('Toplam peşin ödeme nakdi aşıyor.');
+ if(after>limit)issues.push('Toplam yıllık maaş, ön sözleşmeler dahil %70 sınırını aşıyor.');
+ for(const r of rows)if(r.club>0)counts.set(r.club,(counts.get(r.club)||0)+1);
+ const checks=rows.map(r=>({id:r.id,issues:[...(r.encumbered?['Kiralık / ön sözleşme kaydı var.']:[]),...(r.club>0&&(!Number.isInteger(r.sellerSize)||r.sellerSize-counts.get(r.club)<15)?['Satıcı kulüp tüm bu satışlardan sonra yeterli kadroyu koruyamıyor.']:[]),...(r.interest<52?['Varsayılan maaşla görüşme isteği düşük.']:[])]}));
+ return {fee,wage,annual:wage*12,threeYear:fee+wage*36,budgetLeft:c.budget-fee,cashLeft:c.cash-fee,payrollAfter:after,payrollRoom:limit-after,issues,checks,ok:!issues.length&&checks.every(q=>!q.issues.length)};
+}
+function fdCompletionPlanPanel(c){
+ if(!c||S.fdShared)return '';
+ const picks=fdMegaCompareIds.map(playerById).filter(p=>p&&p.club!==c.id);
+ if(!picks.length)return '';
+ const deals=S.fdDeals||{},sizes=new Map(),rows=picks.map(p=>{
+  if(p.club&&!sizes.has(p.club))sizes.set(p.club,roster(p.club).length);
+  const wage=Math.max(800,Math.round(p.wage*1.2/100)*100);
+  return {id:p.id,club:p.club,fee:asking(p),wage,interest:willingness(p,c,wage),sellerSize:sizes.get(p.club),encumbered:(deals.loans||[]).some(q=>q.player===p.id)||(deals.pre||[]).some(q=>q.player===p.id)};
+ });
+ const plan=fdCompletionTransferPlan(rows,c,salaryTotal(c),fdReserve(c),isWindow());
+ if(!plan)return '<section class="card fd-transfer-plan"><h3>Toplu transfer planı</h3><p>Mevcut verilerle hesaplanamadı.</p></section>';
+ const result=plan.issues.length?plan.issues.map(esc).join(' · '):plan.ok?'Bu varsayımlarda toplu mali sınırlar ve temel kontroller uygun.':'Mali sınırlar uygun; aşağıdaki oyuncu koşullarını kontrol et.';
+ return '<section class="card fd-transfer-plan"><div class="fd-kicker">SPORTİF PLANLAMA</div><h3>Toplu transfer planı · '+rows.length+' futbolcu</h3><p class="muted">Kalıcı transfer, tahmini peşin bonservis, varsayılan %20 maaş artışı (yuvarlanmış), 3 yıl, prim ve komisyon hariç. Bu bir senaryodur; teklifler gönderilmez. Gerçek teklif ayrıca doğrulanır.</p><div class="cards">'+metric('Peşin bonservis',money(plan.fee))+metric('Yıllık ek maaş',money(plan.annual))+metric('3 yıl toplam maliyet',money(plan.threeYear))+metric('Kalan bütçe',money(plan.budgetLeft))+metric('Kalan nakit',money(plan.cashLeft))+metric('Yıllık maaş kapasitesi',money(plan.payrollRoom))+'</div><p class="notice" role="status">'+result+'</p>'+table(['Futbolcu','Bonservis','Aylık maaş','Temel kontrol','İşlem'],rows.map((r,i)=>({cells:[esc(picks[i].name),money(r.fee),money(r.wage),plan.checks[i].issues.length?plan.checks[i].issues.map(esc).join(' · '):'Görüşülebilir','<button onclick="offerDialog('+r.id+')">Görüşmeyi aç</button>']})))+'<small>Satıcı kadro ve maaş sınırları toplu olarak kontrol edilir. Diğer kulüplerin eşzamanlı kararları ve pazarlık sonucunu öngörmez.</small></section>';
+}
 
 // Stable item IDs track the original grouped list, not invented completion percentages.
 // Audio is excluded by the manager's explicit silent-game requirement.

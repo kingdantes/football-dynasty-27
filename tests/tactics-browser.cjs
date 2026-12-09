@@ -115,8 +115,8 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  const profileBefore=await page.evaluate(()=>JSON.stringify(S));
  await page.locator('.fd-info').first().click();
  assert(await page.getByRole('heading',{name:'Özellik profili',exact:true}).isVisible());
- assert(await page.evaluate(()=>{const p=playerById(S.lineup[0]),n=document.querySelectorAll('#modalContent .fd-dossier-attr').length;return n>0&&n===fdDossierGroups(p,attrGroups).reduce((a,g)=>a+g.attrs.length,0)}));
- assert.equal(await page.locator('#modalContent .fd-dossier-metrics .fd-metric').count(),6);
+ assert(await page.locator('#modalContent .fd-attribute-row').count()>=28);
+ assert.equal(await page.locator('#modalContent .fd-dossier-season .fd-metric').count(),6);assert(await page.locator('#modalContent .fd-dossier-highlights>div').count()<=4);
  assert.equal(await page.evaluate(()=>JSON.stringify(S)),profileBefore);
  assert(await page.locator('.fd-player-hero[data-role][data-tier]').isVisible());
  assert(await page.locator('.fd-player-hero .fd-avatar-art').isVisible());
@@ -124,11 +124,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  fs.mkdirSync('ui-previews',{recursive:true});
  await page.screenshot({path:'ui-previews/09-player-dossier-desktop.png',animations:'disabled'});
  await page.setViewportSize({width:390,height:844});
- assert(await page.locator('#modalContent .fd-dossier-groups').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+ assert(await page.locator('#modalContent .fd-attribute-desk').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
  await page.screenshot({path:'ui-previews/09-player-dossier-mobile.png',animations:'disabled'});
  await page.setViewportSize({width:1280,height:900});
  assert(await page.getByText('Sağlık ve maç uygunluğu',{exact:true}).isVisible());
- assert(await page.getByRole('heading',{name:'Sezon performansı',exact:true}).isVisible());
+ assert(await page.locator('#modalContent .fd-dossier').getByRole('heading',{name:'Sezon performansı',exact:true}).isVisible());
  await page.locator('#modalContent h2').first().click();assert(await page.locator('#modal').isVisible());
  await page.mouse.click(2,2);await page.locator('#modal').waitFor({state:'hidden'});
  await page.locator('.fd-info').first().click();await page.keyboard.press('Escape');await page.locator('#modal').waitFor({state:'hidden'});
@@ -160,6 +160,10 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>{fdMegaCompareIds=[];render();window.__transferCompareBefore=JSON.stringify(S)});
  for(let i=0;i<3;i++)await page.locator('.fd-market-footballer .fd-market-compare-pick[aria-pressed="false"]').first().click();
  assert.equal(await page.locator('.fd-transfer-picks article').count(),3);
+ assert(await page.locator('.fd-transfer-plan').isVisible());
+ assert.equal(await page.locator('.fd-transfer-plan tbody tr').count(),3);
+ assert(await page.evaluate(()=>JSON.stringify(S)===__transferCompareBefore));
+ await page.screenshot({path:'ui-previews/25-transfer-plan.png',animations:'disabled'});
  assert(await page.locator('.fd-market-footballer .fd-market-compare-pick[aria-pressed="false"]').first().isDisabled());
  assert(await page.evaluate(()=>JSON.stringify(S)===__transferCompareBefore));
  await page.locator('.fd-transfer-desk').scrollIntoViewIfNeeded();
