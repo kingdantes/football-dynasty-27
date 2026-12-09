@@ -315,3 +315,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 :root[data-fd-theme=contrast] .fd-venue-banner>img{display:none}
 :root[data-fd-theme=contrast] .fd-venue-banner{background:var(--panel);border-color:var(--line)}
 @media(max-width:680px){.fd-venue-banner{min-height:112px}.fd-venue-info{padding:10px 11px 22px}.fd-venue-info small{font-size:8px}.fd-venue-info span{font-size:10px}.fd-venue-disclaimer{font-size:7px}}
+
+/* Matchday moments: event illustrations remain secondary to the live controls. */
+.fd-moment-goal{--fd-moment-art:url("assets/moments/goal.webp");--fd-moment-color:#e6c276}
+.fd-moment-shot{--fd-moment-art:url("assets/moments/shot.webp");--fd-moment-color:#80d9bf}
+.fd-moment-signing{--fd-moment-art:url("assets/moments/signing.webp");--fd-moment-color:#e6c276}
+.fd-moment-champion{--fd-moment-art:url("assets/moments/champion.webp");--fd-moment-color:#e6c276}
+.fd-moment{position:relative;display:flex;align-items:center;min-height:126px;padding:15px 20px;margin:10px 0;border:1px solid var(--fd-moment-color,var(--line));border-radius:12px;overflow:hidden;background-color:#101d29;background-image:linear-gradient(90deg,#08131cf5 0%,#08131ce0 35%,#08131c66 73%,#08131c22),var(--fd-moment-art,none);background-position:center,right center;background-size:cover,cover;color:#f3f6fb}
+.fd-match-moment .fd-moment{min-height:100px;padding:12px 15px}
+.fd-moment-copy{max-width:78%;min-width:0;overflow-wrap:anywhere}
+.fd-moment-copy small{display:block;color:var(--fd-moment-color,#b9cbd9);font-size:9px;letter-spacing:1.4px;font-weight:800}
+.fd-moment-copy strong{display:block;font-weight:900;font-size:clamp(19px,2.5vw,30px);line-height:1.15;margin:4px 0;color:#fff}
+.fd-moment-copy p{margin:0;color:#e4edf6;font-size:12px;line-height:1.4}
+.fd-moment-neutral{background-image:linear-gradient(115deg,#142936,#0d1925);border-color:var(--line)}
+.fd-moment-neutral .fd-moment-copy strong{font-size:17px}
+:root[data-fd-theme=contrast] .fd-moment{background:#11151b;border-color:var(--line)}
+@media(max-width:480px){.fd-moment{min-height:108px;padding:12px}.fd-match-moment .fd-moment{min-height:94px}.fd-moment-copy{max-width:88%}.fd-moment-copy strong{font-size:19px}.fd-moment-copy small{font-size:8px}.fd-moment-copy p{font-size:11px}}
