@@ -64,3 +64,6 @@ Add ball height and vertical velocity with ballistic gravity, lofted direct pass
 
 ### Rebounds and loose-ball contests
 Separate keeper holds from parries using control, anticipation, incoming speed and height; defensive shot blocks deflect instead of granting instant possession. Deflections preserve the last touching team for restart decisions; two opposing players can pursue predicted loose-ball location. Ground rolling loses speed, vertical impacts dissipate energy. Source regressions test both keeper outcomes, independent counts, bounce and contested recovery. Simplified physics and goalkeeper handling still need broad balance and browser validation. No production release.
+
+### Physical set-piece organization
+Copy selected penalty/free-kick/corner priorities into isolated teams, choose only active eligible takers, fall back by relevant skills. Corners use actual corner location and organized aerial delivery; direct free kicks set a four-player wall; penalties wait for coordinated positioning; throw-ins and goal kicks use explicit passes. Corner/throw/goal-kick direct receipt offside exemption. Counts and physical trajectories tested. Simplified restarts still omit full encroachment, goalkeeper goal-line details, throw animation, wall collisions and complete indirect-kick laws. No release or career accounting changes.
