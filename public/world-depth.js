@@ -1,7 +1,7 @@
 'use strict';
 // V1.0 visual match view. Locations are schematic, not tracked player coordinates.
 let fdAutoTimer=null,fdAutoSpeed=850;
-function fdStopAuto(){if(fdAutoTimer!==null){clearInterval(fdAutoTimer);fdAutoTimer=null}}
+function fdStopAuto(){fdStopFlight();if(fdAutoTimer!==null){clearInterval(fdAutoTimer);fdAutoTimer=null}}
 function fdBroadcastControlsRefresh(){const root=$('modalContent'),button=root?.querySelector('button[onclick="fdToggleAuto()"]');if(button)button.textContent=fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat';}
 function fdToggleAuto(){if(!fdLive||fdLive.finished)return;if(fdAutoTimer!==null)fdStopAuto();else fdAutoTimer=setInterval(fdBroadcastTick,fdAutoSpeed);fdBroadcastControlsRefresh()}
 function fdSetAutoSpeed(v){let n=Number(v);if(![350,850,1600].includes(n))return;let running=fdAutoTimer!==null;fdStopAuto();fdAutoSpeed=n;if(running)fdToggleAuto();else fdBroadcastControlsRefresh()}
