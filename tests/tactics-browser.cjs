@@ -121,6 +121,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>{for(let i=0;i<8&&!fdLeagueFixtureNow(me());i++)advance(1)});
  await page.getByRole('button',{name:'Maç merkezi',exact:true}).click();await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
  assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.locator('.fd-live-pitch circle').count()>10);
+ assert.equal(await page.locator('.fd-team-legend span').count(),2);
+ assert(await page.evaluate(()=>{const m=fdLive,[a,b]=m.sides,colors=fdLivePalette(m),root=document.querySelector('.fd-studio-stats'),markers=document.querySelectorAll('.fd-motion-player');return markers.length===22&&Array.from(markers).every(n=>n.querySelector('circle').getAttribute('fill')===(n.dataset.side===String(a.id)?colors.home:colors.away))&&root.style.getPropertyValue('--fd-home')===colors.home&&root.style.getPropertyValue('--fd-away')===colors.away}));
+ await page.screenshot({path:'ui-previews/15-club-identity-match.png',animations:'disabled'});
  assert.equal(await page.locator('.fd-match-moment .fd-moment').getAttribute('data-moment'),'neutral');
  // Render a controlled event fixture without changing the actual match or career.
  await page.evaluate(()=>{const pitch=document.querySelector('.fd-live-pitch'),before=JSON.stringify(fdLive),side=fdLive.sides[1],m={...fdLive,minute:12,events:[{kind:'goal',minute:12,team:side.id,player:'Test goal'}],visual:{kind:'goal',team:side.id}};fdMomentRefresh($('modalContent'),m);if(pitch!==document.querySelector('.fd-live-pitch')||JSON.stringify(fdLive)!==before)throw Error('Moment altered match state or pitch')});
