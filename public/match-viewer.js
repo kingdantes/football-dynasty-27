@@ -222,3 +222,26 @@
   window.fdStopMatchViewer = stopViewer;
   console.log('[FD Match Viewer] with canvas effects ready');
 })();
+
+// Stronger integration with existing live match system
+(function enhanceLiveHook() {
+  function tryAttach() {
+    if (typeof fdLive !== 'undefined' && fdLive && !document.getElementById('fdMatchViewer')) {
+      if (typeof fdStartMatchViewer === 'function') fdStartMatchViewer(fdLive);
+    }
+  }
+  // Poll lightly while a live match might be active
+  setInterval(tryAttach, 1500);
+  // Also wrap common live start points if they exist
+  ['fdLiveStart', 'startLiveMatch', 'fdWatchMatch'].forEach(name => {
+    if (typeof window[name] === 'function') {
+      const orig = window[name];
+      window[name] = function(...args) {
+        const res = orig.apply(this, args);
+        setTimeout(tryAttach, 200);
+        return res;
+      };
+    }
+  });
+  console.log('[FD Match Viewer] live hook active');
+})();
