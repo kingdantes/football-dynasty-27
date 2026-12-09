@@ -52,3 +52,6 @@ Experimental 3–10 ratings after ten played minutes from actual role-weighted a
 
 ### Individual skill differentiation
 Acceleration affects speed, decision skill changes decision cadence, passing/composure/pressure and distance affect perpendicular pass dispersion, vision changes leading and range, finishing/composure affect shot spread, tackling/anticipation versus control/dribbling changes duel chance, positioning affects marking, keeper anticipation/positioning affects reach and workrate changes fatigue. Independent controlled attribute tests passed. Eight exploratory paired 90-minute matches (same seeds, reversed strong/weak home side) are not a production balance guarantee. No production release or career write.
+
+### Role and duty behavior
+Sixteen role profiles mapped to the existing tactical catalogue, with depth, width/inward movement, defensive recovery, press priority, passing risk, shooting preference and workload. Separate keeper/sweeper positioning; fullback/wingback, winger/inverted winger and false-nine/advanced/pressing forward distinctions. Existing deep-line setting maps to the physical engine's low line. Controlled shape tests and prior engine regressions passed. Roles remain experimental and career integration disabled.

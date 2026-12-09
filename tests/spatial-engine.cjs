@@ -64,3 +64,11 @@ const low={passing:5,finishing:5,composure:5,decision:5,vision:5,control:5,dribb
 assert(F.speed(high)>F.speed(low));assert(F.passError(high,30,2)<F.passError(low,30,2));assert(F.shotSpread(high,16,2)<F.shotSpread(low,16,2));assert(F.tackleChance(high,low)>F.tackleChance(low,high));assert(F.reactionRadius(high,'shot')>F.reactionRadius(low,'shot'));assert(F.decisionDelay(high,'normal')<F.decisionDelay(low,'normal'));
 assert(F.passError(high,30,1)>F.passError(high,30,6));assert(F.shotSpread(high,20,2)>F.shotSpread(high,10,2));
 console.log('Spatial skills: independently varied acceleration, passing, composure, finishing, tackling, keeper reach and decisions passed');
+
+// Same actor, pitch and ball: role and duty alone change the target.
+const shapeGame=F.create(input,5),back=shapeGame.players.find(p=>p.team===0&&p.pos==='LB'),wing=shapeGame.players.find(p=>p.team===0&&p.pos==='LW'),striker=shapeGame.players.find(p=>p.team===0&&p.pos==='ST'),ball={x:55,y:34},normal={line:'normal',width:'normal'};
+const at=(p,role,duty='support',attack=true)=>F.roleShape({...p,role,duty},attack,ball,normal);
+assert(at(back,'WB').x>at(back,'FB').x+5);assert(Math.abs(at(wing,'IF').y-34)<Math.abs(at(wing,'W').y-34));assert(at(striker,'AF').x>at(striker,'F9').x+10);assert(at(striker,'PF','support',false).x>at(striker,'AF','support',false).x);
+assert(at(back,'FB','attack').x>at(back,'FB','defend').x);assert(F.roleShape(back,false,ball,{line:'deep',width:'normal'}).x<F.roleShape(back,false,ball,normal).x);
+assert(F.roleProfile({...striker,role:'AF'})[5]>F.roleProfile({...striker,role:'F9'})[5]);
+console.log('Spatial roles: wing-back overlap, inverted winger, false nine, pressing forward, duties and deep line passed');
