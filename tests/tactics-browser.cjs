@@ -321,7 +321,7 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await page.evaluate(()=>{for(let i=0;i<8&&!fdLeagueFixtureNow(me());i++)advance(1)});
  await page.getByRole('button',{name:'Maç merkezi',exact:true}).click();
  assert(await page.getByRole('heading',{name:'Rakip analiz merkezi',exact:true}).isVisible());
- assert(await page.locator('#fdMatchday').isVisible());assert(await page.locator('#fdCompetitionPlan').isVisible());assert(await page.locator('#fdMatchCalendar').isVisible());await page.locator('#fdMatchday summary').click();assert.equal(await page.locator('.fd-matchday-player').count(),11);await page.locator('#fdMatchday summary').click();
+ assert(await page.locator('#fdMatchday').isVisible());assert(await page.locator('#fdCompetitionPlan').isVisible());assert(await page.locator('#fdMatchCalendar').isVisible());assert(await page.locator('#fdFixtureLoad').isVisible());assert.equal(await page.locator('#fdFixtureLoad article').count(),await page.evaluate(()=>Math.min(6,53-S.week)));await page.locator('#fdMatchday summary').click();assert.equal(await page.locator('.fd-matchday-player').count(),11);await page.locator('#fdMatchday summary').click();
  await page.evaluate(()=>window.__quickResultBefore=JSON.stringify(S));page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'Hızlı sonucu simüle et',exact:true}).click();assert(await page.evaluate(()=>JSON.stringify(S)===__quickResultBefore));
  await page.locator('#fdCompetitionPlan select[name=domestic]').selectOption('cup');await page.locator('#fdCompetitionPlan select[name=continental]').selectOption('best');await page.getByRole('button',{name:'Turnuva planını kaydet',exact:true}).click();assert(await page.evaluate(()=>me().fdCompetitionPlan.domestic==='cup'&&me().fdCompetitionPlan.continental==='best'&&fdCompetitionPolicy(me(),'league')===S.mode));
 
@@ -410,6 +410,7 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  const liveWeek=await page.evaluate(()=>S.week);await page.getByRole('button',{name:'Maçı kaydet ve haftayı tamamla',exact:true}).click();assert.equal(await page.evaluate(()=>S.week),liveWeek+1);
  await page.evaluate(()=>{go('matches');window.__archiveBefore=JSON.stringify(S)});
  assert(await page.locator('#fdMatchArchive').isVisible());
+ assert(await page.locator('#fdPerformanceWorkspace').isVisible());await page.evaluate(()=>window.__performanceBefore=JSON.stringify(S));await page.getByLabel('Performans saha filtresi',{exact:true}).selectOption('home');assert(await page.evaluate(()=>fdPerformanceVenue==='home'&&JSON.stringify(S)===__performanceBefore));await page.getByLabel('Performans saha filtresi',{exact:true}).selectOption('all');assert(await page.evaluate(()=>JSON.stringify(S)===__performanceBefore));
  assert(await page.locator('#fdRecentMatches').isVisible());assert(await page.locator('#fdRecentPlayers').isVisible());await page.getByLabel('Son maç oyuncu sırası',{exact:true}).selectOption('rating');await page.evaluate(()=>window.__recentBefore=JSON.stringify(S));await page.getByLabel('Son maç sayısı',{exact:true}).selectOption('10');assert(await page.evaluate(()=>fdRecentMatchLimit===10&&JSON.stringify(S)===__recentBefore));
 
  await page.getByLabel('Rapor sonucu',{exact:true}).selectOption('win');

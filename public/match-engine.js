@@ -527,10 +527,28 @@ function fdCalendarRows(id,start,leagueFixtures,indexFor,cups,domesticWeeks,cont
  }
  return rows.slice(0,20);
 }
+
+/* Week-based workload: exact fixtures and contingent rounds kept distinct. */
+function fdFixtureLoad(items,start,horizon=6){
+ if(!Number.isInteger(start)||start<1||start>52)return [];
+ const last=Math.min(52,start+Math.max(1,Math.min(12,horizon))-1),rows=[];
+ for(let w=start;w<=last;w++){
+  const games=(Array.isArray(items)?items:[]).filter(q=>q&&q.week===w),confirmed=games.filter(q=>Array.isArray(q.pair)&&q.pair.length===2),possible=games.filter(q=>!confirmed.includes(q));
+  rows.push({week:w,confirmed:confirmed.length,possible:possible.length,home:confirmed.filter(q=>q.home===true).length,away:confirmed.filter(q=>q.home===false).length,kind:confirmed.length>=2?'busy':confirmed.length+possible.length>=2?'potential':confirmed.length?'normal':'free'});
+ }
+ return rows;
+}
+function fdFixtureLoadPanel(c,items){
+ if(S.fdShared)return '';
+ const rows=fdFixtureLoad(items.map(q=>({...q,home:q.pair?q.pair[0]===c.id:null})),S.week),confirmed=rows.reduce((n,q)=>n+q.confirmed,0),possible=rows.reduce((n,q)=>n+q.possible,0),busy=rows.filter(q=>q.kind==='busy').length;
+ const labels={busy:'Yoğun',potential:'Olası yoğunluk',normal:'Tek maç',free:'Kesin maç yok'};
+ return '<section class="card fd-fixture-load" id="fdFixtureLoad"><div class="fd-kicker">ROTASYON TAKVİMİ</div><h3>Önümüzdeki '+rows.length+' hafta</h3><div class="cards">'+metric('Kesin maç',confirmed)+metric('Olası ek maç',possible)+metric('Çift maç haftası',busy)+'</div><div class="fd-fixture-week-grid">'+rows.map(q=>'<article class="fd-fixture-week fd-fixture-'+q.kind+'"><small>H'+q.week+'</small><strong>'+q.confirmed+(q.possible?' + '+q.possible+'?':'')+'</strong><span>'+labels[q.kind]+'</span><small>'+q.home+' iç saha · '+q.away+' depl.</small></article>').join('')+'</div><p class="muted">Haftalık takvim yoğunluğu; dinlenme günü veya sakatlık tahmini değildir. Kesinleşmemiş kupa turları ayrı gösterilir. Yoğun haftalarda rotasyon ve antrenman planını gözden geçir.</p><div class="toolbar"><button type="button" onclick="go(\'squad\')">Rotasyon kadrosunu incele</button><button type="button" onclick="go(\'training\')">Antrenman planını incele</button></div></section>';
+}
+
 function fdFixtureCalendar(c){
  if(!c)return '';const f=S.deferForeign===S.year&&c.country!=='Türkiye'?[]:fixtures(c.tier,c.country),cups=S.fdShared?[]:S.fdCups?.year===S.year?S.fdCups.competitions:[];
  const items=fdCalendarRows(c.id,S.week,f,matchIndex,cups,fdCupWeeks,fdContWeeks);
- return '<section class="card" id="fdMatchCalendar"><h3>Yaklaşan müsabaka takvimi</h3><p class="muted">Kesin lig fikstürü, sıradaki kesin kupa eşleşmeleri ve olası sonraki tur haftaları. Sonraki turlar sonuçlarla kesinleşir.</p>'+table(['Hafta','Ev sahibi','Deplasman','Turnuva'],items.map(q=>({cells:['H'+q.week+(q.week===S.week?' · Bu hafta':''),q.pair?esc(club(q.pair[0])?.name):'Olası kupa turu',q.pair?esc(club(q.pair[1])?.name):'Henüz kesin değil',esc(q.name)]})))+'</section>';
+ return fdFixtureLoadPanel(c,items)+'<section class="card" id="fdMatchCalendar"><h3>Yaklaşan müsabaka takvimi</h3><p class="muted">Kesin lig fikstürü, sıradaki kesin kupa eşleşmeleri ve olası sonraki tur haftaları. Sonraki turlar sonuçlarla kesinleşir.</p>'+table(['Hafta','Ev sahibi','Deplasman','Turnuva'],items.map(q=>({cells:['H'+q.week+(q.week===S.week?' · Bu hafta':''),q.pair?esc(club(q.pair[0])?.name):'Olası kupa turu',q.pair?esc(club(q.pair[1])?.name):'Henüz kesin değil',esc(q.name)]})))+'</section>';
 }
 function fdQuickLeagueResult(){
  const c=me(),f=fdLeagueFixtureNow(c);if(!f||S.fdShared||S.manager.retired||fdEliteBlocked())return;
