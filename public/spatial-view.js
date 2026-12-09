@@ -28,7 +28,7 @@ const FDSpatialView=(()=>{
   if(r.lastTick===snapshot.tick)return;r.lastTick=snapshot.tick;
   r.ring.push(snapshot);while(r.ring.length>61)r.ring.shift();
   for(const p of r.pending)p.frames.push(snapshot);
-  const fresh=state.events.filter(e=>e.second===Math.round(snapshot.tick*FDSpatial.DT*10)/10&&important.has(e.type));
+  const second=Math.round(snapshot.tick*FDSpatial.DT*10)/10,fresh=[];for(let i=state.events.length-1;i>=0;i--){const e=state.events[i];if(e.second<second)break;if(e.second===second&&important.has(e.type))fresh.push(e)}fresh.reverse();
   const event=fresh.find(e=>e.type==='goal')||fresh.find(e=>e.type==='save')||fresh.at(-1);
   if(event){
    const existing=r.pending.find(p=>snapshot.tick-p.tick<=15);
@@ -57,14 +57,32 @@ const FDSpatialView=(()=>{
   const frame=f===0||a.stopped!==b.stopped||a.half!==b.half?a:interpolate(a,b,f);
   return {frame,done:t>=end};
  }
- function draw(l,f,dt=0){
-  const c=l.canvas,ctx=l.ctx;l.cam=cameraStep(l.cam,f.ball,l.camera,dt);const scale=c.width/l.cam.w,sy=c.height/l.cam.h;
-  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.setTransform(scale,0,0,sy,-(l.cam.x-l.cam.w/2)*scale,-(l.cam.y-l.cam.h/2)*sy);
+ function paintPitch(ctx){
   for(let i=0;i<14;i++){ctx.fillStyle=i%2?'#326747':'#2a5c3e';ctx.fillRect(i*7.5,0,7.5,68)}
   ctx.strokeStyle='#d8e9dc';ctx.lineWidth=.22;ctx.strokeRect(.5,.5,104,67);ctx.beginPath();ctx.moveTo(52.5,.5);ctx.lineTo(52.5,67.5);ctx.stroke();ctx.beginPath();ctx.arc(52.5,34,9.15,0,Math.PI*2);ctx.stroke();
   ctx.strokeRect(.5,13.84,16,40.32);ctx.strokeRect(88.5,13.84,16,40.32);ctx.strokeRect(.5,24.84,5,18.32);ctx.strokeRect(99.5,24.84,5,18.32);
   ctx.fillStyle='#e8efdf';for(const x of [11,52.5,94]){ctx.beginPath();ctx.arc(x,34,.24,0,Math.PI*2);ctx.fill()}
   ctx.fillStyle='#dcebdc66';ctx.fillRect(0,30.34,1,7.32);ctx.fillRect(104,30.34,1,7.32);
+ }
+ // Cap raster work independently of device DPR; simulation coordinates never change.
+ function backingSize(width,dpr=1){
+  const w=Number.isFinite(width)&&width>0?width:1050,r=Number.isFinite(dpr)&&dpr>0?dpr:1;
+  const pixels=Math.round(Math.max(315,Math.min(1260,w*Math.min(1.5,r))));
+  return {width:pixels,height:Math.round(pixels*68/105)}
+ }
+ function resizePitch(l){
+  const w=l.canvas.getBoundingClientRect().width;if(!w)return false;
+  const size=backingSize(w,typeof devicePixelRatio==='number'?devicePixelRatio:1);
+  if(l.pitch&&l.canvas.width===size.width&&l.canvas.height===size.height)return false;
+  l.canvas.width=size.width;l.canvas.height=size.height;
+  const pitch=document.createElement('canvas');pitch.width=size.width;pitch.height=size.height;
+  const ctx=pitch.getContext('2d');if(ctx){ctx.setTransform(size.width/105,0,0,size.height/68,0,0);paintPitch(ctx);l.pitch=pitch}else l.pitch=null;
+  return true
+ }
+ function draw(l,f,dt=0){
+  const c=l.canvas,ctx=l.ctx;l.cam=cameraStep(l.cam,f.ball,l.camera,dt);const scale=c.width/l.cam.w,sy=c.height/l.cam.h;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.setTransform(scale,0,0,sy,-(l.cam.x-l.cam.w/2)*scale,-(l.cam.y-l.cam.h/2)*sy);
+  if(l.pitch)ctx.drawImage(l.pitch,0,0,105,68);else paintPitch(ctx);
   for(const p of f.players){
    ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(p.x,p.y+.65,1.48,.75,0,0,2*Math.PI);ctx.fill();
    if(p.key===f.owner){ctx.strokeStyle='#fff2a5';ctx.lineWidth=.22;ctx.beginPath();ctx.arc(p.x,p.y,1.85,0,2*Math.PI);ctx.stroke()}
@@ -140,7 +158,7 @@ const FDSpatialView=(()=>{
   if(l.state.halfTime||l.state.finished){flush(l.rec);draw(l,copy(l.state));pause(l);return}
   l.raf=requestAnimationFrame(ts=>frame(l,ts));
  }
- function detach(l){pause(l);lab=null;if(l.dialog.open)l.dialog.close();l.dialog.remove();l.opener?.focus?.()}
+ function detach(l){pause(l);l.resizeObserver?.disconnect();lab=null;if(l.dialog.open)l.dialog.close();l.dialog.remove();l.opener?.focus?.()}
  function close(){if(!lab)return;const l=lab;if(l.session&&!confirm('Bu maç iptal edilecek; kariyer kaydı değişmeyecek. Emin misin?'))return;detach(l);if(l.session&&l.session.cancel())l.callbacks.cancel()}
  function open(m,callbacks=null){
   if(!m||m.finished||lab)return false;
@@ -163,8 +181,8 @@ const FDSpatialView=(()=>{
   for(const [key,values] of Object.entries(FDSpatial.instructions)){const label=document.createElement('label'),select=document.createElement('select');label.textContent=titles[key]+' ';select.setAttribute('aria-label','Deneme '+titles[key]);for(const value of values){const opt=document.createElement('option');opt.value=value;opt.textContent=options[value];select.append(opt)}select.value=values.includes(state.teams[team][key])?state.teams[team][key]:values[0];select.onchange=()=>{pause(l);FDSpatial.setTactic(state,team,key,select.value);update(l)};label.append(select);$('[data-tactics]').append(label)}
   for(const p of state.substitutions[l.team].bench){names.set(l.team+':'+p.id,escText(p.name).split(/\s+/).at(-1));numbers.set(l.team+':'+p.id,12+state.substitutions[l.team].bench.indexOf(p))}
   l.subOut.onchange=()=>{syncIncoming(l);syncSubs(l)};l.subIn.onchange=()=>syncSubs(l);l.subApply.onclick=()=>{if(l.playing||l.replay)return;if(FDSpatial.substitute(state,l.team,Number(l.subOut.value),Number(l.subIn.value))){l.prev=l.next=copy(state);l.acc=0;draw(l,l.next);update(l)}};
-  l.performance.addEventListener('toggle',()=>{l.performanceKey=null;syncPerformance(l)});l.analysis.addEventListener('toggle',()=>{l.analysisKey=null;syncAnalysis(l)});l.replayButton.onclick=()=>startReplay(l);record(l.rec,snap,state);dialog.showModal();draw(l,snap);pause(l);return true
+  l.performance.addEventListener('toggle',()=>{l.performanceKey=null;syncPerformance(l)});l.analysis.addEventListener('toggle',()=>{l.analysisKey=null;syncAnalysis(l)});l.replayButton.onclick=()=>startReplay(l);record(l.rec,snap,state);dialog.showModal();resizePitch(l);if(typeof ResizeObserver!=='undefined'){l.resizeObserver=new ResizeObserver(()=>{if(l===lab&&resizePitch(l)&&!l.playing&&!l.replay)draw(l,copy(state))});l.resizeObserver.observe(canvas)}draw(l,snap);pause(l);return true
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&lab)pause(lab)});
- return Object.freeze({open,openCareer:(m,callbacks)=>open(m,callbacks),close,copy,interpolate,advance,cameraStep,recorder,record,flush,replayFrame,searchHighlight,status:()=>lab?{tick:lab.state.tick,playing:lab.playing,replaying:!!lab.replay,clips:lab.rec.clips.length,camera:lab.camera,mode:lab.mode,tactics:lab.state.teams.map(t=>({...t})),substitutions:lab.state.substitutions.map(s=>({count:s.count,windows:s.windows})),knockout:lab.state.knockout,shootout:lab.state.shootout?{score:lab.state.shootout.score.slice(),attempts:lab.state.shootout.attempts.slice()}:null,score:lab.state.score.slice()}:null});
+ return Object.freeze({open,openCareer:(m,callbacks)=>open(m,callbacks),close,copy,backingSize,interpolate,advance,cameraStep,recorder,record,flush,replayFrame,searchHighlight,status:()=>lab?{tick:lab.state.tick,playing:lab.playing,replaying:!!lab.replay,clips:lab.rec.clips.length,camera:lab.camera,mode:lab.mode,tactics:lab.state.teams.map(t=>({...t})),substitutions:lab.state.substitutions.map(s=>({count:s.count,windows:s.windows})),knockout:lab.state.knockout,shootout:lab.state.shootout?{score:lab.state.shootout.score.slice(),attempts:lab.state.shootout.attempts.slice()}:null,score:lab.state.score.slice()}:null});
 })();
