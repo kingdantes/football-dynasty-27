@@ -67,7 +67,7 @@ function fdMarketSet(k,v){if(k==='status'&&['all','free','expiring','bosman','lo
 function fdMarketResetState(){Object.assign(fdMarketAdvanced,{status:'all',age:0,ability:0,potential:0,nat:'',affordable:false});filter='';marketCountry='';marketPos='';marketMax=0;marketPage=0;marketSort='value';fdMarketPageSize=50}
 function fdMarketReset(){fdMarketResetState();render()}
 function fdMarketEligible(p,c){
- const f=fdMarketAdvanced,d=fdContracts();
+ const f=fdMarketAdvanced,d=S.fdDeals||{pre:[],loans:[],shortlist:[],reports:[],installments:[]};
  if(f.age&&p.age>f.age||f.ability&&p.ability<f.ability||f.potential&&p.potential<f.potential||f.nat&&p.nat!==f.nat)return false;
  if(f.status==='free'&&p.club||f.status==='expiring'&&(!p.club||fdContractMonths(p)>12)||f.status==='bosman'&&!fdCanPre(p,c)||f.status==='loan'&&(!p.club||p.contract<=1||d.loans.some(x=>x.player===p.id))||f.status==='listed'&&!d.shortlist.includes(p.id))return false;
  if(f.affordable){let wage=Math.max(800,Math.round(p.wage*1.2/100)*100),fee=f.status==='bosman'?0:f.status==='loan'?Math.round(p.value*.05/1000)*1000:asking(p);if(!fdDealCheck(c,fee,f.status==='loan'?Math.max(800,Math.round(p.wage*.6/100)*100):wage)||willingness(p,c,wage)<52)return false}

@@ -843,3 +843,9 @@ Maç şut olayları/xG/xA/maç puanı; skor tepkisi; bireysel seri penaltı ve r
 
 ## v1.9.0 candidate implementation
 U23 seven-a-side development competition, separate reserve squad and archive; loan purchase option and early return; appearance/assist/clean-sheet bonuses and accounting correction. Acceptance pending; not full reserve league or complete multiplayer parity.
+
+## v2.0.0 candidate visual/UX implementation
+Global responsive theme tokens; local three themes, density and text sizing; quick navigation and world search handoff; mobile dock; actual club agenda, player and live match identity; real history charts. Browser acceptance pending, not full WCAG or real-device verification.
+
+## v2.1.0 candidate
+Live match decision-support table, event filters, actual match comparison bars, next-event advance, synthetic optional audio, scroll/selection retention, responsive presentation. Test and live acceptance pending; no new physical tracking or worker simulation.

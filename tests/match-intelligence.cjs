@@ -240,3 +240,11 @@ assert(run('(()=>{let i=0,q=fdShootout([shootSide(1),shootSide(2)],()=>i++%2===0
 assert(run('(()=>{let i=0,q=fdShootout([shootSide(1),shootSide(2)],()=>i++<10?0:i%2===0?1:0);return q.kicks.length>=12&&q.winner>0&&!q.capped})()'));
 assert(run('(()=>{const q=fdShootout([shootSide(1),shootSide(2)],()=>0);return q.capped&&q.kicks.length===60&&q.scores[0]===30&&q.scores[1]===30})()'));
 console.log('Matchday analytics, rating, league exposure, tactical reactions and shootout invariants passed');
+
+const studioSrc=fs.readFileSync('public/world-depth.js','utf8');
+run(slice(studioSrc,'const fdStudioMajor=','let fdStudioView='));
+assert(run('fdStudioNextBoundary(40)===45&&fdStudioNextBoundary(75)===90&&fdStudioNextBoundary(0)===15'));
+assert(run('fdStudioImportant([{kind:"yellow"},{kind:"goal"}],1)&&!fdStudioImportant([{kind:"goal"},{kind:"yellow"}],1)'));
+assert(run('fdStudioRisk({id:1,fitness:50,yellow:1})==="Kritik kondisyon"&&fdStudioRisk({id:1,fitness:90,red:true})==="Kırmızı kart"'));
+assert(run('fdStudioShare(0,0)===50&&fdStudioShare(3,1)===75'));
+console.log('Match Studio: highlight boundaries, event filter, live status and comparison bars passed');

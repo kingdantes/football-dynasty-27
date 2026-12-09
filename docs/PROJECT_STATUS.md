@@ -119,3 +119,18 @@ Her iş için yeniden üretim, kabul ölçütü, test sonucu, commit ve yayın b
 ## v1.9.0 Academy & Contracts — consolidated candidate
 - Optional U23 seven-a-side 4–8 club same-country double round robin, actual player IDs, separate match minutes/standings/results/archive, senior exclusion with emergency fallback, no double senior/youth appearance in same week. Managed youth fatigue/development and match expense. Modelled NPC youth results do not alter NPC fitness/ability; not official full 11-a-side reserve league.
 - Loan purchase options and early return terms, fixed quote and current finance check at exercise, no refund, sell-on payout. Appearance/assist/clean-sheet bonus terms and accounting correction: bonuses deducted from club funds, not added. Old loans unchanged. No shared protocol change. 14 focused assertions plus UI and engine regression checks. Pending exact-head tests and hosting.
+
+## v2.0.0 Elite Interface — candidate
+- Three device-local themes (Stadium, Midnight, Contrast), compact/comfortable density, normal/large type; shared design tokens and updated cards, tables, shell, hubs, login, tactics and modal. Contrast is a visual option, not audited WCAG certification. Appearance does not alter career or cloud.
+- Desktop command palette (Ctrl/Cmd+K), accent-tolerant section filtering, world search handoff, five mobile shortcuts, actual dashboard agenda and last-result strip, generated initials player identity (not real photos), live scoreboard, archived fitness/morale/cash/wealth trend charts based only on recorded history. No external design assets or paid services.
+- Candidate includes six viewport Chromium checks, device appearance change, search navigation and unchanged-career checks; hosting verifies actual CSS bytes too. Real-device screenshot review and worker simulation remain outstanding. Not live until verified.
+
+- First v2.0 candidate world 48189539086 failed before simulation because chart helpers were missing from the committed foundation file. Restored actual helper definitions; re-run exact new head. Prior v1.9 world/online tests passed, main hosting 48189635740 pending.
+
+- v2.0 online 48189799694 passed simulation, save deletion and two-browser shared play, but mobile UI test found two buttons named Gündem. Scoped the test to the actual content tab; dashboard ready count now uses fdReady rather than injury-only count. Exact new candidate must pass again.
+
+## v2.1.0 Match Studio — consolidated candidate
+- Responsive live match studio: score board, labelled tactical pitch markers and ball pulse, actual comparison bars, filterable event timeline, 11-player current rating/fitness/role fit/card/injury view, shortcut to substitution selector, preserve scroll and valid selections on live re-render. Highlights stop at goal/red/injury/penalty/half-time, at most 15 minutes, or full time. Existing simulation, no new physical movement claim.
+- Optional synthetic short audio signals with device-local volume and mute (default off), no external audio or autoplay requirement; silence in hidden tabs. Four focused assertions and browser integration checks. No worker or audio on real devices verified. Candidate only. v2.0 mobile regression selector fixed on parent 4c971c99; publication pending exact tests.
+
+- Elite parent navigation test 48190371047 identified a real mutation: market read created empty fdDeals. v2.1 consolidated fix uses non-mutating reads for market filters, Bosman eligibility, wage reservation. Audio restored on explicit match start when previously enabled. Preserve strict unchanged-career assertion; v2.1 includes the v2.0 changes and is the combined release candidate.

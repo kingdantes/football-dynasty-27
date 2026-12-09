@@ -37,8 +37,8 @@ function fdSquadMoodPanel(c){
  return '<div class="card"><h3>Soyunma odası ve sözleşme beklentileri</h3><div class="cards">'+metric('Ortalama moral',mean+'%')+metric('Forma süresi endişesi',concerns.length)+'</div>'+(concerns.length?table(['Oyuncu','Beklenti','Son uygun maçlar','Dakika payı'],concerns.map(({p,q})=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',esc(fdRolesContract[q.role]),q.count,Math.round(q.share*100)+'% / %'+Math.round(q.target*100)]}))):'<p>Belirgin bir sözleşme rolü şikâyeti yok.</p>')+'<small>Bu panel kadroyu veya sözleşmeleri otomatik değiştirmez.</small></div>';
 }
 function fdContractMonths(p){return Math.max(0,(p.contract||0)*12-Math.floor((S.week-1)*12/52))}
-function fdCanPre(p,c){return !!p&&p.club>0&&p.club!==c.id&&p.age>=18&&fdContractMonths(p)<=6&&p.contract===1&&club(p.club)?.country!==c.country&&!fdContracts().pre.some(x=>x.player===p.id)&&!fdContracts().loans.some(x=>x.player===p.id)}
-function fdReserve(c){return fdContracts().pre.filter(x=>x.buyer===c.id).reduce((s,x)=>s+x.terms.wage*12,0)}
+function fdCanPre(p,c){return !!p&&p.club>0&&p.club!==c.id&&p.age>=18&&fdContractMonths(p)<=6&&p.contract===1&&club(p.club)?.country!==c.country&&!(S.fdDeals?.pre||[]).some(x=>x.player===p.id)&&!(S.fdDeals?.loans||[]).some(x=>x.player===p.id)}
+function fdReserve(c){return (S.fdDeals?.pre||[]).filter(x=>x.buyer===c.id).reduce((s,x)=>s+x.terms.wage*12,0)}
 function fdDealCheck(c,fee,wage,extras=0){return [fee,wage,extras].every(Number.isFinite)&&fee>=0&&wage>=800&&extras>=0&&!c.ban&&fee+extras<=c.budget&&fee+extras<=c.cash&&(salaryTotal(c)+fdReserve(c)+wage*12)<=c.revenue*.70}
 const fdOldAffordable=affordable;
 affordable=function(c,fee,wage){return fdOldAffordable(c,fee,wage)&&salaryTotal(c)+fdReserve(c)+wage*12<=c.revenue*.70};
