@@ -261,3 +261,12 @@ console.log('Verified position mapping and natural-first XI selection passed');
 assert(run('fdVerifiedPosition("V. Osimhen","Q25253293").pos==="ST"&&fdVerifiedPosition("R. Sallai","Q18217954").pos==="RB"'));
 assert(run('fdVerifiedPosition("Victor Osimhen","Q99999999")===null&&fdVerifiedPosition("Osimhen")===null&&fdVerifiedPosition("Osimhen","","1998-12-29").pos==="ST"'));
 console.log('Stable player identifiers and ambiguity guards passed');
+
+run(slice(tactic,'function fdPinMove(','function fdSelect('));
+assert(run('JSON.stringify(fdPinMove(null,[1,2,3],["ST","CM","CB"],1,8,()=>true))==="[null,8,null]"'));
+assert(run('JSON.stringify(fdPinMove([1,null,3],[1,2,3],["ST","CM","CB"],1,1,()=>true))==="[2,1,3]"'));
+assert(run('JSON.stringify(fdPinMove([1,null,3],[1,2,3],["ST","CM","CB"],1,1,()=>false))==="[null,1,3]"'));
+run(slice(src,'function fdLiveSubChoices(','function fdLiveOutLabel('));
+assert(run('(()=>{const [m,s]=fixture({fitness:45},{ability:84},65);return fdLiveSubChoices(s,0)[0].id===2&&fdLiveSubChoices(s,0)[0].gain>0})()'));
+assert(run('(()=>{const [m,s]=fixture({red:1},{},65);return fdLiveSubChoices(s,0).length===0})()'));
+console.log('Partial manual pins and legal live substitution ranking passed');

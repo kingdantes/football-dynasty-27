@@ -1027,13 +1027,13 @@ function fdMegaTemplateStore(x,t){
 function fdMegaSaveTemplate(slot){
  const c=me();if(!c||S.fdShared||S.manager.retired)return;const name=String($('fdMegaTemplateName')?.value||'').trim();if(!name){message='Şablona ad ver.';render();return}
  const x=fdMegaClub(S,c.id,true);if(x?.templates.some(t=>t.slot===slot)&&!confirm('Şablonun üzerine yazılsın mı?'))return;
- if(fdMegaTemplateStore(x,{slot,name,formation:S.formation,mode:S.mode,tactic:S.tactic,line:choose(c,S.mode,S.formation,true),manual:!!S.manualXI,benchGK:S.benchGK!==false,subAuto:!!S.subAuto,instructions:{...S.fdInstructions}}))commit('Kadro şablonu kaydedildi.');
+ if(fdMegaTemplateStore(x,{slot,name,formation:S.formation,mode:S.mode,tactic:S.tactic,line:choose(c,S.mode,S.formation,true),manual:!!S.manualXI,manualSlots:S.manualXI?.slots.slice()||null,benchGK:S.benchGK!==false,subAuto:!!S.subAuto,instructions:{...S.fdInstructions}}))commit('Kadro şablonu kaydedildi.');
 }
 function fdMegaLoadTemplate(slot){
  const c=me(),x=c&&fdMegaClub(S,c.id),t=x?.templates.find(t=>t.slot===slot);if(!c||!t||S.fdShared||S.manager.retired||!Object.hasOwn(formationMap,t.formation)||!Object.hasOwn(modes,t.mode))return;
  S.formation=t.formation;S.mode=t.mode;S.tactic=['attack','balanced','defense'].includes(t.tactic)?t.tactic:'balanced';S.benchGK=!!t.benchGK;S.subAuto=!!t.subAuto;
  S.fdInstructions=Object.fromEntries(['press','tempo','width'].map(k=>[k,['low','normal','high'].includes(t.instructions?.[k])?t.instructions[k]:'normal']));
- delete S.manualXI;if(t.manual)S.manualXI={club:c.id,formation:S.formation,slots:fdMegaCleanSlots(t.line,formationMap[S.formation],roster(c.id),x.excluded||[],fdReady,fit)};
+ delete S.manualXI;if(t.manual)S.manualXI={club:c.id,formation:S.formation,slots:fdMegaCleanSlots(Array.isArray(t.manualSlots)?t.manualSlots:t.line,formationMap[S.formation],roster(c.id),x.excluded||[],fdReady,fit)};
  autoLineup();commit('Şablon uygulandı; uygun olmayan futbolcular yeniden seçildi.');
 }
 function fdMegaExclude(id){

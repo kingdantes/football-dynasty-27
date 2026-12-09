@@ -30,7 +30,7 @@ function fdBroadcastRefresh(m){
  replace('.fd-studio-stats',fdStudioStats(m));
  if(m.events.length!==fdStudioView.events)replace('.fd-studio-events',fdStudioEventPanel(m));
  if(m.minute%3===0||m.events.length!==fdStudioView.events)replace('.fd-studio-squad',fdStudioSquad(m));
- fdStudioSync(m);
+ fdLiveRefreshSub();fdStudioSync(m);
 }
 function fdBroadcastTick(){
  const m=fdLive;if(!m||m.finished){fdStopAuto();return}
@@ -94,7 +94,7 @@ function fdStudioEventPanel(m){
 }
 function fdStudioSelectOut(i){
  if(!fdLive||fdLive.finished)return;fdStopAuto();fdLiveRender();
- const el=$('fdSubOut');if(el){el.value=String(i);el.focus?.();el.scrollIntoView?.({block:'center'})}
+ const el=$('fdSubOut');if(el){el.value=String(i);fdLiveRefreshSub(true);el.focus?.();el.scrollIntoView?.({block:'center'})}
 }
 function fdStudioSquad(m){
  const s=m.sides.find(x=>x.mine),other=m.sides.find(x=>x!==s);if(!s||!other)return '';
@@ -111,6 +111,7 @@ fdLiveRender=function(){
  const m=fdLive;if(!m)return;const el=$('modalContent'),same=fdStudioView.match===m;
  const scroll=same?el.scrollTop||0:0,priorOut=same?$('fdSubOut')?.value:null,priorIn=same?$('fdSubIn')?.value:null;
  fdStudioSync(m);fdStudioRenderBefore();
- if(same){for(const [id,value] of [['fdSubOut',priorOut],['fdSubIn',priorIn]]){const input=$(id);if(input&&value!==null&&value!==undefined&&Array.from(input.options||[]).some(o=>o.value===value))input.value=value}}
+ if(same&&$('fdSubOut')&&priorOut!==null&&Array.from($('fdSubOut').options).some(o=>o.value===priorOut))$('fdSubOut').value=priorOut;
+ fdLiveRefreshSub();if(same&&$('fdSubIn')&&priorIn!==null&&Array.from($('fdSubIn').options).some(o=>o.value===priorIn))$('fdSubIn').value=priorIn;
  if(Number.isFinite(scroll))el.scrollTop=scroll;
 };

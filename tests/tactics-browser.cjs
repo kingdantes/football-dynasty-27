@@ -20,9 +20,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>{const p=roster(me().id).find(p=>!S.lineup.includes(p.id)&&p.pos!=='GK');fdSelected=p.id;render()});
  let idx=await page.evaluate(()=>formationMap[S.formation].findIndex(pos=>fit(pos,playerById(fdSelected))>0));
  await page.evaluate(i=>fdPlace(i),idx);
- assert(await page.evaluate(()=>!!S.manualXI));
+ assert(await page.evaluate(()=>!!S.manualXI&&S.manualXI.slots.filter(id=>id!=null).length===1));
  const manual=await page.evaluate(()=>JSON.stringify(S.manualXI.slots));await page.evaluate(()=>{go('home');go('squad')});
- assert.equal(await page.evaluate(()=>JSON.stringify(S.manualXI.slots)),manual);
+ assert.equal(await page.evaluate(()=>JSON.stringify(S.manualXI.slots)),manual);await page.getByRole('button',{name:'Otomatik yenile',exact:true}).click();assert.equal(await page.evaluate(()=>JSON.stringify(S.manualXI.slots)),manual);
  await page.locator('.fd-info').first().click();
  assert(await page.getByText('Sağlık ve maç uygunluğu',{exact:true}).isVisible());
  assert(await page.getByText('Performans verileri',{exact:true}).isVisible());
@@ -59,7 +59,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.mouse.click(2,2);await page.keyboard.press('Escape');assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.evaluate(()=>!!fdLive));assert(await page.getByRole('heading',{name:'Canlı oyuncu performansı',exact:true}).isVisible());assert.equal(await page.locator('.fd-studio-squad tbody tr').count(),11);await page.getByLabel('Maç olaylarını filtrele').selectOption('goals');assert.equal(await page.getByLabel('Maç olaylarını filtrele').inputValue(),'goals');await page.getByRole('button',{name:'Sonraki önemli olay · en çok 15 dk',exact:true}).click();assert(await page.evaluate(()=>fdLive.minute>0&&fdLive.minute<=15));await page.evaluate(()=>{fdLiveCancel();fdLiveStart()});
  await page.getByRole('button',{name:'▶ Otomatik oynat',exact:true}).click();await page.evaluate(()=>{window.__pitchNode=document.querySelector('.fd-live-pitch');window.__pitchLine=fdLive.sides.map(s=>s.line.join(',')+':'+s.subs).join('|')});await page.waitForFunction(()=>fdLive.minute>=1);assert(await page.evaluate(()=>window.__pitchLine!==fdLive.sides.map(s=>s.line.join(',')+':'+s.subs).join('|')||window.__pitchNode===document.querySelector('.fd-live-pitch')));assert.equal(await page.getByText('Ses kapalı',{exact:true}).count(),0);await page.getByRole('button',{name:'Ⅱ Duraklat',exact:true}).click();
  await page.evaluate(()=>{fdLiveCancel();fdLiveStart()});
- await page.getByRole('button',{name:'5 dakika',exact:true}).click();assert.equal(await page.evaluate(()=>fdLive.minute),5);
+ await page.getByRole('button',{name:'5 dakika',exact:true}).click();assert.equal(await page.evaluate(()=>fdLive.minute),5);assert(await page.locator('#fdSubOut').isVisible());assert(await page.evaluate(()=>{const s=fdLive.sides.find(s=>s.mine),o=$('fdSubOut');return [...o.options].every(x=>x.textContent===fdLiveOutLabel(s,Number(x.value)))&&[...$('fdSubIn').options].every(x=>fdCanSub(s,Number(o.value),Number(x.value)))}));
  await page.getByRole('button',{name:'Devre / maç sonu',exact:true}).click();assert.equal(await page.evaluate(()=>fdLive.minute),45);
  await page.getByRole('button',{name:'Devre / maç sonu',exact:true}).click();assert.equal(await page.evaluate(()=>fdLive.minute),90);
  const liveWeek=await page.evaluate(()=>S.week);await page.getByRole('button',{name:'Maçı kaydet ve haftayı tamamla',exact:true}).click();assert.equal(await page.evaluate(()=>S.week),liveWeek+1);
