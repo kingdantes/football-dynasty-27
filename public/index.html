@@ -169,10 +169,27 @@ function fdClubAsset(c){
  const key=fdClubAssetKey(c);
  return key.startsWith('galatasaray')?{crest:'https://upload.wikimedia.org/wikipedia/commons/2/20/Galatasaray_Sports_Club_Logo.svg',crestSource:'https://commons.wikimedia.org/wiki/File:Galatasaray_Sports_Club_Logo.svg',stadium:'RAMS Park',photo:'https://upload.wikimedia.org/wikipedia/commons/1/1c/Rams_Park_i%C3%A7_g%C3%B6r%C3%BCn%C3%BCm_2025.jpg',photoSource:'https://commons.wikimedia.org/wiki/File:Rams_Park_i%C3%A7_g%C3%B6r%C3%BCn%C3%BCm_2025.jpg'}:null;
 }
+// Fictional visual identity: never infer authentic colors from names or nationalities.
+const fdClubPalettes=Object.freeze([
+ ['#15283e','#90baf7'],['#482239','#f0a8ca'],['#193b3c','#69ddce'],['#4b351d','#f2c774'],
+ ['#28314e','#b4b3f8'],['#502d25','#ffa88a'],['#263b30','#b0db8c'],['#323943','#e0e7ed'],
+ ['#413150','#d6abf4'],['#203b50','#87d8f9'],['#512b31','#f5a4ab'],['#38401f','#dbe77f']
+]);
+function fdClubIdentity(c){
+ const key=String(c?.sourceKey||('club:'+(c?.id??c?.name??'free')));let h=2166136261;
+ for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),16777619);
+ h=h>>>0;
+ const [base,accent]=fdClubPalettes[h%fdClubPalettes.length],shape=(h>>>8)%3,pattern=(h>>>16)%4;
+ const name=String(c?.name||'Kulüp'),words=name.trim().split(/\s+/).filter(Boolean),letters=(words.length>1?words.slice(0,3).map(x=>x[0]).join(''):name.slice(0,3)).toLocaleUpperCase('tr');
+ return {base,accent,shape,pattern,letters};
+}
+function fdClubBadge(c){
+ const d=fdClubIdentity(c),outlines=['M5 5H59V41Q59 54 32 68Q5 54 5 41Z','M32 3 59 15V40L32 69 5 40V15Z','M32 3A28 28 0 0 1 60 31Q60 56 32 69Q4 56 4 31A28 28 0 0 1 32 3Z'];
+ const marks=['M12 20H52M12 25H52','M16 12 48 44M23 10 53 40','M23 11V43M41 11V43','M32 11 43 22 32 33 21 22Z'];
+ return '<svg class="fd-club-emblem-fallback" viewBox="0 0 64 72" role="img" aria-label="'+esc(c?.name||'Kulüp')+' · temsili kulüp rozeti"><path d="'+outlines[d.shape]+'" fill="'+d.base+'" stroke="'+d.accent+'" stroke-width="2.5"/><path d="'+marks[d.pattern]+'" fill="none" stroke="'+d.accent+'" stroke-width="3" opacity=".65"/><rect x="10" y="30" width="44" height="23" rx="4" fill="'+d.base+'" stroke="'+d.accent+'" stroke-width=".6"/><text x="32" y="46" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">'+esc(d.letters)+'</text><circle cx="32" cy="59" r="3" fill="'+d.accent+'"/></svg>';
+}
 function fdVisualEmblem(c){
- if(!c)return fdNavIcon('personal');const name=String(c.name||'Kulüp'),words=name.trim().split(/\s+/).filter(Boolean),letters=(words.length>1?words.slice(0,3).map(x=>x[0]).join(''):name.slice(0,3)).toLocaleUpperCase('tr'),asset=fdClubAsset(c);
- const hue=[...name].reduce((n,ch)=>(n*31+ch.charCodeAt(0))%360,0);
- const fallback='<svg class="fd-club-emblem-fallback" viewBox="0 0 64 72" role="img" aria-label="'+esc(name)+' · temsili kulüp rozeti"><path d="M4 4H60V42L32 68 4 42Z" fill="hsl('+hue+' 35% 28%)" stroke="#dce7ee" stroke-width="2"/><path d="M32 6H58V41L32 65Z" fill="hsl('+hue+' 55% 43%)"/><text x="32" y="37" text-anchor="middle" fill="#fff" font-size="15" font-weight="900">'+esc(letters)+'</text></svg>';
+ if(!c)return fdNavIcon('personal');const name=String(c.name||'Kulüp'),asset=fdClubAsset(c),fallback=fdClubBadge(c);
  const license=String(c.crestLicense||''),url=asset?.crest||c.crestURL,link=typeof safeLink==='function'?safeLink(url):'';let direct=false;try{direct=new URL(url).hostname==='upload.wikimedia.org'}catch{}
  if(!link||!direct||!asset&&(!/public domain|cc0|cc.by|creative commons|kamu malı/i.test(license)||/fair use|non.free|noncommercial|no.deriv/i.test(license)))return fallback;
  return '<img class="fd-real-crest" src="'+link+'" alt="'+esc(name)+' arması" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden class="fd-emblem-backup">'+fallback+'</span>';
