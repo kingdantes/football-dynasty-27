@@ -85,6 +85,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.screenshot({path:'ui-previews/16-tactical-philosophy.png',animations:'disabled'});
  await page.getByRole('button',{name:/Dengeli Esnek başlangıç/}).click();
  await page.evaluate(()=>go('squad'));
+ assert.equal(await page.locator('.fd-strategy-card').count(),3);
+ assert(await page.evaluate(()=>{const c=me(),before=JSON.stringify(S),rows=fdLineupPreviews(c,choose(c,S.mode,S.formation,true));return rows.length===3&&rows.every(r=>r.line.length===11&&new Set(r.line.filter(Boolean)).size===r.line.filter(Boolean).length&&r.benchIds.every(id=>!r.line.includes(id))&&JSON.stringify(r.line)===JSON.stringify(choose(c,r.mode,S.formation,true,true)))&&JSON.stringify(S)===before}));
+
  assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'locker');
  await page.setViewportSize({width:390,height:844});
  assert(await page.locator('.fd-cinematic-banner').evaluate(n=>n.scrollWidth<=n.clientWidth+1));

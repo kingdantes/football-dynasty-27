@@ -515,3 +515,8 @@ run(slice(renewalSource,'function fdRenewEvaluation(','function fdRenewCurrent('
 assert(run('(()=>{const p={id:1,club:1,wage:1000,morale:80},c={id:1,revenue:100000},before=JSON.stringify([p,c]),q=fdRenewEvaluation(p,c,1500,3,50000,4000,false);return q.ok&&q.delta===6000&&q.total===54000&&Math.abs(q.headroom-10000)<.001&&JSON.stringify([p,c])===before})()'));
 assert(run('(()=>{const p={club:1,wage:1000,morale:40},c={id:1,revenue:100000};return !fdRenewEvaluation(p,c,1299,3,50000,0,false).ok&&fdRenewEvaluation(p,c,1300,3,50000,0,false).ok&&!fdRenewEvaluation(p,c,1300,3,67000,0,false).ok&&!fdRenewEvaluation(p,c,1300,3,50000,0,true).ok&&!fdRenewEvaluation(p,{...c,ban:1},1300,3,50000,0,false).ok&&!fdRenewEvaluation(p,c,NaN,3,50000,0,false).ok&&!fdRenewEvaluation(p,c,1300,6,50000,0,false).ok})()'));
 console.log('Renewal preview: matching payroll limit, reservations, low morale, bans, encumbrances, invalid terms and read-only calculation passed');
+
+// Directly exercise the production preview summary without the DOM.
+run(slice(tactic,'function fdLineupPreviewSummary(','function fdLineupPreviews('));
+assert(run('(()=>{const ps={1:{id:1,age:19,ability:80,fitness:90},2:{id:2,age:31,ability:90,fitness:70},3:{id:3,age:24,ability:70,fitness:100}},line=[1,2,null],bench=[3],current=[2,3,null],before=JSON.stringify({ps,line,bench,current}),q=fdLineupPreviewSummary(line,bench,current,id=>ps[id],["GK","CB","CB"],(pos,p)=>p.id===1?1:.8);return q.filled===2&&q.ability===85&&q.fitness===80&&q.age===25&&q.young===1&&q.changed===1&&q.natural===1&&q.bench[0].id===3&&JSON.stringify({ps,line,bench,current})===before})()'));
+console.log('Lineup strategy preview summary: readiness counts, metrics, new starters and immutability passed');
