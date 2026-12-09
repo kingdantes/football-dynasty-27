@@ -333,6 +333,25 @@ function fdTelemetryZones(m,attack){
   }
  }
 }
+// Optional halftime intervention: match-local morale only, no extra random draws or permanent player edits.
+const fdHalfTalkLabels={encourage:'Cesaretlendir',calm:'Sakinleştir',praise:'Öv',demand:'Daha fazlasını iste'};
+function fdHalfTalkEffect(p,gap,choice){
+ const morale=Number.isFinite(p.morale)?p.morale:80;
+ let delta=choice==='encourage'?(gap<=0?3:1):choice==='calm'?(gap<0||morale<65?2:1):choice==='praise'?(gap>0?3:gap===0?1:-2):choice==='demand'?(gap<0&&morale>=60?2:morale<60?-2:gap>0?-1:1):0;
+ return Math.max(20,Math.min(100,morale+delta))-morale;
+}
+function fdHalfTalkApply(m,choice){
+ if(!m?.interactive||m.finished||m.minute!==45||m.fdHalfTalk||!Object.hasOwn(fdHalfTalkLabels,choice))return null;
+ const s=m.sides?.find(q=>q.mine),other=m.sides?.find(q=>q!==s);if(!s||!other)return null;
+ const active=fdActive(s);if(!active.length)return null;
+ const gap=s.goals-other.goals;let total=0;
+ for(const p of active){const base=Number.isFinite(p.morale)?p.morale:80,delta=fdHalfTalkEffect(p,gap,choice);p.morale=base+delta;total+=delta}
+ const q={choice,players:active.length,average:Math.round(total/active.length*10)/10};m.fdHalfTalk=q;fdEvent(m,s,'talk',null,fdHalfTalkLabels[choice]+' · maç içi moral '+(q.average>0?'+':'')+q.average);return q;
+}
+function fdLiveHalfTalk(choice){
+ if(!S||S.fdShared||!fdLive)return;fdLivePauseForDecision();
+ if(fdHalfTalkApply(fdLive,choice))fdLiveRender();
+}
 function fdMinute(m){
  if(m.finished)return;m.minute++;for(let s of m.sides)s.clock=m.minute;let [a,b]=m.sides;if(!S.fdShared){fdScoreAdjust(m,a,b);fdScoreAdjust(m,b,a)}let ap=fdPower(a),bp=fdPower(b);
  for(let s of m.sides)for(let p of fdActive(s)){p.minutes++;p.fitness=clamp(p.fitness-(s.instructions.press==='high'?.27:s.instructions.press==='low'?.13:.20)-(s.instructions.tempo==='high'?.055:0)-.12*(fdRoleEffect(s,p,'work')-1),20,100)}

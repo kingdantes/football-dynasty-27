@@ -4,7 +4,7 @@ let fdAutoTimer=null,fdAutoSpeed=850,fdAutoPauseMode='off',fdAutoPauseNotice='';
 function fdStopAuto(){fdStopFlight();if(fdAutoTimer!==null){clearInterval(fdAutoTimer);fdAutoTimer=null}}
 function fdBroadcastControlsRefresh(){const root=$('modalContent'),button=root?.querySelector('button[onclick="fdToggleAuto()"]'),notice=root?.querySelector('#fdAutoPauseNotice');if(button)button.textContent=fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat';if(notice)notice.textContent=fdAutoPauseNotice;}
 function fdToggleAuto(){if(!fdLive||fdLive.finished)return;if(fdAutoTimer!==null)fdStopAuto();else {fdAutoPauseNotice='';fdAutoTimer=setInterval(fdBroadcastTick,fdAutoSpeed)}fdBroadcastControlsRefresh()}
-function fdSetAutoSpeed(v){let n=Number(v);if(![350,850,1600].includes(n))return;let running=fdAutoTimer!==null;fdStopAuto();fdAutoSpeed=n;if(running)fdToggleAuto();else fdBroadcastControlsRefresh()}
+function fdSetAutoSpeed(v){let n=Number(v);if(![180,350,850,1600].includes(n))return;let running=fdAutoTimer!==null;fdStopAuto();fdAutoSpeed=n;if(running)fdToggleAuto();else fdBroadcastControlsRefresh()}
 function fdPitchXY(side,i){let pos=side.slots[i],all=side.slots.map((v,j)=>v===pos?j:-1).filter(j=>j>=0),k=all.indexOf(i),spread=(k-(all.length-1)/2)*19;let row={GK:[6,50],LB:[21,13],CB:[18,50],RB:[21,87],DM:[33,50],LM:[42,13],CM:[43,50],RM:[42,87],AM:[55,50],LW:[57,13],ST:[62,50],RW:[57,87]}[pos]||[40,50];let x=row[0],y=row[1]+spread;if(side.home===false){x=100-x;y=100-y}return [x,clamp(y,7,93)]}
 // Venue visuals reflect the existing simulated commercial model, never a real capacity claim.
 function fdVenueClass(capacity){
@@ -163,7 +163,7 @@ function fdBroadcastTick(){
  if(event){fdStopAuto();fdAutoPauseNotice=event.minute+'′ · '+fdStudioEventName(event.kind)+' — otomatik oynatma duraklatıldı.';}
  fdBroadcastRefresh(m);
 }
-function fdAutoControls(m){if(m.finished)return '';return '<div class="toolbar"><button class="primary" onclick="fdToggleAuto()">'+(fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat')+'</button><label>Maç hızı <select onchange="fdSetAutoSpeed(this.value)">'+[[1600,'Yavaş'],[850,'Normal'],[350,'Hızlı']].map(([v,t])=>'<option value="'+v+'" '+(v===fdAutoSpeed?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>Olayda duraklat <select id="fdAutoPauseMode" onchange="fdSetAutoPauseMode(this.value)">'+[['off','Kapalı'],['own','Kendi takımım: sakatlık/kırmızı'],['major','Önemli olaylar']].map(([v,t])=>'<option value="'+v+'" '+(v===fdAutoPauseMode?'selected':'')+'>'+t+'</option>').join('')+'</select></label><span id="fdAutoPauseNotice" role="status" class="muted">'+esc(fdAutoPauseNotice)+'</span></div>'}
+function fdAutoControls(m){if(m.finished)return '';return '<div class="toolbar"><button class="primary" onclick="fdToggleAuto()">'+(fdAutoTimer===null?'▶ Otomatik oynat':'Ⅱ Duraklat')+'</button><label>Maç hızı <select aria-label="Maç hızı" onchange="fdSetAutoSpeed(this.value)">'+[[1600,'Yavaş'],[850,'Normal'],[350,'Hızlı'],[180,'Çok hızlı']].map(([v,t])=>'<option value="'+v+'" '+(v===fdAutoSpeed?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>Olayda duraklat <select id="fdAutoPauseMode" onchange="fdSetAutoPauseMode(this.value)">'+[['off','Kapalı'],['own','Kendi takımım: sakatlık/kırmızı'],['major','Önemli olaylar']].map(([v,t])=>'<option value="'+v+'" '+(v===fdAutoPauseMode?'selected':'')+'>'+t+'</option>').join('')+'</select></label><span id="fdAutoPauseNotice" role="status" class="muted">'+esc(fdAutoPauseNotice)+'</span></div>'}
 function fdSetAutoPauseMode(v){if(!['off','own','major'].includes(v))return;fdAutoPauseMode=v;fdAutoPauseNotice='';fdBroadcastControlsRefresh()}
 // Retain the actual SVG during manual steps; rebuild only at structural boundaries.
 function fdBroadcastAfterStep(m){if(m.finished||m.minute===45)fdLiveRender();else fdBroadcastRefresh(m,true)}
@@ -252,7 +252,7 @@ function fdStudioSetFilter(v){
 function fdStudioEvents(m,filter){
  return m.events.filter(e=>filter==='all'||filter==='major'&&fdStudioMajor.has(e.kind)||filter==='goals'&&e.kind==='goal'||filter==='cards'&&['red','yellow'].includes(e.kind)).slice(-20).reverse()
 }
-function fdStudioEventName(k){return ({goal:'Gol',yellow:'Sarı kart',red:'Kırmızı kart',sub:'Değişiklik',injury:'Sakatlık',half:'Devre arası',corner:'Korner',tactic:'Taktik değişikliği',offside:'Ofsayt',penalty:'Penaltı',freekick:'Frikik'})[k]||'Olay'}
+function fdStudioEventName(k){return ({goal:'Gol',yellow:'Sarı kart',red:'Kırmızı kart',sub:'Değişiklik',injury:'Sakatlık',half:'Devre arası',corner:'Korner',tactic:'Taktik değişikliği',talk:'Devre konuşması',offside:'Ofsayt',penalty:'Penaltı',freekick:'Frikik'})[k]||'Olay'}
 function fdStudioEventPanel(m){
  const events=fdStudioEvents(m,fdStudioView.filter);
  return '<section class="card fd-studio-events"><div class="fd-section-top"><div><div class="fd-elite-eyebrow">MAÇ AKIŞI</div><h3>Olaylar</h3></div><select aria-label="Maç olaylarını filtrele" onchange="fdStudioSetFilter(this.value)">'+[['all','Tümü'],['major','Önemli olaylar'],['goals','Goller'],['cards','Kartlar']].map(([k,t])=>'<option value="'+k+'" '+(fdStudioView.filter===k?'selected':'')+'>'+t+'</option>').join('')+'</select></div>'+(events.length?events.map(e=>'<div class="fd-studio-event" data-kind="'+esc(e.kind)+'"><strong>'+e.minute+'′</strong><span><b>'+esc(fdStudioEventName(e.kind))+'</b><small>'+esc(m.sides.find(s=>s.id===e.team)?.name||'')+' · '+esc([e.player,e.detail].filter(Boolean).join(' · '))+'</small></span></div>').join(''):'<p class="muted">Bu filtrede henüz olay yok.</p>')+'</section>';
@@ -282,7 +282,11 @@ function fdStudioStats(m){
  const advanced='<details class="fd-studio-advanced" '+(fdStudioView.advanced?'open':'')+' ontoggle="fdStudioSetAdvanced(this)"><summary>Ayrıntılı maç istatistikleri</summary><small class="muted">Oyun motorunda kaydedilen olaylar. Deneme yoksa isabet oranı hesaplanmaz.</small>'+table(['İstatistik',esc(a.name),esc(b.name)],extra.map(row=>({cells:row})))+'</details>';
  return '<section class="card fd-studio-stats" style="--fd-home:'+colors.home+';--fd-away:'+colors.away+'"><h3>Maç dengesi</h3><div class="fd-studio-stat-head"><b>'+esc(a.name)+'</b><b>'+esc(b.name)+'</b></div>'+rows.map(([name,x,y,pct,decimal])=>{const share=fdStudioShare(x,y),shown=v=>decimal?v.toFixed(2):String(v);return '<div class="fd-studio-stat"><div><b>'+(pct?share+'%':shown(x))+'</b><small>'+name+'</small><b>'+(pct?100-share+'%':shown(y))+'</b></div><div class="fd-studio-stat-bar"><span style="width:'+share+'%"></span><span style="width:'+(100-share)+'%"></span></div></div>'}).join('')+advanced+fdCoachDuel(m)+'</section>';
 }
-function fdStudioControls(m){return m.finished?'':'<div class="fd-studio-controls"><button onclick="fdStudioHighlight()">Sonraki önemli olay · en çok 15 dk</button></div>'}
+function fdStudioControls(m){
+ if(m.finished)return '';
+ const talk=m.minute===45&&m.interactive&&!S.fdShared?'<section class="fd-half-talk"><h4>Devre arası konuşması</h4>'+(m.fdHalfTalk?'<p role="status">'+esc(fdHalfTalkLabels[m.fdHalfTalk.choice])+' · '+m.fdHalfTalk.players+' oyuncu · Ortalama maç içi moral '+(m.fdHalfTalk.average>0?'+':'')+m.fdHalfTalk.average+'</p>':'<p>İkinci yarı için yalnızca maç içi moral üzerinde sınırlı etki. Skor ve mevcut moral tepkiyi belirler; gol veya galibiyet garantisi yok.</p><div class="toolbar">'+Object.entries(fdHalfTalkLabels).map(([k,t])=>'<button type="button" onclick="fdLiveHalfTalk(\''+k+'\')">'+t+'</button>').join('')+'</div>')+'</section>':'';
+ return '<div class="fd-studio-controls"><button onclick="fdStudioHighlight()">Sonraki önemli olay · en çok 15 dk</button></div>'+talk;
+}
 const fdStudioRenderBefore=fdLiveRender;
 fdLiveRender=function(){
  const m=fdLive;if(!m)return;const el=$('modalContent'),same=fdStudioView.match===m;

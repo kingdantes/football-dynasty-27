@@ -546,3 +546,10 @@ console.log('Historical match review: recorded team identity, minimum minutes, n
 run(slice(reportReviewSource,'function fdArchiveRows(','function fdArchiveFilter('));
 assert(run('(()=>{const a=[{a:1,b:2,g1:2,g2:1,competition:"Lig"},{a:3,b:1,g1:1,g2:1,competition:"Kupa"},{a:2,b:1,g1:2,g2:0,competition:"Lig"},{a:3,b:4,g1:0,g2:1,competition:"Lig"}],raw=JSON.stringify(a);return fdArchiveRows(a,1,"Lig","all").map(q=>q.index).join(",")==="0,2,3"&&fdArchiveRows(a,1,"","win")[0].index===0&&fdArchiveRows(a,1,"","draw")[0].index===1&&fdArchiveRows(a,1,"Lig","loss")[0].index===2&&fdArchiveRows(a,99,"","loss").length===0&&JSON.stringify(a)===raw})()'));
 console.log('Match archive filters: original indices, home and away results, competition and read-only state passed');
+
+// Shirt numbers are club-local, unique among other current squad members, and preserve source data.
+run(slice(tactic,'function fdShirtNumber(','function fdShirtAssign('));
+assert(run('(()=>{const team=[{id:1,club:4,shirt:"7"},{id:2,club:4,shirt:"9",fdSquadNumber:{club:4,number:11}},{id:3,club:5,shirt:"8",fdSquadNumber:{club:4,number:12}}],raw=JSON.stringify(team);return fdShirtNumber(team[1])===11&&fdShirtNumber(team[2])===8&&!fdShirtEvaluation(team,1,11,4).ok&&fdShirtEvaluation(team,1,9,4).ok&&!fdShirtEvaluation(team,3,12,4).ok&&!fdShirtEvaluation(team,1,100,4).ok&&!fdShirtEvaluation(team,1,2.5,4).ok&&JSON.stringify(team)===raw})()'));
+assert(run('(()=>{const p={id:1,morale:70},q={id:2,morale:100},inj={id:3,morale:50,injury:1},s={id:1,mine:true,line:[1,2,3],players:{1:p,2:q,3:inj},goals:0},o={id:2,goals:1},m={interactive:true,minute:44,sides:[s,o],events:[]};if(fdHalfTalkApply(m,"encourage"))return false;m.minute=45;const a=fdHalfTalkApply(m,"encourage");return a.players===2&&a.average===1.5&&p.morale===73&&q.morale===100&&inj.morale===50&&m.events.length===1&&m.events[0].kind==="talk"&&fdHalfTalkApply(m,"demand")===null})()'));
+assert(run('fdHalfTalkEffect({morale:80},-1,"praise")===-2&&fdHalfTalkEffect({morale:80},1,"praise")===3&&fdHalfTalkEffect({morale:50},-1,"demand")===-2'));
+console.log('Club-local shirt numbers and single bounded halftime intervention passed');
