@@ -305,3 +305,7 @@ assert(run('(()=>{const all=Array.from({length:2500},(_,i)=>({p:{id:i+1},score:(
 assert(run('(()=>{const top=[];for(const id of [8,5,2,1,4])fdRecruitShortlist(top,{p:{id},score:10,fee:100},3);return top.map(x=>x.p.id).join(",")==="1,2,4"})()'));
 assert(run('(()=>{const top=[];fdRecruitShortlist(top,{p:{id:2},score:2,fee:100});return top.length===1&&top[0].p.id===2})()'));
 console.log('Bounded AI transfer shortlist preserves complete-sort ranking and tie breaks');
+run(slice(correctionSrc,'function fdCatalogEvidenceSummary(','function sourceCatalog('));
+assert(run('(()=>{const x=fdCatalogEvidenceSummary([{clubs:[{players:[{priorLeague:{apps:8}},{priorLeague:{apps:1}},{}]}]},{clubs:[{players:[{priorLeague:{apps:20}}]}]}]);return x.players===4&&x.records===3&&x.usable===2})()'));
+assert(run('fdCatalogEvidenceSummary([]).players===0'));
+console.log('Global evidence coverage distinguishes records, usable samples and missing data');
