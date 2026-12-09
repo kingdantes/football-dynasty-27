@@ -1715,13 +1715,23 @@ function fdRaceBidAdd(x,p,buyer,fee,wage,when){
 function fdRaceDue(x,when){
  return (x?.bids||[]).filter(q=>q.when===when-1).slice().sort((a,b)=>b.fee-a.fee||b.wage-a.wage||a.buyer-b.buyer||a.player-b.player);
 }
+function fdRaceRecord(x,q,when,state){
+ if(!x||!Number.isSafeInteger(when))return;
+ const history=Array.isArray(x.history)?x.history:[];
+ history.push({player:q.player,buyer:q.buyer,seller:q.seller,fee:q.fee,wage:q.wage,when,state});
+ x.history=history.slice(-30);
+}
+function fdRaceHistoryRows(x){
+ return (Array.isArray(x?.history)?x.history:[]).filter(q=>q&&Number.isSafeInteger(q.player)&&q.player>0&&Number.isSafeInteger(q.buyer)&&q.buyer>0&&Number.isSafeInteger(q.when)&&Number.isFinite(q.fee)&&q.fee>=0&&['won','outbid','invalid'].includes(q.state)).slice(-30).reverse();
+}
 function fdRaceRunDue(x,when,find,findClub,valid,apply){
  const buyers=new Set(),players=new Set();
  if(!x)return {buyers,players};
  for(const q of fdRaceDue(x,when)){
   const p=find(q.player),b=findClub(q.buyer);
-  if(!p||!b||p.club!==q.seller||buyers.has(b.id)||players.has(p.id)||!valid(p,b,q))continue;
-  apply(p,b,q);buyers.add(b.id);players.add(p.id);
+  if(players.has(q.player)){fdRaceRecord(x,q,when,'outbid');continue}
+  if(!p||!b||p.club!==q.seller||buyers.has(b.id)||!valid(p,b,q)){fdRaceRecord(x,q,when,'invalid');continue}
+  apply(p,b,q);buyers.add(b.id);players.add(p.id);fdRaceRecord(x,q,when,'won');
  }
  x.bids=[];return {buyers,players};
 }
@@ -1791,12 +1801,17 @@ function fdRaceDeskRemove(id){
  if(!fdRaceRemoveWatch(fdRaceData(S),id))return;
  save();const n=$('fdRaceDesk');if(n)n.outerHTML=fdRaceDeskPanel(c);
 }
+function fdRaceHistoryPanel(x){
+ const rows=fdRaceHistoryRows(x);if(!rows.length)return '';
+ const labels={won:'Transfer gerçekleşti',outbid:'Rakip kazandı',invalid:'Koşullar geçersiz'};
+ return '<h4>Sonuçlanan rakip teklifler</h4><p class="muted">Son 30 gerçek teklif sonucu. Geçersiz teklifler, kapanan mali veya sportif koşulları da kapsar.</p>'+table(['Sezon / hafta','Futbolcu','Teklif veren','Bonservis','Sonuç'],rows.map(q=>({cells:[Math.floor((q.when-1)/52)+' / '+((q.when-1)%52+1),esc(playerById(q.player)?.name||('Oyuncu #'+q.player)),esc(club(q.buyer)?.name||('Kulüp #'+q.buyer)),money(q.fee),esc(labels[q.state])]})));
+}
 function fdRaceDeskPanel(c){
  if(!c||!S||S.fdShared||S.worldVersion!==5)return '';
  const rows=fdRaceDeskRows(fdRaceData(S),c.id,playerById,p=>fdRaceCurrent(p,c));
  const count=rows.reduce((n,r)=>n+r.bids.length,0);
  return '<section class="card fd-transfer-plan" id="fdRaceDesk"><div class="fd-kicker">TRANSFER REKABETİ</div><h3>Transfer takip masası</h3><div class="cards">'+metric('Takip edilen hedef',rows.length+'/8')+metric('Geçerli rakip teklif',count)+'</div><p class="muted">Rakip kulüpler yalnızca kendi gerçek AI transfer seçimleri sonucunda teklif verir. Takip listesinden çıkarmak mevcut rakip teklifi iptal etmez.</p>'+
- (rows.length?table(['Futbolcu','Durum','En yüksek rakip teklif','İşlem'],rows.map(r=>({cells:[r.p?esc(r.p.name):'Artık kayıtlı olmayan oyuncu #'+r.id,r.state==='missing'?'Kayıt bulunamadı':r.state==='owned'?'Kadromuzda':r.bids.length?r.bids.length+' rakip teklif':'Teklif yok',r.bids.length?money(Math.max(...r.bids.map(b=>b.fee))):'—',(r.state==='active'?'<button type="button" onclick="offerDialog('+r.id+')">Rekabeti incele</button> ':'')+'<button type="button" onclick="fdRaceDeskRemove('+r.id+')">Takipten çıkar</button>']}))):'<p>Henüz hedef takip edilmiyor. Transfer görüşmesinden rekabet takibini açabilirsin.</p>')+'</section>';
+ (rows.length?table(['Futbolcu','Durum','En yüksek rakip teklif','İşlem'],rows.map(r=>({cells:[r.p?esc(r.p.name):'Artık kayıtlı olmayan oyuncu #'+r.id,r.state==='missing'?'Kayıt bulunamadı':r.state==='owned'?'Kadromuzda':r.bids.length?r.bids.length+' rakip teklif':'Teklif yok',r.bids.length?money(Math.max(...r.bids.map(b=>b.fee))):'—',(r.state==='active'?'<button type="button" onclick="offerDialog('+r.id+')">Rekabeti incele</button> ':'')+'<button type="button" onclick="fdRaceDeskRemove('+r.id+')">Takipten çıkar</button>']}))):'<p>Henüz hedef takip edilmiyor. Transfer görüşmesinden rekabet takibini açabilirsin.</p>')+fdRaceHistoryPanel(fdRaceData(S))+'</section>';
 }
 const fdRaceDeskBefore=fdCompletionPlanPanel;
 fdCompletionPlanPanel=function(c){return fdRaceDeskBefore(c)+fdRaceDeskPanel(c)};
