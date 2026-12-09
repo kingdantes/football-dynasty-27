@@ -220,6 +220,45 @@
 
   window.fdStartMatchViewer = startViewer;
   window.fdStopMatchViewer = stopViewer;
+  // Richer event visuals
+  function drawCornerFlag(ctx, side) {
+    const w = ctx.canvas.width, h = ctx.canvas.height;
+    const x = side === 0 ? w - 60 : 60;
+    ctx.fillStyle = '#ffeb3b';
+    ctx.beginPath();
+    ctx.moveTo(x, 50);
+    ctx.lineTo(x + 18, 58);
+    ctx.lineTo(x, 66);
+    ctx.fill();
+  }
+
+  function drawSubArrow(ctx) {
+    ctx.save();
+    ctx.strokeStyle = '#53d6a1';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(80, 40);
+    ctx.lineTo(140, 40);
+    ctx.lineTo(130, 32);
+    ctx.moveTo(140, 40);
+    ctx.lineTo(130, 48);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Override processEvents for more kinds
+  const origProcess = processEvents;
+  processEvents = function(v) {
+    origProcess(v);
+    const now = v.minute;
+    v.events.filter(e => e.minute <= now + 0.3 && !e._vis).forEach(e => {
+      e._vis = true;
+      if (e.kind === 'corner') v.cornerFlash = 40;
+      if (e.kind === 'sub') v.subFlash = 50;
+      if (e.kind === 'offside') v.offsideFlash = 30;
+    });
+  };
+
   console.log('[FD Match Viewer] with canvas effects ready');
 })();
 

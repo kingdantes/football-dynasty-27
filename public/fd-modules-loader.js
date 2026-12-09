@@ -19,7 +19,8 @@
     'stadium-sponsors.js',
     'statistics-center.js',
     'fd-real-integration.js',
-    'match-viewer.js'
+    'match-viewer.js',
+    'player-feedback.js'
   ];
   let loaded = 0;
   function loadNext() {
