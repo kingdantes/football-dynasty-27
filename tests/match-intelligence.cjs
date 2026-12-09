@@ -342,3 +342,16 @@ assert(run('fdVenueInfo(null).capacity===null'));
 assert(run('(()=>{const s={id:1,home:true,slots:["GK","CB","CM","ST"],tactic:"balanced"},a=fdMotionCoordinates({minute:10,visual:{team:1,x:0,y:0}},s,0),b=fdMotionCoordinates({minute:10,visual:{team:2,x:100,y:100}},s,0);return a[0]===b[0]&&a[1]<b[1]})()'));
 assert(run('(()=>{for(const home of [true,false])for(const tactic of ["attack","balanced","defense"])for(const pos of ["GK","CB","LB","RB","DM","CM","AM","LM","RM","LW","RW","ST"])for(const x of [0,50,100])for(const y of [0,50,100]){const s={id:1,home,tactic,slots:[pos]},m={minute:27,visual:{team:1,x,y}},a=fdMotionCoordinates(m,s,0),b=fdMotionCoordinates(m,s,0);if(a[0]<8||a[0]>112||a[1]<8||a[1]>72||JSON.stringify(a)!==JSON.stringify(b))return false}return true})()'));
 console.log('Stadium class boundaries, read-only estimates, expansion and deterministic role motion passed');
+
+// Cinematic moments derive only from the current recorded match, including opponent goals.
+run(slice(studioSrc,'function fdMatchMoment(','function fdMomentCard('));
+run('function fdMomentFixture(extra={}){return {minute:30,finished:false,sides:[{id:1,name:"Home",goals:0},{id:2,name:"Away",goals:1}],events:[],visual:{kind:"possession",team:1},...extra}}');
+assert(run('fdMatchMoment(fdMomentFixture()).kind==="neutral"'));
+assert(run('fdMatchMoment(fdMomentFixture({visual:{kind:"shot",team:2}})).detail==="Away"'));
+assert(run('fdMatchMoment(fdMomentFixture({visual:{kind:"goal",team:2}})).kind==="neutral"'));
+assert(run('(()=>{const m=fdMomentFixture({events:[{kind:"goal",minute:29,team:2,player:"Scorer"}]});const before=JSON.stringify(m),q=fdMatchMoment(m);return q.kind==="goal"&&q.detail.includes("Away")&&q.detail.includes("Scorer")&&q.detail.includes("0 – 1")&&JSON.stringify(m)===before})()'));
+assert(run('fdMatchMoment(fdMomentFixture({minute:34,events:[{kind:"goal",minute:30,team:2}]})).kind==="neutral"'));
+assert(run('fdMatchMoment(fdMomentFixture({events:[{kind:"goal",minute:31,team:1}]})).kind==="neutral"'));
+assert(run('fdMatchMoment(fdMomentFixture({minute:45,visual:{kind:"shot",team:1}})).title==="DEVRE ARASI"'));
+assert(run('fdMatchMoment(fdMomentFixture({minute:90,finished:true})).title==="MAÇ SONU"'));
+console.log('Cinematic match moments: actual goal events, shot state, stale and future events, boundaries and read-only rendering passed');
