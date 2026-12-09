@@ -4,8 +4,8 @@ const FDSpatialCareer=(()=>{
  const clone=x=>JSON.parse(JSON.stringify(x));
  const stats=['goals','shots','onTarget','xg','fouls','yellows','reds','corners','saves','passes','completed','assists','xa','offsides','tackles','interceptions','penalties','freeKicks'];
  const count=['goals','assists','yellow','red','minutes','shots','onTarget','passes','completed','tackles','saves','xg','xa'];
- function project(match,state){
-  if(!match||match.minute!==0||match.finished||match.interactive||!Array.isArray(match.sides)||match.sides.length!==2)throw Error('Expected fresh noninteractive match');
+ function project(match,state,live=false){
+  if(!match||match.minute!==0||match.finished||(!live&&match.interactive)||!Array.isArray(match.sides)||match.sides.length!==2)throw Error('Expected fresh noninteractive match');
   if(!state?.finished||state.half!==2||state.knockout||state.shootout||state.careerEvents.some(e=>e.type==='abandoned'))throw Error('Expected completed regulation match');
   if(state.teams.some((t,i)=>t.id!==match.sides[i].id)||state.score.some((v,i)=>v!==state.stats[i].goals))throw Error('Team/result mismatch');
   const out=clone(match);out.minute=90;out.finished=true;out.telemetry=null;out.events=[];out.shotLog=[];out.shotsTruncated=state.shotsTruncated;
@@ -42,6 +42,15 @@ const FDSpatialCareer=(()=>{
   const s=engine.fromMatch(match,seed,options);while(!s.finished&&s.tick<33000){engine.step(s);if(s.halfTime)engine.resume(s)}
   return project(match,s)
  }
- return Object.freeze({project,simulate,seedFor});
+ // Live session owns a copied match and one physical state; completion is single-use.
+ function liveSession(match,engine){
+  if(!match?.interactive||match.minute!==0||match.finished||!match.sides.some(s=>s.mine))throw Error('Expected fresh interactive manager match');
+  const snapshot=clone(match),state=engine.fromMatch(snapshot,seedFor(snapshot));let phase='open';
+  return Object.freeze({state,phase:()=>phase,cancel(){if(phase!=='open')return false;phase='cancelled';return true},finish(isCurrent){
+   if(phase!=='open'||typeof isCurrent!=='function'||!isCurrent())throw Error('Stale or closed live match');
+   const result=project(snapshot,state,true);phase='completed';return result
+  }});
+ }
+ return Object.freeze({project,simulate,seedFor,liveSession});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FDSpatialCareer;
