@@ -11,6 +11,7 @@ const FDSpatial=(()=>{
  function emit(s,type,p,extra={}){const e={second:Math.round(s.tick*DT*10)/10,type,team:p?.team??null,player:p?.id??null,...extra};s.events.push(e);if(s.events.length>512)s.events.shift();return e}
  function skill(p,k){return clamp(finite(p[k],10),1,20)}
  function speed(p){return (5.5+.12*skill(p,'acceleration'))*(.60+.40*clamp(p.fitness/100,0,1))}
+ function makeActor(p,i,club,dir,ax,ay){const key=i+':'+p.id,t={id:club};return {key,id:p.id,team:i,club:t.id,dir,pos:p.pos,role:p.role,duty:p.duty,ax,ay,x:ax,y:ay,vx:0,vy:0,fitness:clamp(finite(p.fitness,90),0,100),acceleration:skill(p,'acceleration'),passing:skill(p,'passing'),vision:skill(p,'vision'),control:skill(p,'control'),dribbling:skill(p,'dribbling'),decision:skill(p,'decision'),finishing:skill(p,'finishing'),tackling:skill(p,'tackling'),anticipation:skill(p,'anticipation'),positioning:skill(p,'positioning'),ability:clamp(finite(p.ability,60),1,100),yellow:0}}
  function create(teams,seed=1){
   if(!Array.isArray(teams)||teams.length!==2||teams[0].id===teams[1].id)throw Error('Two distinct teams required');
   const players=[],seen=new Set();
@@ -21,10 +22,10 @@ const FDSpatial=(()=>{
     const key=i+':'+p.id;
     if(!Number.isInteger(p.id)||seen.has(key)||!Number.isFinite(p.x)||!Number.isFinite(p.y))throw Error('Invalid actor');
     seen.add(key);const ax=clamp(p.x,1,W-1),ay=clamp(p.y,1,H-1);
-    players.push({key,id:p.id,team:i,club:t.id,dir,pos:p.pos,role:p.role,duty:p.duty,ax,ay,x:ax,y:ay,vx:0,vy:0,fitness:clamp(finite(p.fitness,90),0,100),acceleration:skill(p,'acceleration'),passing:skill(p,'passing'),vision:skill(p,'vision'),control:skill(p,'control'),dribbling:skill(p,'dribbling'),decision:skill(p,'decision'),finishing:skill(p,'finishing'),tackling:skill(p,'tackling'),anticipation:skill(p,'anticipation'),positioning:skill(p,'positioning'),ability:clamp(finite(p.ability,60),1,100),yellow:0});
+    players.push(makeActor(p,i,t.id,dir,ax,ay));
    }
   }
-  const s={tick:0,half:1,finished:false,halfTime:false,dismissed:[],seed:seed>>>0,teams:teams.map(t=>({id:t.id,press:t.press||'normal',width:t.width||'normal',line:t.line||'normal',build:t.build||'mixed',tempo:t.tempo||'normal',marking:t.marking||'zonal',tackle:t.tackle||'normal'})),players,score:[0,0],stats:[0,1].map(()=>({passes:0,completed:0,interceptions:0,tackles:0,shots:0,onTarget:0,saves:0,goals:0,fouls:0,yellows:0,reds:0,penalties:0,offsides:0})),ball:{x:W/2,y:H/2,vx:0,vy:0,owner:null,flight:null},restart:null,events:[],decisionTick:0,possessedSince:0};
+  const s={tick:0,half:1,finished:false,halfTime:false,dismissed:[],replaced:[],substitutions:teams.map(t=>({count:0,windows:0,lastTick:null,bench:(t.bench||[]).map(p=>({...p,eligiblePositions:Array.isArray(p.eligiblePositions)?p.eligiblePositions.slice():[p.pos]})),used:[]})),seed:seed>>>0,teams:teams.map(t=>({id:t.id,press:t.press||'normal',width:t.width||'normal',line:t.line||'normal',build:t.build||'mixed',tempo:t.tempo||'normal',marking:t.marking||'zonal',tackle:t.tackle||'normal'})),players,score:[0,0],stats:[0,1].map(()=>({passes:0,completed:0,interceptions:0,tackles:0,shots:0,onTarget:0,saves:0,goals:0,fouls:0,yellows:0,reds:0,penalties:0,offsides:0})),ball:{x:W/2,y:H/2,vx:0,vy:0,owner:null,flight:null},restart:null,events:[],decisionTick:0,possessedSince:0};
   kickoff(s,0,false);return s
  }
  function owner(s){return s.players.find(p=>p.key===s.ball.owner)||null}
@@ -188,13 +189,29 @@ const FDSpatial=(()=>{
   if(s.teams[team][key]===value)return true;
   s.teams[team][key]=value;emit(s,'tactic',null,{team,key,value});return true
  }
+ function canSubstitute(s,team,outId,inId){
+  if(s.finished||!s.substitutions?.[team]||!(s.tick===0||s.halfTime||s.restart))return false;
+  const sub=s.substitutions[team],out=s.players.find(p=>p.team===team&&p.id===outId),incoming=sub.bench.find(p=>p.id===inId);
+  if(!out||!incoming||sub.count>=5||sub.used.includes(inId)||s.players.some(p=>p.team===team&&p.id===inId)||s.dismissed.some(p=>p.team===team&&p.id===inId)||!incoming.eligiblePositions.includes(out.pos))return false;
+  return s.tick===0||s.halfTime||sub.lastTick===s.tick||sub.windows<3
+ }
+ function substitute(s,team,outId,inId){
+  if(!canSubstitute(s,team,outId,inId))return false;
+  const sub=s.substitutions[team],i=s.players.findIndex(p=>p.team===team&&p.id===outId),out=s.players[i],incoming=sub.bench.find(p=>p.id===inId);
+  const p=makeActor({...incoming,pos:out.pos,role:out.role,duty:out.duty},team,out.club,out.dir,out.ax,out.ay);
+  p.x=out.x;p.y=out.y;s.players[i]=p;s.replaced.push({...out,exitTick:s.tick});sub.count++;sub.used.push(inId);
+  if(s.tick!==0&&!s.halfTime&&sub.lastTick!==s.tick){sub.windows++;sub.lastTick=s.tick}
+  if(s.restart?.taker===out.key)delete s.restart.taker;
+  if(s.ball.owner===out.key)take(s,p);
+  emit(s,'substitution',p,{out:out.id});return true
+ }
  function fromMatch(m,seed=1){
   if(!m||!Array.isArray(m.sides)||m.sides.length!==2)throw Error('Invalid match snapshot');
-  return create(m.sides.map(s=>({id:s.id,press:s.instructions?.press,width:s.instructions?.width,tempo:s.instructions?.tempo,line:s.team?.line,build:s.team?.build,marking:s.team?.marking,tackle:s.team?.tackle,players:s.line.flatMap((id,i)=>{
+  return create(m.sides.map(s=>({id:s.id,press:s.instructions?.press,width:s.instructions?.width,tempo:s.instructions?.tempo,line:s.team?.line,build:s.team?.build,marking:s.team?.marking,tackle:s.team?.tackle,bench:(s.bench||[]).flatMap(id=>{const p=s.players[id];if(!p||p.injury||p.red||s.line.includes(id))return [];return [{...p,eligiblePositions:[...new Set(s.slots.filter(pos=>typeof fit==='function'?fit(pos,p)>0:pos===p.pos))]}]}),players:s.line.flatMap((id,i)=>{
    const p=s.players[id];if(!p||p.red||p.injury)return [];
    const [x,y]=fdPitchXY(s,i);return [{...p,pos:s.slots[i],role:s.roles?.[i]?.role,duty:s.roles?.[i]?.duty,x:x*W/100,y:y*H/100}]
   })})),seed)
  }
- return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul,setTactic,instructions});
+ return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul,setTactic,instructions,canSubstitute,substitute});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FDSpatial;

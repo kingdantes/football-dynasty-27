@@ -35,3 +35,10 @@ for(const p of offCase.players){p.x=20;p.y=5;p.vx=p.vy=0}receiver.x=75;receiver.
 offCase.ball={x:72,y:34,vx:20,vy:0,owner:null,flight:{kind:'pass',team:0,from:'0:101',receiver:receiver.key,tx:75,ty:34,remaining:1,offsideKeys:[receiver.key]}};offCase.stats[0].passes=1;F.step(offCase);
 assert.equal(offCase.stats[0].offsides,1);assert.equal(offCase.restart.kind,'offside');assert.equal(offCase.stats[0].completed,0);
 console.log('Spatial laws: penalty area, foul/second yellow removal, physical penalty shot, unique marking, offside involvement passed');
+
+const squads=JSON.parse(JSON.stringify(input));squads[0].bench=Array.from({length:7},(_,i)=>({id:300+i,pos:'CM',eligiblePositions:['CM','AM','LW','RW','ST','DM'],fitness:98,ability:75}));const subs=F.create(squads,9),source=JSON.stringify(squads);
+const out=()=>subs.players.find(p=>p.team===0&&p.pos==='CM');const p0=out(),xy=[p0.x,p0.y];assert(F.substitute(subs,0,p0.id,300));assert.equal(out().id,300);assert.deepEqual([out().x,out().y],xy);assert.equal(subs.players.length,22);assert.equal(subs.substitutions[0].windows,0);assert(!F.substitute(subs,0,300,p0.id));
+subs.tick=100;assert(!F.substitute(subs,0,300,301));subs.restart={kind:'throw',team:0,x:20,y:0,at:200};
+assert(F.substitute(subs,0,300,301));assert(F.substitute(subs,0,301,302));assert.equal(subs.substitutions[0].windows,1);subs.tick=200;assert(F.substitute(subs,0,302,303));subs.tick=300;assert(F.substitute(subs,0,303,304));assert.equal(subs.substitutions[0].count,5);assert.equal(subs.substitutions[0].windows,3);assert(!F.substitute(subs,0,304,305));assert.equal(JSON.stringify(squads),source);assert.equal(subs.replaced.length,5);
+const redSub=F.create(squads,10),dismiss=redSub.players.find(p=>p.team===0&&p.pos==='CM'),rival=redSub.players.find(p=>p.team===1&&p.pos==='CM');F.foul(redSub,dismiss,rival,1);assert(!F.substitute(redSub,0,dismiss.id,300));assert.equal(redSub.players.filter(p=>p.team===0).length,10);
+console.log('Spatial substitutions: legal stoppage, five players / three windows, role and position continuity, no re-entry or red-card replacement passed');

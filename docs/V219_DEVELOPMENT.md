@@ -34,3 +34,6 @@ Damped, clamped full-pitch/ball-follow camera; motion direction glyphs derived f
 
 ### Highlight mode, replay archive, tactical control
 Bounded 60-step highlight search advances the identical seeded physics engine and stops for recorded clips, halftime and full time. Replays play at normal speed with simulation suspended, auto-return to highlight search, stable IDs for a selectable 12-clip archive. Seven validated live tactical instructions apply only to the isolated manager team. Source regression compares the entire state after a 45-minute full versus highlight run; no career writes. Browser controls test added, browser run pending. This remains experimental, not released.
+
+### Isolated match substitutions
+Copy eligible bench players from the real match snapshot. Permit up to five changes and three stoppage windows (pre-match/halftime exempt), no re-entry, red-card replacement, or incompatible position; preserve outgoing actor position and role when swapping. Manager-side controls show legal candidates and remaining windows; actual career state is untouched. Source regression and prior display tests passed. Browser test added, CI/device testing remains pending. The experimental engine does not yet implement automated opponent substitutions or career result accounting.
