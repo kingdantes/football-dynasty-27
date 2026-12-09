@@ -7,8 +7,8 @@ const FDSpatialView=(()=>{
  const interpolate=(a,b,f)=>{const t=Math.max(0,Math.min(1,f)),prev=new Map(a.players.map(p=>[p.key,p]));return {...b,ball:{x:a.ball.x+(b.ball.x-a.ball.x)*t,y:a.ball.y+(b.ball.y-a.ball.y)*t},players:b.players.map(p=>{const q=prev.get(p.key)||p;return {...p,x:q.x+(p.x-q.x)*t,y:q.y+(p.y-q.y)*t}})}};
  // Hard cap per display frame; discard excess wall time rather than consuming hidden match time.
  function advance(s,acc,dt,multiplier){
-  acc+=Math.max(0,Math.min(.1,dt))*multiplier;let n=0,prev=copy(s),next=prev;
-  while(acc>=FDSpatial.DT&&n<12&&!s.halfTime&&!s.finished){prev=copy(s);FDSpatial.step(s);next=copy(s);if(next.stopped!==prev.stopped||s.events.at(-1)?.type==='kickoff'&&s.events.at(-1)?.second===s.tick*FDSpatial.DT)prev=next;acc-=FDSpatial.DT;n++}
+  acc+=Math.max(0,Math.min(.1,dt))*multiplier;let n=0,prev=null,next=null;
+  while(acc+1e-9>=FDSpatial.DT&&n<12&&!s.halfTime&&!s.finished){prev=next||copy(s);FDSpatial.step(s);next=copy(s);if(next.stopped!==prev.stopped||s.events.at(-1)?.type==='kickoff'&&Math.abs(s.events.at(-1).second-s.tick*FDSpatial.DT)<1e-8)prev=next;acc=Math.max(0,acc-FDSpatial.DT);n++}
   return {acc:Math.min(acc,FDSpatial.DT),n,prev,next}
  }
  function draw(l,f){

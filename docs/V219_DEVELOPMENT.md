@@ -25,3 +25,6 @@ Spatial close-contact fouls, location-based penalty decisions, yellow and second
 
 ### Isolated real-time broadcast laboratory
 The live match controls expose a local-only experimental dialog, starting a separate 0:0 match with copied current squads and tactics. Canvas draws the actual fixed-step kernel positions and interpolates between snapshots; no scripted pass trajectory, independent score overlay or career write. Fixed-step accumulator with 12-step frame cap, explicit play/pause, 1/5/10/20×, visibility pause, cleanup and measured drawing-loop cadence. Browser test added for actual advancement and unchanged career snapshot. Full integration, realistic restarts, replay and device FPS validation remain open. No release label change.
+
+### Rendering cadence regression
+Avoid allocating simulation snapshots when no fixed step occurs. Numeric epsilon prevents floating-point undercount of elapsed steps. Regression checks 4,200 frame intervals at 30/60/120 Hz input cadences and 1/5/10/20× speeds; exact expected ticks, interpolation, bounded catch-up and immutable snapshots. This is a synthetic timing test, not measured browser/device frame rate.
