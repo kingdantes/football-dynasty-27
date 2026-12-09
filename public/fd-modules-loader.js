@@ -20,7 +20,10 @@
     'statistics-center.js',
     'fd-real-integration.js',
     'match-viewer.js',
-    'player-feedback.js'
+    'player-feedback.js',
+    'development-depth.js',
+    'squad-chemistry.js',
+    'finance-view.js'
   ];
   let loaded = 0;
   function loadNext() {
