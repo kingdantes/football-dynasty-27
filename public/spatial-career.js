@@ -2,7 +2,7 @@
 // v2.19 staging: pure finished-match projection, never calls advance/fdApplyMatch or save.
 const FDSpatialCareer=(()=>{
  const clone=x=>JSON.parse(JSON.stringify(x));
- const stats=['goals','shots','onTarget','xg','fouls','yellows','reds','corners','saves','passes','completed','assists','xa','offsides','tackles','interceptions'];
+ const stats=['goals','shots','onTarget','xg','fouls','yellows','reds','corners','saves','passes','completed','assists','xa','offsides','tackles','interceptions','penalties','freeKicks'];
  const count=['goals','assists','yellow','red','minutes','shots','onTarget','passes','completed','tackles','saves','xg','xa'];
  function project(match,state){
   if(!match||match.minute!==0||match.finished||match.interactive||!Array.isArray(match.sides)||match.sides.length!==2)throw Error('Expected fresh noninteractive match');
@@ -13,7 +13,7 @@ const FDSpatialCareer=(()=>{
   for(let team=0;team<2;team++){
    const side=out.sides[team],q=state.stats[team],rows=Object.entries(state.performance).filter(([,r])=>r.team===team);
    for(const k of stats){if(!Number.isFinite(q[k])||q[k]<0)throw Error('Invalid team stat '+k);side[k]=q[k]}
-   side.possession=team===0?share:90-share;side.clock=90;side.subs=state.substitutions[team].count;side.subWindows=state.substitutions[team].windows;
+   side.freekicks=side.freeKicks;side.possession=team===0?share:90-share;side.clock=90;side.subs=state.substitutions[team].count;side.subWindows=state.substitutions[team].windows;
    // Apply substitutions to the original slot identity, including dismissed players.
    for(const event of state.careerEvents.filter(e=>e.team===team&&e.type==='substitution')){
     const slot=side.line.indexOf(event.out);if(slot<0||!side.bench.includes(event.player))throw Error('Invalid substitution chain');side.line[slot]=event.player;
@@ -36,11 +36,12 @@ const FDSpatialCareer=(()=>{
   out.shotLog=state.shotRecords.map(r=>({minute:r.minute,team:out.sides[r.team].id,player:name(r.team,r.player),creator:r.creator===null?'':name(r.team,r.creator),kind:r.kind,xg:r.xg,on:r.on,goal:r.goal,x:r.x,y:r.y}));
   return out
  }
- function simulate(match,engine,seed=1){
+ function seedFor(m){let hash=2166136261;for(const v of [m.year,m.week,m.a,m.b]){hash=Math.imul(hash^(Number(v)>>>0),16777619)}return hash>>>0}
+ function simulate(match,engine,seed=1,options={}){
   if(match?.minute!==0||match.finished||match.interactive)throw Error('Expected fresh noninteractive match');
-  const s=engine.fromMatch(match,seed);while(!s.finished&&s.tick<33000){engine.step(s);if(s.halfTime)engine.resume(s)}
+  const s=engine.fromMatch(match,seed,options);while(!s.finished&&s.tick<33000){engine.step(s);if(s.halfTime)engine.resume(s)}
   return project(match,s)
  }
- return Object.freeze({project,simulate});
+ return Object.freeze({project,simulate,seedFor});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FDSpatialCareer;
