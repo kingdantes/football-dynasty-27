@@ -73,6 +73,26 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.locator('#fdPortableText').fill('invalid');
  await page.getByRole('button',{name:'Taktiği uygula',exact:true}).click();
  assert((await page.locator('#fdPortableError').textContent()).includes('geçersiz'));
+ const portableDownload=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Mevcut taktiği indir',exact:true}).click();
+ const portableFile=await portableDownload;assert.equal(portableFile.suggestedFilename(),'fd27-taktik.json');
+ const portablePath=await portableFile.path();const exported=JSON.parse(fs.readFileSync(portablePath,'utf8'));
+ assert.equal(exported.version,1);assert.equal(exported.roles.length,11);
+ assert(!Object.hasOwn(exported,'players')&&!Object.hasOwn(exported,'captain'));
+ await page.evaluate(()=>{window.__portableBefore=JSON.stringify(S)});
+ await page.locator('#fdPortableFile').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('bad')});
+ await page.getByText('Taktik dosyası geçersiz veya uyumsuz.',{exact:true}).waitFor();
+ await page.locator('#fdPortableFile').setInputFiles({name:'large.json',mimeType:'application/json',buffer:Buffer.alloc(8193,32)});
+ await page.getByText('Taktik dosyası en fazla 8 KB olabilir.',{exact:true}).waitFor();
+ const changed={...exported,tactic:'defense'};
+ await page.locator('#fdPortableFile').setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(changed))});
+ await page.getByText('Taktik dosyası okundu. Uygulamak için onay ver.',{exact:true}).waitFor();
+ assert(await page.evaluate(()=>JSON.stringify(S)===__portableBefore));
+ page.once('dialog',d=>d.dismiss());await page.getByRole('button',{name:'Taktiği uygula',exact:true}).click();
+ assert(await page.evaluate(()=>JSON.stringify(S)===__portableBefore));
+ page.once('dialog',d=>d.accept());await page.getByRole('button',{name:'Taktiği uygula',exact:true}).click();
+ assert(await page.evaluate(()=>S.tactic==='defense'&&S.formation===JSON.parse(__portableBefore).formation&&JSON.stringify(S.players)===JSON.stringify(JSON.parse(__portableBefore).players)));
+
  await page.evaluate(()=>{closeModal();playerProfile(roster(me().id)[0].id)});
  assert(await page.locator('.fd-dossier').isVisible());
  await page.screenshot({path:'ui-previews/23-player-dossier.png',animations:'disabled'});

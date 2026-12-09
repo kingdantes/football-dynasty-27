@@ -1544,7 +1544,23 @@ function fdPortableRead(raw){
 function fdPortableDialog(){
  const c=me();if(!c||S.fdShared||fdEliteBlocked())return;
  const data=fdPortableCurrent(c,S);if(!data)return;
- showModal('<div class="fd-kicker">TAKTİK STÜDYOSU</div><h2>Taşınabilir taktik</h2><p>Bu metin diziliş, roller, görevler ve takım talimatlarını içerir. Futbolcu kimlikleri, kaptan ve duran top tercihleri taşınmaz. Başka bir solo kariyerde de kullanabilirsin.</p><label for="fdPortableText">Taktik kodu</label><textarea id="fdPortableText" rows="12" maxlength="8192" spellcheck="false">'+esc(JSON.stringify(data,null,2))+'</textarea><div class="toolbar"><button type="button" onclick="document.getElementById(\'fdPortableText\').select()">Metni seç</button><button type="button" class="primary" onclick="fdPortableApply()">Taktiği uygula</button></div><p id="fdPortableError" role="status"></p>');
+ showModal('<div class="fd-kicker">TAKTİK STÜDYOSU</div><h2>Taşınabilir taktik</h2><p>Bu metin diziliş, roller, görevler ve takım talimatlarını içerir. Futbolcu kimlikleri, kaptan ve duran top tercihleri taşınmaz. Başka bir solo kariyerde de kullanabilirsin.</p><label for="fdPortableText">Taktik kodu</label><textarea id="fdPortableText" rows="12" maxlength="8192" spellcheck="false">'+esc(JSON.stringify(data,null,2))+'</textarea><div class="toolbar"><button type="button" onclick="document.getElementById(\'fdPortableText\').select()">Metni seç</button><button type="button" onclick="fdPortableDownload()">Mevcut taktiği indir</button><label>Taktik dosyası yükle <input id="fdPortableFile" type="file" accept=".json,application/json" onchange="fdPortableFile(this)"></label><button type="button" class="primary" onclick="fdPortableApply()">Taktiği uygula</button></div><p id="fdPortableError" role="status"></p>');
+}
+function fdPortableDownload(){
+ const c=me(),q=c&&fdPortableCurrent(c,S);if(!q||S.fdShared||fdEliteBlocked())return;
+ const blob=new Blob([JSON.stringify(q,null,2)+'\n'],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='fd27-taktik.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function fdPortableFile(input){
+ const file=input?.files?.[0],field=$('fdPortableText'),status=$('fdPortableError'),c=me(),career=S;
+ if(!file||!field||!status||!c||S.fdShared||fdEliteBlocked())return;
+ if(file.size>8192){status.textContent='Taktik dosyası en fazla 8 KB olabilir.';input.value='';return}
+ try{
+  const raw=await file.text();if(S!==career||me()?.id!==c.id||$('fdPortableText')!==field||!field.isConnected)return;
+  const q=fdPortableRead(raw);if(!q){status.textContent='Taktik dosyası geçersiz veya uyumsuz.';return}
+  field.value=JSON.stringify(q,null,2);status.textContent='Taktik dosyası okundu. Uygulamak için onay ver.';
+ }catch{if($('fdPortableText')===field)status.textContent='Dosya okunamadı.'}
+ finally{input.value=''}
 }
 function fdPortableApply(){
  const c=me();if(!c||S.fdShared||S.manager.retired||fdEliteBlocked())return;
