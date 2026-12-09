@@ -43,3 +43,6 @@ Goal restarts now move all active players to their own half and wait for a ready
 
 ### Discrete event display and branch validation
 Interpolated frames keep the prior score, owner and player roster until the actual event tick, avoiding an early goal or disappearing player. Replay interruption restores the real live snapshot. Dedicated develop-v219 validation workflow runs the same source and browser regressions as production without deploying or accessing Firebase secrets; newer commits cancel older development-only validation runs. Live branch and version unchanged.
+
+### Individual match performance ledger
+Track active match time, open-play distance, possession seconds and actual events by stable actor ID. Preserve substituted and dismissed players. Expandable manager-team table; individual totals reconciled against team statistics in source tests. Rebased over discrete-event synchronization; no career result writes. Browser integration not yet verified.
