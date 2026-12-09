@@ -202,3 +202,15 @@ console.log('Solo live transaction: deferred single save, missing/writer/late/va
  S.fdShared=true;assert(!fdSpatialCareerToggle());assert.equal(fdSpatialCareerPanel(),'');S.fdShared=false;S.worldVersion=4;assert(!fdSpatialCareerToggle());S.worldVersion=5;S.manager.retired=true;assert(!fdSpatialCareerToggle());S.manager.retired=false;assert(fdSpatialCareerToggle());assert(!fdSpatialCareerEnabled);assert.equal(renders,2);
  `);gate(assert);console.log('Motor choice: explicit session opt-in, immutable save and shared/legacy/live guards passed');
 }
+
+{
+ const check=new Function('assert',`
+ let S={worldVersion:5,clubs:[{id:1},{id:2}],players:[{id:11,club:1,fitness:70,injury:2},{id:21,club:2,fitness:90,injury:0}]},fdCompetitionContext='league',invalidations=0,fail=false;
+ const club=id=>S.clubs.find(c=>c.id===id),roster=id=>S.players.filter(p=>p.club===id),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rnd=()=>10,invalidateRoster=()=>invalidations++;
+ function fdCreateMatch(a,b){a.fdStaff=[{name:'lazy'}];b.fdCoach={rating:80};S.fdInstructions={press:'normal'};if(fail)throw Error('kickoff failed');return {sides:[{id:a.id,fitness:roster(a.id)[0].fitness},{id:b.id}]}}
+ `+slice(matchSource,'function fdLivePrepare(','function fdLiveStartFixture(')+`
+ const career=S,before=JSON.stringify(S),m=fdLivePrepare([1,2],{id:'cup',name:'Cup',round:3});
+ assert(S===career);assert.equal(JSON.stringify(S),before);assert.equal(fdCompetitionContext,'league');assert.equal(m.recovery[11][0],80);assert.equal(m.recovery[11][1],1);assert.equal(m.cupRound,3);assert.equal(invalidations,2);
+ fail=true;let rejected=false;try{fdLivePrepare([1,2],null)}catch(e){rejected=true}assert(rejected);assert(S===career);assert.equal(JSON.stringify(S),before);assert.equal(invalidations,4);
+ `);check(assert);console.log('Kickoff isolation: lazy staff and tactic writes cannot mutate solo career, even on preparation error');
+}
