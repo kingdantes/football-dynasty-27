@@ -1,6 +1,7 @@
 """Build a dated, attributed world snapshot; never invent real player identities."""
 import collections as C, datetime as D, json, pathlib, re, sys, urllib.parse
 import duckdb
+from player_evidence import qid, history, profile_evidence
 root=pathlib.Path(sys.argv[1])
 db=duckdb.connect()
 def read(table, seasonal=False):
@@ -23,6 +24,8 @@ clubs={s(r['wikipedia_title']):r for r in read('club')}
 comps={s(r['code']):r for r in read('competition')}
 profiles={s(r['player_qid']):r for r in read('player_profile') if r.get('player_qid')}
 births={s(r['player_qid']):r for r in read('birth') if r.get('player_qid')}
+club_history=history(read('career'))
+national_history=history(read('national'),national=True)
 today=D.date(2026,12,8)
 coaches=C.defaultdict(set)
 for r in read('coach'):
@@ -62,7 +65,7 @@ def prior_league_record(q,title):
 def player(key,r):
     q=s(r.get('player_qid')); p=profiles.get(q,{}); b=births.get(q,{})
     raw=s(r.get('position'))
-    return dict(key=key,name=s(r['player']),nationality=s(r.get('nationality')),position=raw,birth=s(b.get('birth_date')) if b.get('precision')==11 else '',height=p.get('height_cm'),birthplace=s(p.get('birth_place')),shirt=s(r.get('shirt_number')),priorLeague=prior_league_record(q,s(r['club'])),source=wiki(r.get('source_title') or r['club'],s(r.get('source_lang')) or 'en'))
+    return dict(key=key,name=s(r['player']),nationality=s(r.get('nationality')),position=raw,birth=s(b.get('birth_date')) if b.get('precision')==11 else '',height=p.get('height_cm'),birthplace=s(p.get('birth_place')),shirt=s(r.get('shirt_number')),priorLeague=prior_league_record(q,s(r['club'])),profile=profile_evidence(p,club_history.get(q,[]),national_history.get(q,[])) if qid(q) else None,source=wiki(r.get('source_title') or r['club'],s(r.get('source_lang')) or 'en'))
 def gk(p):
     return bool(re.search(r'(^GK$|^G$|goalkeeper|kaleci|gardien|torwart|portero|portiere|guarda-redes)',p['position'],re.I))
 members=C.defaultdict(set)
@@ -101,5 +104,9 @@ data=dict(schema=1,season='2026/27',asOf=str(today),source='OpenFootballBase Dat
 out=pathlib.Path('public/world-data.js')
 out.write_text('window.FD_WORLD='+json.dumps(data,ensure_ascii=False,default=str,separators=(',',':')).replace('</','<\\/')+';\n',encoding='utf8')
 report=dict(countries=len({x['countryCode'] for x in leagues}),leagues=len(leagues),playableLeagues=len(active),playableCountries=len({x['countryCode'] for x in active}),clubs=sum(len(x['clubs']) for x in leagues),playableClubs=sum(len(x['clubs']) for x in active),playablePlayers=active_players,playersWithPriorLeague=sum(bool(p['priorLeague']) for l in active for c in l['clubs'] for p in c['players']),priorLeagueCoverageByLeague={l['code']:sum(bool(p['priorLeague']) for c in l['clubs'] for p in c['players']) for l in active},excluded=[dict(code=x['code'],reasons=x['reasons']) for x in leagues if not x['playable']],ambiguousIdentities=sum(len(v)>1 for v in locations.values()))
+pathlib.Path('world-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
+report['playersWithLicensedPhoto']=sum(bool((p.get('profile') or {}).get('photo')) for l in active for c in l['clubs'] for p in c['players'])
+report['playersWithClubHistory']=sum(bool((p.get('profile') or {}).get('clubs')) for l in active for c in l['clubs'] for p in c['players'])
+report['playersWithNationalHistory']=sum(bool((p.get('profile') or {}).get('national')) for l in active for c in l['clubs'] for p in c['players'])
 pathlib.Path('world-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
 print(json.dumps(report,ensure_ascii=False,indent=2))
