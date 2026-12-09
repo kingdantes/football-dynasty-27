@@ -9,7 +9,7 @@ const FDSpatialCareer=(()=>{
   if(!state?.finished||![2,4].includes(state.half)||(!state.knockout&&(state.half!==2||state.shootout))||state.careerEvents.some(e=>e.type==='abandoned'))throw Error('Expected completed match');
   if(state.knockout&&(![0,1].includes(state.winner)||(state.score[0]===state.score[1]&&(!state.shootout||state.shootout.winner!==state.winner||state.shootout.score[state.winner]<=state.shootout.score[1-state.winner]))))throw Error('Unresolved knockout');
   if(state.teams.some((t,i)=>t.id!==match.sides[i].id)||state.score.some((v,i)=>v!==state.stats[i].goals))throw Error('Team/result mismatch');
-  const duration=state.half===4?120:90;const out=clone(match);out.minute=duration;out.extraTime=duration===120;out.finished=true;out.telemetry=null;out.events=[];out.shotLog=[];out.shotsTruncated=state.shotsTruncated;
+  const duration=state.half===4?120:90;const out=clone(match);out.minute=duration;out.engineModel='spatial-v1';out.extraTime=duration===120;out.finished=true;out.telemetry=null;out.events=[];out.shotLog=[];out.shotsTruncated=state.shotsTruncated;
   const total=state.possessionSeconds[0]+state.possessionSeconds[1],share=total?Math.round(90*state.possessionSeconds[0]/total):45;
   for(let team=0;team<2;team++){
    const side=out.sides[team],q=state.stats[team],rows=Object.entries(state.performance).filter(([,r])=>r.team===team);
