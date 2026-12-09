@@ -515,3 +515,84 @@ run(slice(renewalSource,'function fdRenewEvaluation(','function fdRenewCurrent('
 assert(run('(()=>{const p={id:1,club:1,wage:1000,morale:80},c={id:1,revenue:100000},before=JSON.stringify([p,c]),q=fdRenewEvaluation(p,c,1500,3,50000,4000,false);return q.ok&&q.delta===6000&&q.total===54000&&Math.abs(q.headroom-10000)<.001&&JSON.stringify([p,c])===before})()'));
 assert(run('(()=>{const p={club:1,wage:1000,morale:40},c={id:1,revenue:100000};return !fdRenewEvaluation(p,c,1299,3,50000,0,false).ok&&fdRenewEvaluation(p,c,1300,3,50000,0,false).ok&&!fdRenewEvaluation(p,c,1300,3,67000,0,false).ok&&!fdRenewEvaluation(p,c,1300,3,50000,0,true).ok&&!fdRenewEvaluation(p,{...c,ban:1},1300,3,50000,0,false).ok&&!fdRenewEvaluation(p,c,NaN,3,50000,0,false).ok&&!fdRenewEvaluation(p,c,1300,6,50000,0,false).ok})()'));
 console.log('Renewal preview: matching payroll limit, reservations, low morale, bans, encumbrances, invalid terms and read-only calculation passed');
+
+// Exercise the production XI and bench selectors without depending on a particular data snapshot.
+const squadCtx=vm.createContext({assert});
+const squadSource=[
+ slice(html,'const POS=','const modes='),
+ slice(tactic,'Object.assign(formationMap,','let fdSelected='),
+ slice(src,'const fdReadyV08=','function fdMatchSide('),
+ slice(calibrationRoles,'const fdRoleDefs=','function fdSetRole('),
+ slice(calibrationRoles,'function fdRoleGrade(','function fdMatchRole('),
+ slice(analyticsSource,'function fdMegaState(','function fdMegaCleanSlots('),
+ slice(analyticsSource,'function fdSportPositionFit(','function fdSportPositionProgress('),
+ slice(analyticsSource,'function fdDevData(','function fdDevSchedule('),
+ slice(analyticsSource,'function fdDevSeniorPool(','function fdDevMarkSenior(')
+].join('\n');
+vm.runInContext(`
+ let fit,score,choose,chooseBench;
+ const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
+ const club={id:1};
+ const S={year:2026,manager:{club:club.id},benchGK:false};
+ const roster=id=>players.filter(p=>p.club===id);
+ const playerById=id=>players.find(p=>p.id===id);
+ ${squadSource}
+
+ const shape='4-3-3';
+ const slots=formationMap[shape];
+ const strikerSlot=slots.indexOf('ST');
+ const positions=slots.concat(['ST','GK','CB','LW','RW','DM','AM','CM','LB','RB','CM','CM','CM']);
+ const players=positions.map((pos,i)=>({id:i+1,club:club.id,pos,ability:i<11?85:70,fitness:100,starts:0}));
+ const bestStriker=players[strikerSlot];
+ const reserveStriker=players[11];
+ const reserveKeeper=players[12];
+ bestStriker.ability=92;
+ reserveStriker.ability=78;
+ reserveKeeper.ability=55;
+
+ for(const formation of Object.keys(formationMap)){
+  const xi=choose(club,'best',formation,true);
+  assert.equal(xi.filter(Boolean).length,11,formation+' fills all positions');
+  assert.equal(new Set(xi).size,11,formation+' uses each player once');
+  assert.equal(playerById(xi[0]).pos,'GK',formation+' starts a natural goalkeeper');
+  assert(xi.slice(1).every(id=>playerById(id).pos!=='GK'),formation+' never assigns a goalkeeper to an outfield slot');
+ }
+ const twoStrikers=choose(club,'best','4-2-2-2',true).slice(-2);
+ assert(twoStrikers.includes(bestStriker.id)&&twoStrikers.includes(reserveStriker.id),'Two-striker shape starts both natural strikers');
+
+ const best=()=>choose(club,'best',shape,true);
+ assert.equal(best()[strikerSlot],bestStriker.id,'Best XI prefers the stronger natural striker');
+ bestStriker.fitness=54;
+ bestStriker.starts=12;
+ assert.equal(best()[strikerSlot],bestStriker.id,'Best XI can retain a stronger striker after a busy run');
+ assert.equal(choose(club,'rotation',shape,true)[strikerSlot],reserveStriker.id,'Rotation can prefer a fresh natural replacement');
+ reserveStriker.locked=true;
+ assert.equal(best()[strikerSlot],reserveStriker.id,'A compatible player lock takes priority');
+ reserveStriker.locked=false;
+ S.manualXI={club:club.id,formation:shape,slots:slots.map((_,i)=>i===strikerSlot?reserveStriker.id:null)};
+ assert.equal(best()[strikerSlot],reserveStriker.id,'A valid manual slot is preserved');
+ assert.equal(choose(club,'best',shape,false)[strikerSlot],bestStriker.id,'Independent selection ignores manager slot preferences');
+
+ fdMegaClub(S,club.id,true).excluded.push(reserveStriker.id);
+ const injured=players[3];
+ const suspended=players[8];
+ injured.injury=2;
+ suspended.fdBan=1;
+ const before=JSON.stringify({S,players});
+ const eligibleXI=best();
+ const bench=chooseBench(club,eligibleXI,'best');
+ const unavailable=[reserveStriker.id,injured.id,suspended.id];
+ assert.equal(eligibleXI[strikerSlot],bestStriker.id,'An excluded manual pick is automatically replaced');
+ assert(unavailable.every(id=>!eligibleXI.includes(id)&&!bench.includes(id)),'Injury, suspension and exclusion apply to the XI and bench');
+ assert.equal(bench.length,7,'A deep squad fills the bench when the keeper option is off');
+ assert(bench.every(id=>!eligibleXI.includes(id)&&playerById(id).pos!=='GK'),'With the bench option off, only eligible outfield reserves are included');
+ assert.equal(JSON.stringify({S,players}),before,'Reading selection does not mutate the career or stale preferences');
+ S.benchGK=true;
+ const benchWithKeeper=chooseBench(club,eligibleXI,'best');
+ assert(benchWithKeeper.includes(reserveKeeper.id),'Bench keeper opt-in reserves a place for an eligible goalkeeper');
+ assert.equal(benchWithKeeper.length,7,'A reserved goalkeeper replaces an outfield reserve');
+ assert.equal(new Set(benchWithKeeper).size,7,'Bench has no duplicates');
+ reserveKeeper.injury=1;
+ assert(!chooseBench(club,eligibleXI,'best').includes(reserveKeeper.id),'The bench option does not override goalkeeper injury');
+`,squadCtx,{timeout:2000});
+console.log('Squad selection: formations, fitness rotation, locks, manual picks, eligibility and optional bench keeper passed');

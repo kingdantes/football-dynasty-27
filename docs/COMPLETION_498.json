@@ -1,6 +1,6 @@
 {
   "baseline": "2cadb7e147d602d0bccc241f5a6114570ce03472",
-  "definition": "Original grouped scope. Unverified is not missing: existing implementation needs individual acceptance evidence. Audio excluded per user.",
+  "definition": "Original grouped scope. Unverified entries may have implementations that still need evidence. Partial entries have evidence for part of the criterion. Tested entries have focused automated evidence; live acceptance is recorded separately. Audio excluded per user.",
   "items": [
     {
       "id": "world-data-01",
@@ -462,19 +462,37 @@
       "id": "squad-01",
       "system": "squad",
       "label": "En iyi XI/rotasyon/genç/form/hazır/rakibe özel/kupa/özel kadro",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/match-intelligence.cjs",
+          "case": "Best and rotation selectors are covered; preset-specific scenarios remain."
+        }
+      ]
     },
     {
       "id": "squad-02",
       "system": "squad",
       "label": "otomatik yedek",
-      "state": "unverified"
+      "state": "tested",
+      "evidence": [
+        {
+          "path": "tests/match-intelligence.cjs",
+          "case": "Automatic reserve list is bounded, contains unique eligible players, and supports the goalkeeper preference."
+        }
+      ]
     },
     {
       "id": "squad-03",
       "system": "squad",
       "label": "tek tuş",
-      "state": "unverified"
+      "state": "tested",
+      "evidence": [
+        {
+          "path": "tests/mobile-performance.cjs",
+          "case": "The normal squad screen refreshes the best XI via a single touch and yields 11 players."
+        }
+      ]
     },
     {
       "id": "squad-04",
@@ -486,19 +504,37 @@
       "id": "squad-05",
       "system": "squad",
       "label": "sabitleme/dışlama",
-      "state": "unverified"
+      "state": "tested",
+      "evidence": [
+        {
+          "path": "tests/match-intelligence.cjs",
+          "case": "Locked and manually pinned players are preserved when eligible, and explicitly excluded players are replaced."
+        }
+      ]
     },
     {
       "id": "squad-06",
       "system": "squad",
       "label": "yedek GK seçeneği",
-      "state": "unverified"
+      "state": "tested",
+      "evidence": [
+        {
+          "path": "tests/match-intelligence.cjs",
+          "case": "Tests cover optional reserve goalkeeper disabled, enabled and injured."
+        }
+      ]
     },
     {
       "id": "squad-07",
       "system": "squad",
       "label": "mevki dengesi",
-      "state": "unverified"
+      "state": "tested",
+      "evidence": [
+        {
+          "path": "tests/match-intelligence.cjs",
+          "case": "Ten supported formations yield legal, unique teams, including two natural strikers in the two-striker setup."
+        }
+      ]
     },
     {
       "id": "squad-08",
@@ -510,19 +546,37 @@
       "id": "squad-09",
       "system": "squad",
       "label": "sakat/cezalı değişimi",
-      "state": "unverified"
+      "state": "tested",
+      "evidence": [
+        {
+          "path": "tests/match-intelligence.cjs",
+          "case": "Unavailable injured and suspended players are excluded from both the starting XI and reserves."
+        }
+      ]
     },
     {
       "id": "squad-10",
       "system": "squad",
       "label": "kalite/form",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/match-intelligence.cjs",
+          "case": "Quality and fitness choices are exercised. Separate recent-form scenarios remain."
+        }
+      ]
     },
     {
       "id": "squad-11",
       "system": "squad",
       "label": "yıldız koruma",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/match-intelligence.cjs",
+          "case": "The stronger natural striker stays in Best XI despite tighter fatigue; rotation chooses a fresher eligible player."
+        }
+      ]
     },
     {
       "id": "squad-12",
@@ -2634,19 +2688,37 @@
       "id": "saves-06",
       "system": "saves",
       "label": "offline yerel",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/career-hub-browser.cjs",
+          "case": "Offline changes persist while a career is open and a pending draft survives a conflict and return to the hub. Initial offline launch is pending."
+        }
+      ]
     },
     {
       "id": "saves-07",
       "system": "saves",
       "label": "çatışma",
-      "state": "unverified"
+      "state": "tested",
+      "evidence": [
+        {
+          "path": "tests/career-hub-browser.cjs",
+          "case": "Reopened local and newer cloud copies stay distinct. A concurrent destination write is preserved, and copying increments the destination tombstone revision."
+        }
+      ]
     },
     {
       "id": "saves-08",
       "system": "saves",
       "label": "geri yükleme",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/career-hub-browser.cjs",
+          "case": "A pending copy restores into a separate slot and can be opened. Historical snapshots and real-device recovery remain pending."
+        }
+      ]
     },
     {
       "id": "saves-09",
@@ -2664,13 +2736,25 @@
       "id": "saves-11",
       "system": "saves",
       "label": "bozuk kayıt/bütünlük",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/career-hub-browser.cjs",
+          "case": "Malformed cloud and file records preserve the valid local copy. Damaged local storage recovery remains pending."
+        }
+      ]
     },
     {
       "id": "saves-12",
       "system": "saves",
       "label": "eski sürüm",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/world-smoke.cjs",
+          "case": "Legacy career load and migration are exercised. Cross-version release and rollback acceptance remain pending."
+        }
+      ]
     },
     {
       "id": "saves-13",
@@ -2694,7 +2778,13 @@
       "id": "performance-01",
       "system": "performance",
       "label": "Açılış/oluşturma",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/mobile-performance.cjs",
+          "case": "Five repeated observations capture catalog load and career creation in an emulated touch profile."
+        }
+      ]
     },
     {
       "id": "performance-02",
@@ -2922,7 +3012,13 @@
       "id": "acceptance-02",
       "system": "acceptance",
       "label": "kayıt güvenliği",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/career-hub-browser.cjs",
+          "case": "Browser tests exercise divergent copies, concurrent destination changes and a malformed remote snapshot. Real accounts and devices remain pending."
+        }
+      ]
     },
     {
       "id": "acceptance-03",
@@ -2946,7 +3042,13 @@
       "id": "acceptance-06",
       "system": "acceptance",
       "label": "otomatik kadro",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/match-intelligence.cjs",
+          "case": "Automated XI/bench matrix covers ten shapes, conditions, locks, availability and goalkeeper preference."
+        }
+      ]
     },
     {
       "id": "acceptance-07",
@@ -2976,13 +3078,25 @@
       "id": "acceptance-11",
       "system": "acceptance",
       "label": "performans",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/mobile-performance.cjs",
+          "case": "Reproducible mobile-emulation baseline established. Physical phone and long-career measurements remain."
+        }
+      ]
     },
     {
       "id": "acceptance-12",
       "system": "acceptance",
       "label": "kayıt uyumluluğu",
-      "state": "unverified"
+      "state": "partial",
+      "evidence": [
+        {
+          "path": "tests/career-hub-browser.cjs",
+          "case": "Legacy cloud backup, migration and exact pending snapshot export pass locally. Device and rollback matrix remains pending."
+        }
+      ]
     },
     {
       "id": "acceptance-13",

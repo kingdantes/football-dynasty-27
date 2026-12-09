@@ -15,7 +15,23 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  Object.assign(window,{initializeApp:()=>({}),getAuth:()=>({}),getDatabase:()=>({}),GoogleAuthProvider:class{},signInWithPopup:async()=>{},signOut:async()=>{},ref:(db,p)=>p});
  function val(p){if(p==='.info/connected')return window.__connected!==false;if(Object.hasOwn(window.__db,p))return window.__db[p];let a=p.split('/'),k=a.pop(),root=a.join('/');return window.__db[root]?.[k]??null}
  const snapshot=p=>({val:()=>val(p)});
- Object.assign(window,{set:async(p,v)=>{window.__db[p]=v;window.__writes.push(p)},get:async p=>{window.__reads.push(p);return snapshot(p)},onValue:(p,fn)=>{window.__reads.push(p);window.__listeners.set(p,fn);queueMicrotask(()=>fn(snapshot(p)));return ()=>window.__listeners.delete(p)},onAuthStateChanged:(auth,fn)=>{queueMicrotask(()=>fn({uid:'test-user',displayName:'Test menajer'}))},serverTimestamp:()=>Date.now(),runTransaction:async(p,fn)=>{if(window.__racePath===p){window.__racePath=null;window.__db[p]={...window.__db[p],rev:window.__db[p].rev+1,id:'newer-device'};}let next=fn(val(p));if(next===undefined)return {committed:false};window.__db[p]=next;window.__writes.push(p);window.__listeners.get(p)?.(snapshot(p));return {committed:true,snapshot:snapshot(p)}}});
+ async function runTransaction(path,update){
+  if(window.__racePath===path){
+   window.__racePath=null;
+   window.__db[path]=window.__raceRecord??{...window.__db[path],rev:window.__db[path].rev+1,id:'newer-device'};
+   window.__raceRecord=null;
+  }
+  const current=val(path);
+  const cold=window.__coldTransactionPath===path&&!window.__listeners.has(path);
+  let next=update(cold?null:current);
+  if(cold&&current!==null&&next!==undefined)next=update(current);
+  if(next===undefined)return {committed:false,snapshot:snapshot(path)};
+  window.__db[path]=next;
+  window.__writes.push(path);
+  window.__listeners.get(path)?.(snapshot(path));
+  return {committed:true,snapshot:snapshot(path)};
+ }
+ Object.assign(window,{set:async(p,v)=>{window.__db[p]=v;window.__writes.push(p)},get:async p=>{window.__reads.push(p);return snapshot(p)},onValue:(p,fn)=>{window.__reads.push(p);window.__listeners.set(p,fn);queueMicrotask(()=>fn(snapshot(p)));return ()=>window.__listeners.delete(p)},onAuthStateChanged:(auth,fn)=>{queueMicrotask(()=>fn({uid:'test-user',displayName:'Test menajer'}))},serverTimestamp:()=>Date.now(),runTransaction});
  }
  await page.evaluate(mock);
  const moduleCode=full.match(/<script type="module">([\s\S]*?)<\/script>/)[1].replace(/^import .*;\s*$/gm,'');
@@ -74,6 +90,128 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(async()=>{window.__importRelease();await window.__importTask});
  assert.equal(await page.evaluate(()=>gameCloud.has()),false);assert.equal(await page.evaluate(()=>__writes.length),writesBefore);
  console.log('Corrupt file import and delayed import after returning to hub rejected safely');
+
+ // The locally pending career is different from the newer cloud career shown after reopen.
+ const recoverySource='users/test-user/career',recoveryTarget='users/test-user/careerSlots/slot3';
+ await page.evaluate(async({recoverySource,recoveryTarget})=>{
+  const local=JSON.parse(window.__fixture);
+  local.manager.name='Yerel kurtarma deneyi';
+  local.week=7;
+  window.__recoveryRaw=JSON.stringify(local);
+  window.__db[recoverySource].summary=fdHubSummary(window.__fixture);
+  window.__recoverySource=window.__db[recoverySource];
+  window.__db[recoveryTarget]={rev:5,id:'previous-deletion',deleted:true,updatedAt:1700000001000};
+  window.__coldTransactionPath=recoveryTarget;
+  window.__writeRecoveryPending=async base=>{
+   const db=await new Promise((resolve,reject)=>{
+    const request=indexedDB.open('fd27-local-pending',1);
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+   });
+   try{
+    await new Promise((resolve,reject)=>{
+     const tx=db.transaction('pending','readwrite');
+     tx.objectStore('pending').put({base,id:'pending-recovery',state:window.__recoveryRaw},'fd27-pending-test-user');
+     tx.oncomplete=resolve;
+     tx.onerror=()=>reject(tx.error);
+     tx.onabort=()=>reject(tx.error);
+    });
+   }finally{db.close()}
+  };
+  await window.__writeRecoveryPending(6);
+ },{recoverySource,recoveryTarget});
+ await page.locator('.fd-hub-slot').first().getByRole('button',{name:'Kariyere devam et',exact:true}).click();
+ await page.locator('#cloudrecover').waitFor({state:'visible'});
+ assert.equal(await page.evaluate(()=>S.manager.name),'İlk kayıt');
+ await page.locator('#cloudrecover').click();
+ const recoveryDialog=page.locator('#modalContent');
+ assert(await recoveryDialog.getByText('Yerel kurtarma deneyi',{exact:false}).isVisible());
+ assert(await recoveryDialog.getByText('İlk kayıt',{exact:false}).isVisible());
+ const localDownloadPromise=page.waitForEvent('download');
+ await page.locator('#fdRecoveryDownload').click();
+ const localDownload=await localDownloadPromise;
+ const localBackup=JSON.parse(fs.readFileSync(await localDownload.path(),'utf8'));
+ assert.equal(localBackup.manager.name,'Yerel kurtarma deneyi');
+ assert.equal(localBackup.week,7);
+ assert.equal(await page.evaluate(()=>__writes.length),writesBefore);
+
+ const targetCopy=page.locator('#fdRecoveryCopy-3');
+ await targetCopy.waitFor({state:'visible'});
+ await page.evaluate(recoveryTarget=>{
+  window.__racePath=recoveryTarget;
+  window.__raceRecord={rev:6,id:'occupied-by-other-device',state:window.__fixture,updatedAt:1700000002000};
+ },recoveryTarget);
+ await targetCopy.click();
+ await page.waitForFunction(()=>window.__racePath===null,{},{timeout:60000});
+ await page.waitForFunction(()=>/değişti|dolu|kopyalanamadı/i.test(document.getElementById('fdRecoveryNotice')?.textContent||''));
+ assert.equal(await page.evaluate(recoveryTarget=>__db[recoveryTarget].id,recoveryTarget),'occupied-by-other-device');
+ assert.equal(await page.evaluate(()=>__writes.length),writesBefore);
+ await page.keyboard.press('Escape');
+ await page.locator('#modal').waitFor({state:'hidden'});
+
+ await page.evaluate(recoveryTarget=>{window.__db[recoveryTarget]={rev:7,id:'next-deletion',deleted:true,updatedAt:1700000003000}},recoveryTarget);
+ await page.locator('#cloudrecover').click();
+ await targetCopy.click();
+ await page.waitForFunction(recoveryTarget=>__db[recoveryTarget]?.rev===8,recoveryTarget,{timeout:60000});
+ assert.deepEqual(await page.evaluate(({recoverySource,recoveryTarget,writesBefore})=>({
+  sourceUnchanged:__db[recoverySource]===__recoverySource,
+  targetName:__db[recoveryTarget].summary.manager,
+  targetWeek:__db[recoveryTarget].summary.week,
+  writes:__writes.slice(writesBefore)
+ }),{recoverySource,recoveryTarget,writesBefore}),{
+  sourceUnchanged:true,targetName:'Yerel kurtarma deneyi',targetWeek:7,writes:[recoveryTarget]
+ });
+ assert.equal(await page.evaluate(()=>S.manager.name),'İlk kayıt');
+ await page.waitForFunction(()=>/kaydedildi|kopyalandı/i.test(document.getElementById('fdRecoveryNotice')?.textContent||''));
+ await page.keyboard.press('Escape');
+ await page.locator('#cloudhome').click();
+ const originalSlot=page.locator('.fd-hub-slot').first();
+ await originalSlot.getByText('Yerel kayıt bekliyor',{exact:true}).waitFor();
+ await page.locator('.fd-hub-slot').nth(2).getByRole('button',{name:'Kariyere devam et',exact:true}).click();
+ await page.waitForFunction(()=>window.fdImportContext?.());
+ assert.deepEqual(await page.evaluate(()=>({name:S.manager.name,week:S.week})),{name:'Yerel kurtarma deneyi',week:7});
+ await page.locator('#cloudhome').click();
+ await originalSlot.getByText('Yerel kayıt bekliyor',{exact:true}).waitFor();
+ await originalSlot.getByRole('button',{name:'Kariyere devam et',exact:true}).click();
+ await page.locator('#cloudrecover').click();
+ cancelConfirm=true;
+ await page.locator('#fdRecoveryCloud').click();
+ cancelConfirm=false;
+ assert(await page.locator('#cloudrecover').isVisible());
+ await page.evaluate(recoverySource=>{
+  window.__db[recoverySource]={rev:8,id:'late-corrupt-record',state:'{',updatedAt:1700000004000};
+ },recoverySource);
+ await page.locator('#fdRecoveryCloud').click();
+ await page.waitForFunction(()=>document.getElementById('fdRecoveryNotice')?.textContent.startsWith('Yerel kopya korundu:'));
+ assert.equal(await page.evaluate(()=>S.manager.name),'İlk kayıt');
+ assert(await page.locator('#fdRecoveryDownload').isVisible());
+ await page.evaluate(recoverySource=>{window.__db[recoverySource]=window.__recoverySource},recoverySource);
+ await page.locator('#fdRecoveryCloud').click();
+ await page.waitForFunction(()=>window.fdImportContext?.());
+ assert.equal(await page.evaluate(()=>S.manager.name),'İlk kayıt');
+ assert.equal(await page.evaluate(()=>__writes.length),writesBefore+1);
+ console.log('Pending backup after reopen, competing destination write, and revision-safe copy to a deleted slot passed');
+
+ // A corrupt cloud copy cannot replace the only valid local copy.
+ await page.locator('#cloudhome').click();
+ await originalSlot.waitFor({state:'visible'});
+ await page.evaluate(async recoverySource=>{
+  window.__db[recoverySource]={rev:8,id:'corrupt-cloud-record',state:'{',updatedAt:1700000004000};
+  await window.__writeRecoveryPending(7);
+ },recoverySource);
+ await originalSlot.getByRole('button',{name:'Kariyere devam et',exact:true}).click();
+ await page.locator('#cloudrecover').click();
+ assert(await page.locator('#cloudgate').isVisible());
+ assert(await page.locator('#fdRecoveryCloud').isDisabled());
+ const protectedBackupPromise=page.waitForEvent('download');
+ await page.locator('#fdRecoveryDownload').click();
+ const protectedBackup=JSON.parse(fs.readFileSync(await (await protectedBackupPromise).path(),'utf8'));
+ assert.equal(protectedBackup.manager.name,'Yerel kurtarma deneyi');
+ await page.keyboard.press('Escape');
+ await page.locator('#cloudhome').click();
+ await originalSlot.getByText('Yerel kayıt bekliyor',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>__writes.length),writesBefore+1);
+ console.log('Corrupt cloud record retains the sole valid local recovery copy');
  assert.deepEqual(errors,[]);console.log('Google auth mock: hub first, metadata reads only, old save preserved, second save isolated, online disabled, return to menu passed');
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
