@@ -1,6 +1,6 @@
 'use strict';
 // Enhanced player psychology, morale, and relationship dynamics
-// Foundation layer for deep simulation systems
+// Foundation + integration layer
 
 const fdPersonalityTraits = {
   professionalism: { name: 'Profesyonellik', range: [1, 20], effects: ['training', 'development', 'discipline'] },
@@ -16,34 +16,27 @@ const fdPersonalityTraits = {
 };
 
 function fdInitPlayerPsychology(player) {
-  if (!player.psychology) {
-    player.psychology = {
-      traits: {},
-      morale: 70,
-      form: 50,
-      confidence: 60,
-      relationships: {
-        manager: 60,
-        teammates: {}
-      },
-      expectations: {
-        role: 'rotation',
-        playingTime: 0.4
-      },
-      history: []
-    };
-    // Initialize traits based on ability and age
-    for (const [key, def] of Object.entries(fdPersonalityTraits)) {
-      let base = 8 + Math.floor(Math.random() * 7);
-      if (player.ability > 75) base += 2;
-      if (player.age > 28) base += 1;
-      player.psychology.traits[key] = clamp(base, def.range[0], def.range[1]);
-    }
+  if (!player || player.psychology) return player?.psychology;
+  player.psychology = {
+    traits: {},
+    morale: 70,
+    form: 50,
+    confidence: 60,
+    relationships: { manager: 60, teammates: {} },
+    expectations: { role: 'rotation', playingTime: 0.4 },
+    history: []
+  };
+  for (const [key, def] of Object.entries(fdPersonalityTraits)) {
+    let base = 8 + Math.floor(Math.random() * 7);
+    if (player.ability > 75) base += 2;
+    if (player.age > 28) base += 1;
+    player.psychology.traits[key] = clamp(base, def.range[0], def.range[1]);
   }
   return player.psychology;
 }
 
 function fdUpdateMorale(player, event) {
+  if (!player) return 70;
   const psy = fdInitPlayerPsychology(player);
   let change = 0;
   switch (event.type) {
@@ -58,7 +51,6 @@ function fdUpdateMorale(player, event) {
     case 'praise': change = 5; break;
     case 'criticism': change = -4; break;
   }
-  // Personality modifiers
   if (event.type.includes('playing') && psy.traits.loyalty > 15) change *= 0.6;
   if (event.bigMatch && psy.traits.pressure < 8) change *= 1.4;
   psy.morale = clamp(psy.morale + change, 1, 100);
@@ -75,16 +67,47 @@ function fdGetMoraleLabel(morale) {
   return 'Kritik';
 }
 
-function fdRelationshipEffect(player, targetId) {
+function fdWeeklyPsychologyTick(player, playedMinutes, expectedMinutes) {
   const psy = fdInitPlayerPsychology(player);
-  const rel = psy.relationships.teammates[targetId] || 50;
-  return (rel - 50) * 0.01; // -0.5 to +0.5 modifier
+  // Form drift
+  psy.form = clamp(psy.form + (Math.random() - 0.45) * 8, 20, 95);
+  // Playing time effect
+  if (expectedMinutes > 0) {
+    const ratio = playedMinutes / expectedMinutes;
+    if (ratio < 0.4) fdUpdateMorale(player, { type: 'playing_time_low' });
+    else if (ratio > 0.8) fdUpdateMorale(player, { type: 'playing_time_high' });
+  }
+  // Small natural recovery
+  if (psy.morale < 55) psy.morale += 1;
+  if (psy.morale > 80) psy.morale -= 0.5;
+  return psy;
 }
 
-// Export for use in other modules
+function fdPsychologyMatchModifier(player) {
+  const psy = fdInitPlayerPsychology(player);
+  let mod = 1;
+  mod *= (0.85 + psy.morale * 0.003);           // morale 1-100 → ~0.85-1.15
+  mod *= (0.92 + (psy.traits.consistency - 10) * 0.008);
+  mod *= (0.95 + (psy.traits.pressure - 10) * 0.006);
+  if (psy.traits.temperament < 7) mod *= 0.97;  // hot-headed slight penalty
+  return clamp(mod, 0.75, 1.25);
+}
+
+function fdDevelopmentModifier(player) {
+  const psy = fdInitPlayerPsychology(player);
+  let mod = 1;
+  mod *= (0.8 + psy.traits.professionalism * 0.02);
+  mod *= (0.9 + (psy.morale - 50) * 0.004);
+  if (player.age < 23 && psy.traits.ambition > 14) mod *= 1.08;
+  return clamp(mod, 0.6, 1.4);
+}
+
 if (typeof window !== 'undefined') {
   window.fdInitPlayerPsychology = fdInitPlayerPsychology;
   window.fdUpdateMorale = fdUpdateMorale;
   window.fdGetMoraleLabel = fdGetMoraleLabel;
+  window.fdWeeklyPsychologyTick = fdWeeklyPsychologyTick;
+  window.fdPsychologyMatchModifier = fdPsychologyMatchModifier;
+  window.fdDevelopmentModifier = fdDevelopmentModifier;
   window.fdPersonalityTraits = fdPersonalityTraits;
 }
