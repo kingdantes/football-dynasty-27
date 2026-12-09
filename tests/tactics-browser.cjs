@@ -46,6 +46,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
   await page.screenshot({path:'ui-previews/11-cinematic-'+key+'.png',animations:'disabled'});
  }
  await page.evaluate(()=>{go('operations');fdFoundationSetTab('academy')});assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'academy');
+ await page.evaluate(()=>{go('roles');window.__presetBefore={formation:S.formation,lineup:JSON.stringify(S.lineup),roles:JSON.stringify(me().fdTacticalRoles.slots),tackle:me().fdTacticalRoles.team.tackle}});
+ assert.equal(await page.locator('.fd-philosophy-option').count(),7);
+ await page.getByRole('button',{name:/Gegenpress/}).click();
+ assert(await page.evaluate(()=>S.tactic==='attack'&&fdInstructions().press==='high'&&fdInstructions().tempo==='high'&&me().fdTacticalRoles.team.line==='high'&&S.formation===__presetBefore.formation&&JSON.stringify(S.lineup)===__presetBefore.lineup&&JSON.stringify(me().fdTacticalRoles.slots)===__presetBefore.roles&&me().fdTacticalRoles.team.tackle===__presetBefore.tackle));
+ assert.equal(await page.locator('.fd-philosophy-option[aria-pressed="true"]').count(),1);
+ await page.screenshot({path:'ui-previews/16-tactical-philosophy.png',animations:'disabled'});
+ await page.getByRole('button',{name:/Dengeli Esnek başlangıç/}).click();
  await page.evaluate(()=>go('squad'));
  assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'locker');
  await page.setViewportSize({width:390,height:844});
