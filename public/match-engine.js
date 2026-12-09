@@ -127,12 +127,13 @@ function fdFormationResponse(m,s,other){
  if(now<46||now-(s.fdShapeLast??-20)<12)return false;
  if(!s.fdShapeBase)s.fdShapeBase=s.formation;
  const base=s.fdShapeBase,targets=gap<0&&now>=65?['3-5-2','4-4-2']:gap>0&&now>=70?['4-2-3-1']: [base];
+ if(targets.includes(s.formation))return false;
  const current=s.line.reduce((n,id,i)=>n+fit(s.slots[i],s.players[id]),0)/11;
  const options=targets.filter(v=>v!==s.formation).map(v=>fdFormationPlan(s,v)).filter(p=>p&&p.mean>=Math.max(.70,current-.065));
  options.sort((a,b)=>b.mean-a.mean||targets.indexOf(a.formation)-targets.indexOf(b.formation));
  const q=options[0];if(!q)return false;
  const previous=s.formation;s.formation=q.formation;s.slots=q.slots;s.line=q.line;s.roles=q.roles;s.fdShapeLast=now;
- fdEvent(m,s,'tactic',null,previous+' → '+q.formation+' · '+(gap<0?'Gol arayışı':gap>0?'Skoru koruma':'Başlangıç dizilişi'));
+ fdEvent(m,s,'tactic',null,previous+' → '+q.formation+' · '+(q.formation===base?'Başlangıç dizilişi':gap<0?'Gol arayışı':'Skoru koruma'));
  return true;
 }
 function fdAdaptiveCoachAdjust(m,s,other){
