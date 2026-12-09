@@ -623,3 +623,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-motion-player,.fd-motion-ball{transform-box:view-box;transform-origin:0 0}
 .fd-motion-ball{pointer-events:none}.fd-chain-trail{stroke-opacity:.48}
 @media(prefers-reduced-motion:reduce){.fd-motion-player,.fd-motion-ball{transition:none!important}}
+
+/* Continuous view: a single synchronized visual timeline, no whole-team march. */
+.fd-motion-player,.fd-motion-ball{transform-origin:0 0;transform-box:view-box}

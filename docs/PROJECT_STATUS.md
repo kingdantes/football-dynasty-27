@@ -421,3 +421,8 @@ Vector pitch surrounds, pitch markings, goal nets and kit glyphs preserve the ex
 ## Candidate v2.17.0 — synchronized action choreography
 
 Interactive selected passing chains snapshot stable player IDs. Render short reconstructed carrying runs, passes, actual recorded shot outcomes, goal-mouth destination and keeper response using a single bounded presentation timeline. Set-piece shots do not reuse unrelated open-play chains. No extra outcome RNG, persistent schema, independent score, or frame loop. Carry/keeper trajectories remain illustrative, not a new physical or dribble engine. Candidate tests exercise real source and cancellation in browser. Full CI and device performance validation pending.
+
+
+## Candidate v2.18.0 — continuous role-aware presentation
+
+Capture actual rendered positions before each new phase. Use a shared bounded timeline for active actors and ball, role/fitness/acceleration-dependent movement, independent support and pressure, receiving player motion before pass arrival, goalkeeper anchoring, and no abrupt jump when pausing. Retains existing match engine, no extra RNG or save schema. This is a continuous reconstruction of the existing minute-level match events, not yet a physical football simulation. Unit and browser checks added; full CI and visual performance pending.
