@@ -1,6 +1,6 @@
 'use strict';
 // Enhanced player psychology, morale, and relationship dynamics
-// Foundation + integration layer
+// Foundation + integration + UI helpers
 
 const fdPersonalityTraits = {
   professionalism: { name: 'Profesyonellik', range: [1, 20], effects: ['training', 'development', 'discipline'] },
@@ -69,15 +69,12 @@ function fdGetMoraleLabel(morale) {
 
 function fdWeeklyPsychologyTick(player, playedMinutes, expectedMinutes) {
   const psy = fdInitPlayerPsychology(player);
-  // Form drift
   psy.form = clamp(psy.form + (Math.random() - 0.45) * 8, 20, 95);
-  // Playing time effect
   if (expectedMinutes > 0) {
     const ratio = playedMinutes / expectedMinutes;
     if (ratio < 0.4) fdUpdateMorale(player, { type: 'playing_time_low' });
     else if (ratio > 0.8) fdUpdateMorale(player, { type: 'playing_time_high' });
   }
-  // Small natural recovery
   if (psy.morale < 55) psy.morale += 1;
   if (psy.morale > 80) psy.morale -= 0.5;
   return psy;
@@ -86,10 +83,10 @@ function fdWeeklyPsychologyTick(player, playedMinutes, expectedMinutes) {
 function fdPsychologyMatchModifier(player) {
   const psy = fdInitPlayerPsychology(player);
   let mod = 1;
-  mod *= (0.85 + psy.morale * 0.003);           // morale 1-100 → ~0.85-1.15
+  mod *= (0.85 + psy.morale * 0.003);
   mod *= (0.92 + (psy.traits.consistency - 10) * 0.008);
   mod *= (0.95 + (psy.traits.pressure - 10) * 0.006);
-  if (psy.traits.temperament < 7) mod *= 0.97;  // hot-headed slight penalty
+  if (psy.traits.temperament < 7) mod *= 0.97;
   return clamp(mod, 0.75, 1.25);
 }
 
@@ -102,6 +99,23 @@ function fdDevelopmentModifier(player) {
   return clamp(mod, 0.6, 1.4);
 }
 
+function fdPsychologyPanelHTML(player) {
+  const psy = fdInitPlayerPsychology(player);
+  const traits = Object.entries(fdPersonalityTraits).map(([k, def]) =>
+    `<tr><td>${def.name}</td><td>${psy.traits[k]}</td></tr>`
+  ).join('');
+  return `
+    <div class="card">
+      <h3>Kişilik ve Moral</h3>
+      <p><strong>Moral:</strong> ${Math.round(psy.morale)} — ${fdGetMoraleLabel(psy.morale)}</p>
+      <p><strong>Form:</strong> ${Math.round(psy.form)} &nbsp; <strong>Özgüven:</strong> ${Math.round(psy.confidence)}</p>
+      <div class="tablewrap"><table>
+        <tr><th>Özellik</th><th>Değer</th></tr>
+        ${traits}
+      </table></div>
+    </div>`;
+}
+
 if (typeof window !== 'undefined') {
   window.fdInitPlayerPsychology = fdInitPlayerPsychology;
   window.fdUpdateMorale = fdUpdateMorale;
@@ -109,5 +123,6 @@ if (typeof window !== 'undefined') {
   window.fdWeeklyPsychologyTick = fdWeeklyPsychologyTick;
   window.fdPsychologyMatchModifier = fdPsychologyMatchModifier;
   window.fdDevelopmentModifier = fdDevelopmentModifier;
+  window.fdPsychologyPanelHTML = fdPsychologyPanelHTML;
   window.fdPersonalityTraits = fdPersonalityTraits;
 }
