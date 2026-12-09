@@ -297,3 +297,21 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 :root[data-fd-theme=contrast] .fd-avatar-art{display:none}
 :root[data-fd-theme=contrast] .fd-avatar-disclaimer,:root[data-fd-theme=contrast] .fd-profile-avatar-label{display:none}
 @media(max-width:400px){.fd-card-showcase{min-height:106px;padding-bottom:20px}.fd-avatar-frame{max-width:75px}}
+
+/* Stadium Broadcast — fictional venue photo, separate from real game state and live SVG. */
+.fd-venue-banner{position:relative;isolation:isolate;overflow:hidden;min-height:142px;border:1px solid #b18e526e;border-radius:12px;margin:0 0 10px;display:flex;align-items:end;background:#102030;color:#f1f5fa}
+.fd-venue-banner>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 56%;z-index:-2}
+.fd-venue-banner:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(0deg,#07111cf5 0%,#07111c80 45%,#07111c12 100%),linear-gradient(90deg,#07111cbb,transparent 90%)}
+.fd-venue-info{display:flex;flex-direction:column;gap:5px;padding:12px 15px 25px;min-width:0}
+.fd-venue-info small{color:#efce88;font-size:9px;font-weight:800;letter-spacing:1.3px}
+.fd-venue-info strong{font-size:clamp(16px,2vw,22px);line-height:1.2;overflow-wrap:anywhere}
+.fd-venue-info span{color:#dbe8f0;font-size:11px}
+.fd-venue-disclaimer{position:absolute;bottom:6px;right:9px;letter-spacing:.7px;font-size:8px;color:#dce4ee;background:#08111cb3;border-radius:3px;padding:2px 4px}
+.fd-studio-pitch{background:linear-gradient(150deg,#142b35,#0d2028);border-color:#3d6570}
+.fd-studio-pitch .fd-live-pitch{border:1px solid #7b9f9366;box-shadow:inset 0 0 24px #0006,0 5px 12px #0004}
+.fd-studio-pitch[data-event=goal]{border-color:#e0bb68}
+.fd-studio-pitch[data-event=goal] .fd-motion-label{color:#f5d78f;font-weight:850}
+.fd-studio-pitch[data-event=shot] .fd-motion-label{color:#9cdfe3;font-weight:750}
+:root[data-fd-theme=contrast] .fd-venue-banner>img{display:none}
+:root[data-fd-theme=contrast] .fd-venue-banner{background:var(--panel);border-color:var(--line)}
+@media(max-width:680px){.fd-venue-banner{min-height:112px}.fd-venue-info{padding:10px 11px 22px}.fd-venue-info small{font-size:8px}.fd-venue-info span{font-size:10px}.fd-venue-disclaimer{font-size:7px}}
