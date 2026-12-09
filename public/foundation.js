@@ -1500,7 +1500,7 @@ function fdV19Exercise(id){
  const x=fdMegaState(S),z=x?.clauses.find(z=>z.player===p.id&&z.holder===parent.id),beneficiary=z&&club(z.beneficiary);
  if(z){const amount=fdMegaClausePayout(z,parent.id,q.fee);if(amount&&beneficiary){record(parent,'Sonraki satış payı gideri',-amount);record(beneficiary,'Sonraki satış payı geliri',amount);parent.budget=Math.max(0,parent.budget-amount*.7);beneficiary.budget+=amount*.7;fdEconomyEnsureCash(beneficiary);x.settlements.push({player:p.id,from:parent.id,to:beneficiary.id,amount,year:S.year,week:S.week});x.settlements=x.settlements.slice(-100)}x.clauses=x.clauses.filter(r=>r!==z)}
  d.loans=d.loans.filter(z=>z!==l);p.wage=q.wage;p.contract=q.years;p.fdTerm={role:q.role,bonus:0,release:0,agent:0};delete p.fdRoleTrack;p.morale=clamp(p.morale+5,0,100);
- S.transferHistory.unshift({year:year(),name:p.name,from:parent.name,to:c.name,fee:q.fee});S.transferHistory=S.transferHistory.slice(0,300);
+ S.transferHistory.unshift({year:year(),name:p.name,from:parent.name,to:c.name,fee:q.fee,player:p.id,fromId:parent.id,toId:c.id,season:S.year,week:S.week,kind:'option'});S.transferHistory=S.transferHistory.slice(0,300);
  log(p.name+' satın alma opsiyonuyla kalıcı olarak katıldı.');fdEconomyEnsureCash(c);fdEconomyEnsureCash(parent);autoLineup();commit('Satın alma opsiyonu kullanıldı.');
 }
 function fdV19Return(id){

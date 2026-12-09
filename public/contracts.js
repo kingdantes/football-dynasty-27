@@ -310,11 +310,60 @@ function fdContractCalendarRows(team,week,loans,pre){
  const blocked=new Set([...loans,...pre].map(q=>q.player));
  return team.filter(p=>Number.isFinite(p.contract)&&p.contract>=0).map(p=>({p,months:Math.max(0,p.contract*12-Math.floor((week-1)*12/52)),blocked:blocked.has(p.id)})).sort((a,b)=>a.months-b.months||b.p.ability-a.p.ability||a.p.id-b.p.id);
 }
+// New records carry stable IDs; legacy name-only records are displayed, never guessed.
+let fdTransferArchiveView={direction:'all',kind:'all',sort:'recent'};
+function fdTransferArchiveRows(history,c,view){
+ if(!Array.isArray(history)||!c)return [];
+ const rows=history.filter(r=>r&&Number.isFinite(r.fee)&&r.fee>=0).map(r=>({...r,direction:r.toId===c.id?'in':r.fromId===c.id?'out':'other',type:['permanent','free','pre','loan','option','release'].includes(r.kind)?r.kind:'legacy'}));
+ return rows.filter(r=>(view.direction==='all'||r.direction===view.direction)&&(view.kind==='all'||r.type===view.kind)).sort((a,b)=>view.sort==='fee'?b.fee-a.fee:0);
+}
+function fdTransferArchiveSet(form){
+ const v=k=>form.elements.namedItem(k)?.value,direction=v('direction'),kind=v('kind'),sort=v('sort');
+ if(!['all','in','out'].includes(direction)||!['all','permanent','free','pre','loan','option','release','legacy'].includes(kind)||!['recent','fee'].includes(sort))return;
+ fdTransferArchiveView={direction,kind,sort};render();
+}
+function fdTransferArchivePanel(c){
+ if(!c||S.fdShared)return '';
+ const labels={all:'Tümü',permanent:'Kalıcı',free:'Bedelsiz',pre:'Ön sözleşme',loan:'Kiralık',option:'Satın alma opsiyonu',release:'Fesih',legacy:'Eski kayıt / tür bilinmiyor'},v=fdTransferArchiveView,rows=fdTransferArchiveRows(S.transferHistory,c,v),own=fdTransferArchiveRows(S.transferHistory,c,{direction:'all',kind:'all',sort:'recent'}).filter(r=>r.direction!=='other'),sum=d=>own.filter(r=>r.direction===d&&r.type!=='release').reduce((n,r)=>n+r.fee,0);
+ const opts=(entries,value)=>Object.entries(entries).map(([k,t])=>'<option value="'+k+'" '+(k===value?'selected':'')+'>'+esc(t)+'</option>').join('');
+ return '<details class="card" id="fdTransferArchive"><summary><b>Transfer geçmişi ve rekorlar</b></summary><p class="muted">Son 300 kayıt. Tutarlar kaydedilmiş peşin bonservis veya kiralama bedelleridir; taksitler, maaşlar ve fesih tazminatları dahil değildir. Eski kayıtlarda kulüp kimliği ve transfer türü bilinmeyebilir.</p><div class="cards">'+metric('Kayıtlı alış / kiralama',money(sum('in')))+metric('Kayıtlı satış / kiralama',money(sum('out')))+metric('En yüksek kayıtlı bonservis',money(Math.max(0,...own.filter(r=>['permanent','option'].includes(r.type)).map(r=>r.fee))))+'</div><form class="toolbar" onsubmit="event.preventDefault();fdTransferArchiveSet(this)"><label>Yön <select name="direction">'+opts({all:'Tüm dünya',in:'Kulübüme gelen',out:'Kulübümden giden'},v.direction)+'</select></label><label>Tür <select name="kind">'+opts(labels,v.kind)+'</select></label><label>Sırala <select name="sort">'+opts({recent:'En yeni',fee:'En yüksek bedel'},v.sort)+'</select></label><button type="submit">Geçmişi filtrele</button></form>'+(rows.length?table(['Sezon / hafta','Oyuncu','Eski kulüp','Yeni kulüp','Tür','Bedel'],rows.map(r=>({cells:[esc(r.year)+(Number.isInteger(r.week)?' / H'+r.week:''),esc(r.name),esc(r.from),esc(r.to),labels[r.type],money(r.fee)]}))):'<p>Bu filtrede kayıt yok.</p>')+'</details>';
+}
+function fdReleaseEvaluation(p,c,team,d,week){
+ if(!p||!c||p.club!==c.id||!Number.isFinite(p.wage)||p.wage<0||!Number.isFinite(p.contract)||p.contract<=0||!Number.isInteger(week)||week<1||week>52)return {ok:false,reason:'Geçersiz sözleşme.'};
+ const months=Math.max(0,p.contract*12-Math.floor((week-1)*12/52)),cost=Math.ceil(p.wage*months),remaining=team.filter(q=>q.id!==p.id);
+ const reason=[...(d.loans||[]),...(d.pre||[])].some(q=>q.player===p.id)?'Kiralık veya ön sözleşmeli futbolcu.':remaining.length<16||!remaining.some(q=>q.pos==='GK')?'Asgari kadro veya kaleci şartı ihlal ediliyor.':!Number.isFinite(cost)||!Number.isFinite(c.cash)||!Number.isFinite(c.revenue)||c.cash-cost<c.revenue*.08?'Nakit rezervi yetersiz.':'';
+ return {ok:!reason,reason,months,cost};
+}
+function fdReleaseDialog(id){
+ const p=playerById(id),c=me();if(!p||!c||p.club!==c.id||S.fdShared||S.manager.retired||fdEliteBlocked())return;
+ const q=fdReleaseEvaluation(p,c,roster(c.id),S.fdDeals||{},S.week);
+ showModal('<h2>'+esc(p.name)+' · Sözleşme feshi</h2><p>Bu oyun kuralında kalan sabit maaşın tamamı tazminat olarak ödenir. Primler dahil değildir.</p><p>'+q.months+' ay · '+money(q.cost)+' tazminat</p><p>'+esc(q.reason||'Mali ve kadro koşulları uygun.')+'</p>'+(q.ok?'<button id="fdReleaseConfirm" onclick="fdReleaseApply('+id+','+q.cost+')">Feshi onayla</button> ':'')+'<button onclick="closeModal()">Vazgeç</button>');
+}
+function fdReleaseApply(id,quoted){
+ const p=playerById(id),c=me();if(!p||!c||p.club!==c.id||S.fdShared||S.manager.retired||fdEliteBlocked())return;
+ const q=fdReleaseEvaluation(p,c,roster(c.id),S.fdDeals||{},S.week);if(!q.ok||q.cost!==quoted){fdReleaseDialog(id);return}
+ if(!confirm(p.name+' serbest bırakılacak. Tazminat: '+money(q.cost)+'. Onaylıyor musun?'))return;
+ record(c,'Sözleşme fesih tazminatı',-q.cost);c.budget=Math.max(0,c.budget-q.cost);
+ fdRosterMove(p,0);p.contract=0;p.locked=false;delete p.fdTerm;delete p.fdRoleTrack;delete p.fdTransferRequest;delete p.fdSaleProtection;
+ const x=fdSportClub(S,c.id);if(x){x.listed=(x.listed||[]).filter(i=>i!==id);x.offers=(x.offers||[]).filter(o=>o.player!==id)}
+ S.transferHistory.unshift({year:year(),name:p.name,from:c.name,to:'Serbest',fee:0,player:p.id,fromId:c.id,toId:0,season:S.year,week:S.week,kind:'release',compensation:q.cost});S.transferHistory=S.transferHistory.slice(0,300);
+ if(typeof fdMegaPrune==='function')fdMegaPrune();log(p.name+' sözleşme feshi ile ayrıldı.');closeModal();autoLineup();commit('Sözleşme feshedildi.');
+}
+function fdTransferWindowInfo(week){
+ if(!Number.isInteger(week)||week<1||week>52)return null;
+ const windows=[[1,8],[24,28],[49,52]],active=windows.find(([a,b])=>week>=a&&week<=b);
+ if(active)return {open:true,remaining:active[1]-week,next:active[1]===52?8:active[1],label:active[1]===52?'Yeni sezon yaz dönemi':'H'+active[1]};
+ const next=windows.find(([a])=>a>week);return {open:false,remaining:next[0]-week,next:next[0],label:'H'+next[0]};
+}
+function fdTransferWindowPanel(){
+ const q=fdTransferWindowInfo(S.week);if(!q||S.fdShared)return '';
+ return '<section class="card" id="fdTransferWindow"><h3>Transfer dönemi · '+(q.open?'Açık':'Kapalı')+'</h3><p>'+(!q.open?'Sonraki açılış '+q.label+' · '+q.remaining+' hafta':q.remaining===0&&S.week!==52?'Bu hafta son işlem haftası.':S.week>=49?'Yaz dönemi sezon sonundan yeni sezonun 8. haftasına kadar devam eder.':'Kapanış '+q.label+' · '+q.remaining+' hafta')+'</p><small>Oyunun haftalık transfer takvimi; gerçek federasyon tarihleri değildir.</small></section>';
+}
 function fdContractCalendar(c,d){
  const rows=fdContractCalendarRows(roster(c.id),S.week,d.loans,d.pre),buckets=[['0–6 ay',r=>r.months<=6],['7–12 ay',r=>r.months>6&&r.months<=12],['13–24 ay',r=>r.months>12&&r.months<=24],['24 ay üzeri',r=>r.months>24]];
- return '<section class="card" id="fdContractCalendar"><h3>Sözleşme takvimi</h3><p class="muted">Kalan ay, oyunun sezon bazlı sözleşme modelinden hesaplanır. Kiralık ve ön sözleşmeli oyuncular yenilenemez.</p><div class="cards">'+buckets.map(([name,pred])=>metric(name,rows.filter(pred).length)).join('')+'</div>'+(rows.length?table(['Oyuncu','Kalan ay','Aylık maaş','Değer','İşlem'],rows.map(({p,months,blocked})=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',months,money(p.wage),money(p.value),blocked?'Bağlayıcı anlaşma var':'<button onclick="fdRenewDialog('+p.id+')">Yenile</button>']}))):'<p>Aktif sözleşme yok.</p>')+'</section>';
+ return '<section class="card" id="fdContractCalendar"><h3>Sözleşme takvimi</h3><p class="muted">Kalan ay, oyunun sezon bazlı sözleşme modelinden hesaplanır. Kiralık ve ön sözleşmeli oyuncular yenilenemez.</p><div class="cards">'+buckets.map(([name,pred])=>metric(name,rows.filter(pred).length)).join('')+'</div>'+(rows.length?table(['Oyuncu','Kalan ay','Aylık maaş','Değer','İşlem'],rows.map(({p,months,blocked})=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',months,money(p.wage),money(p.value),blocked?'Bağlayıcı anlaşma var':'<button onclick="fdRenewDialog('+p.id+')">Yenile</button> '+(!S.fdShared?'<button onclick="fdReleaseDialog('+p.id+')">Fesih</button>':'')]}))):'<p>Aktif sözleşme yok.</p>')+'</section>';
 }
-function fdDealsPage(){const c=me();if(!c)return '<h2>Transfer masası</h2><p>Bir kulübe katıl.</p>';let d=fdContracts();const row=id=>{let p=playerById(id);return p?'<button onclick="playerProfile('+id+')">'+esc(p.name)+'</button> · '+p.pos+' · '+money(p.value):'Oyuncu artık aktif değil'};return '<h2>Transfer masası</h2><div class="cards">'+metric('Bütçe',money(c.budget))+metric('Ön sözleşme maaş yükü / yıl',money(fdReserve(c)))+metric('Kalan taksitler',money(d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0)))+'</div>'+fdScoutDiscoveryPanel(c,d)+fdShortlistPanel(c,d)+'<div class="card"><h3>Gözlem raporları</h3>'+(d.reports.filter(r=>r.club===c.id).map(r=>'<div class="feed">'+row(r.player)+'<p>'+esc(fdScoutText(r,playerById(r.player),c))+'</p>'+(['stale','legacy'].includes(fdScoutStatus(r,S.year*52+S.week))?'<button onclick="fdScoutRequest('+r.player+')">Raporu yenile</button>':'')+'</div>').join('')||'Henüz rapor yok.')+'</div><div class="card"><h3>Ön sözleşmeler ve kiralıklar</h3>'+d.pre.filter(x=>x.buyer===c.id||x.seller===c.id).map(x=>'<p>'+row(x.player)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu)</p>').join('')+d.loans.filter(x=>x.parent===c.id||x.buyer===c.id).map(x=>'<p>'+row(x.player)+' · '+esc(club(x.parent)?.name)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu dönüş)</p>').join('')+'</div>'+fdRenewBatchPanel(c)+fdContractCalendar(c,d)};
+function fdDealsPage(){const c=me();if(!c)return '<h2>Transfer masası</h2><p>Bir kulübe katıl.</p>';let d=fdContracts();const row=id=>{let p=playerById(id);return p?'<button onclick="playerProfile('+id+')">'+esc(p.name)+'</button> · '+p.pos+' · '+money(p.value):'Oyuncu artık aktif değil'};return '<h2>Transfer masası</h2><div class="cards">'+metric('Bütçe',money(c.budget))+metric('Ön sözleşme maaş yükü / yıl',money(fdReserve(c)))+metric('Kalan taksitler',money(d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0)))+'</div>'+fdTransferWindowPanel()+fdScoutDiscoveryPanel(c,d)+fdShortlistPanel(c,d)+'<div class="card"><h3>Gözlem raporları</h3>'+(d.reports.filter(r=>r.club===c.id).map(r=>'<div class="feed">'+row(r.player)+'<p>'+esc(fdScoutText(r,playerById(r.player),c))+'</p>'+(['stale','legacy'].includes(fdScoutStatus(r,S.year*52+S.week))?'<button onclick="fdScoutRequest('+r.player+')">Raporu yenile</button>':'')+'</div>').join('')||'Henüz rapor yok.')+'</div><div class="card"><h3>Ön sözleşmeler ve kiralıklar</h3>'+d.pre.filter(x=>x.buyer===c.id||x.seller===c.id).map(x=>'<p>'+row(x.player)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu)</p>').join('')+d.loans.filter(x=>x.parent===c.id||x.buyer===c.id).map(x=>'<p>'+row(x.player)+' · '+esc(club(x.parent)?.name)+' → '+esc(club(x.buyer)?.name)+' (sezon sonu dönüş)</p>').join('')+'</div>'+fdRenewBatchPanel(c)+fdContractCalendar(c,d)+fdTransferArchivePanel(c)};
 const fdDealProfile=playerProfile;
 playerProfile=function(id){fdDealProfile(id);let p=playerById(id);if(!p)return;let t=fdTerm(p);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Sözleşme ayrıntıları</h3><p>Yaklaşık '+fdContractMonths(p)+' ay · '+esc(fdRolesContract[t.role]||'Rotasyon')+' · Gol primi '+money(t.bonus||0)+' · Maç primi '+money(t.appearanceBonus||0)+' · Asist primi '+money(t.assistBonus||0)+' · Gol yememe primi '+money(t.cleanBonus||0)+' · Serbest kalma '+(t.release?money(t.release):'Yok')+'</p>'+(p.club===S.manager.club?'<button onclick="fdRenewDialog('+id+')">Sözleşme yenile</button>':'<button onclick="offerDialog('+id+')">Transfer görüşmesi</button> <button onclick="fdScoutRequest('+id+')">Gözlem raporu</button>')+'</div>'+fdRolePanel(p))};
 const fdDealPlay=play;

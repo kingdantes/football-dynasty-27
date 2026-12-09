@@ -580,3 +580,11 @@ assert(run('fdScoutDiscover([scoutFixture(1,{club:2}),scoutFixture(2,{club:3}),s
 run(slice(contracts,'function fdRenewRoleChange(','function fdRenewPreview('));
 assert(run('(()=>{const p={club:1,fdTerm:{role:"rotation",bonus:50,release:2000},fdRoleTrack:{matches:[0]},fdTransferRequest:{active:true}};return fdRenewRoleChange(p,"keep")&&p.fdTransferRequest.active&&fdRenewRoleChange(p,"star")&&p.fdTerm.role==="star"&&p.fdTerm.bonus===50&&p.fdTerm.release===2000&&!p.fdRoleTrack&&!p.fdTransferRequest&&!fdRenewRoleChange(p,"invalid")})()'));
 console.log('Scouting market and budget limits plus contractual role changes passed');
+
+run(slice(contracts,'function fdTransferArchiveRows(','function fdTransferArchiveSet('));
+assert(run('(()=>{const rows=[{fee:100,fromId:2,toId:1,kind:"permanent"},{fee:200,fromId:1,toId:3,kind:"loan"},{fee:300,from:"Same",to:"Other"}],raw=JSON.stringify(rows),c={id:1};return fdTransferArchiveRows(rows,c,{direction:"all",kind:"all",sort:"fee"})[0].type==="legacy"&&fdTransferArchiveRows(rows,c,{direction:"in",kind:"all"}).length===1&&fdTransferArchiveRows(rows,c,{direction:"out",kind:"loan"})[0].fee===200&&JSON.stringify(rows)===raw})()'));
+run(slice(contracts,'function fdReleaseEvaluation(','function fdReleaseDialog('));
+assert(run('(()=>{const p={id:1,club:2,wage:1000,contract:1,pos:"ST"},team=[p,...Array.from({length:16},(_,i)=>({id:i+2,pos:i===0?"GK":"ST"}))],c={id:2,cash:100000,revenue:100000},raw=JSON.stringify(team),q=fdReleaseEvaluation(p,c,team,{},27);return q.ok&&q.cost===6000&&q.months===6&&!fdReleaseEvaluation(p,c,team.slice(0,16),{},27).ok&&!fdReleaseEvaluation(p,c,team,{loans:[{player:1}]},27).ok&&!fdReleaseEvaluation(p,{...c,cash:1000},team,{},27).ok&&JSON.stringify(team)===raw})()'));
+run(slice(contracts,'function fdTransferWindowInfo(','function fdTransferWindowPanel('));
+assert(run('fdTransferWindowInfo(8).open&&fdTransferWindowInfo(8).remaining===0&&!fdTransferWindowInfo(9).open&&fdTransferWindowInfo(9).next===24&&fdTransferWindowInfo(52).open&&fdTransferWindowInfo(53)===null'));
+console.log('Transfer archive identity, compensated release safeguards and transfer calendar passed');
