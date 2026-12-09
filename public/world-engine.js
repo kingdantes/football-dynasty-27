@@ -177,7 +177,7 @@ newGame=function(){
  save=()=>{};render=()=>{};
  try{oldNewGame()}finally{window.fdCreatingReal=false;save=oldSave;render=oldRender}
  if(!S)return;
- S.worldVersion=5;S.leagueConfig=activeWorld.map(l=>[l.country,l.tier,l.name]);S.dataRelease=sourceWorld.asOf;S.worldMode='max';
+ S.worldVersion=5;S.leagueConfig=activeWorld.map(l=>[l.country,l.tier,l.name]);S.dataRelease=sourceWorld.asOf;S.worldMode='max';S.fdRecruitPolicy=1;
  save();render();
 };
 valid=function(x){
@@ -222,7 +222,7 @@ function sourceCatalog(){
 const oldWorld=world;
 world=function(){return oldWorld()+sourceCatalog()};
 const oldFinance=finance;
-finance=function(){const c=me();if(!c)return oldFinance();return oldFinance()+'<div class="card"><h3>Kulüp bilgileri</h3><p>'+esc(c.stadium||'Stadyum bilgisi yok')+' · '+esc(c.city||'')+'</p><p>Kaynak başlangıç teknik direktörü: '+esc(c.initialCoach||'Bilinmiyor')+'</p><p>'+crest(c)+'</p>'+facilityPanel(c)+'</div>'};
+finance=function(){const c=me();if(!c)return oldFinance();return oldFinance()+'<div class="card"><h3>Kulüp bilgileri</h3><p>'+esc(c.stadium||'Stadyum bilgisi yok')+' · '+esc(c.city||'')+'</p><p>Kaynak başlangıç teknik direktörü: '+esc(c.initialCoach||'Bilinmiyor')+'</p><p>'+crest(c)+'</p>'+facilityPanel(c)+'</div>'+fdRecruitPolicyPanel(c)};
 // Read-only player dossier. No re-rating, no additional save fields.
 function fdProfileAttributeRows(p,group){
  return (attrGroups[group]||[]).map(name=>{const raw=p.attrs?.[name],value=typeof raw==='number'&&Number.isFinite(raw)&&raw>=1&&raw<=20?raw:null;return {name,value}});
@@ -281,6 +281,41 @@ function fdRecruitSellerSafe(p,minimumSize){
  const keep=p.pos==='GK'?2:Math.max(1,POS.filter(x=>x===p.pos).length);
  return team.filter(x=>x.pos===p.pos).length>keep;
 }
+// The optional solo policy protects cash and recurrent commitments without changing transfer accounting.
+function fdRecruitFinancialPlan(c,payroll,staff=0,loan=0,installments=0){
+ const q=fdEconomyForecast(c,payroll,staff,loan,installments),revenue=Math.max(1,c.revenue||0);
+ const pressure=q.net<0||q.debtRatio>=1.2||c.cash<q.reserve||payroll/revenue>=.62;
+ const growth=!pressure&&q.net>=revenue*.15&&q.debtRatio<.6&&c.cash>=q.reserve+revenue*.08;
+ const mode=pressure?'cautious':growth?'growth':'balanced';
+ // Preserve existing statutory game limit and a buffer for recurring expenses.
+ const wageHeadroom=Math.max(0,Math.min(revenue*.70-payroll,q.net*(mode==='growth'?.75:mode==='balanced'?.55:.30)));
+ const cashHeadroom=Math.max(0,Math.min(c.budget,c.cash-q.reserve));
+ return {mode,q,revenue,wageHeadroom,cashHeadroom,feeLimit:Math.min(cashHeadroom,revenue*(mode==='growth'?.18:mode==='balanced'?.10:.035))};
+}
+function fdRecruitPlanAllows(plan,fee,wage){
+ if(!Number.isFinite(fee)||!Number.isFinite(wage)||fee<0||wage<800)return false;
+ // New recurring wages raise the six-week reserve; retain it after paying the fee.
+ return wage*12<=plan.wageHeadroom&&fee<=plan.feeLimit&&fee+wage*12*6/52<=plan.cashHeadroom;
+}
+function fdRecruitPlanBonus(plan,p,need){
+ if(!plan)return 0;
+ const upside=Math.max(0,(p.potential??p.ability)-p.ability),gain=p.ability-need.baseline;
+ return plan.mode==='cautious'?(need.missing?4:0)+gain*.15-(p.age>29?3:0):plan.mode==='growth'?Math.min(8,upside*.35)+(p.age<=23?2:0):0;
+}
+function fdRecruitPolicyActive(s){return !!s&&!s.fdShared&&s.worldVersion===5&&s.fdRecruitPolicy===1}
+function fdRecruitPlanFor(c,deals){
+ const o=fdEconomyObligations(c,deals,playerById),staff=(c.fdStaff||[]).reduce((n,p)=>n+p.wage*12,0);
+ return fdRecruitFinancialPlan(c,salaryTotal(c),staff,o.loan,o.installments);
+}
+function fdRecruitPolicySet(enabled){
+ if(!S||S.fdShared||S.worldVersion!==5||!me()||S.manager.retired)return;
+ S.fdRecruitPolicy=enabled?1:0;commit(enabled?'Dünya AI mali stratejisi etkin.':'Önceki AI transfer politikası etkin.');
+}
+function fdRecruitPolicyPanel(c){
+ if(!S||S.fdShared||S.worldVersion!==5)return '';
+ const p=fdRecruitPlanFor(c,S.fdDeals),active=fdRecruitPolicyActive(S),labels={cautious:'Tasarruf',balanced:'Dengeli',growth:'Büyüme'};
+ return '<div class="card"><div class="fd-elite-eyebrow">DÜNYA EKONOMİSİ</div><h3>AI kulüp transfer stratejileri</h3><p>'+ (active?'Etkin':'Kapalı · önceki davranış korunuyor')+' · Bu ayar yalnızca yapay zekâ kulüplerinin yeni transfer kararlarını etkiler; sizin transfer limitiniz değişmez.</p><div class="cards">'+metric('Kulübünün örnek stratejisi',labels[p.mode])+metric('Örnek bonservis üst sınırı',money(p.feeLimit))+metric('Yeni yıllık maaş alanı',money(p.wageHeadroom))+'</div><p class="muted">Tahmini 12 aylık mali denge, borç, maaşlar, kiralık ödemeler ve taksitler kullanılır. Kulüplerin gerçek finansal raporu veya UEFA kuralı değildir.</p><button onclick="fdRecruitPolicySet('+(!active)+')">'+(active?'Önceki politikaya dön':'Mali stratejiyi etkinleştir')+'</button></div>';
+}
 // Maintain the same exact ranking with a bounded shortlist rather than sorting the entire market.
 function fdRecruitCompare(a,b){return b.score-a.score||a.fee-b.fee||a.p.id-b.p.id}
 function fdRecruitShortlist(list,item,limit=48){
@@ -297,6 +332,8 @@ function fdRecruitTurn(human,chance,canAfford,minimumSize){
   if(human.has(buyer.id)||buyer.ban||Math.random()>chance)continue;
   const team=roster(buyer.id),reserved=deals.pre.filter(x=>x.buyer===buyer.id).length;
   if(team.length+reserved>=28)continue;
+  const plan=fdRecruitPolicyActive(S)?fdRecruitPlanFor(buyer,deals):null;
+  if(plan&&plan.wageHeadroom<800*12)continue;
   const needs=fdRecruitPositions.map(pos=>fdRecruitNeed(buyer,team,pos));
   let options=[],sellerCache=new Map();
   const safe=p=>{if(!p.club)return true;const key=p.club+':'+p.pos;if(!sellerCache.has(key))sellerCache.set(key,fdRecruitSellerSafe(p,minimumSize));return sellerCache.get(key)};
@@ -305,7 +342,8 @@ function fdRecruitTurn(human,chance,canAfford,minimumSize){
     if(p.club===buyer.id||human.has(p.club)||p.ability<need.minimum||(!need.missing&&p.ability<need.baseline+2))continue;
     const fee=asking(p),wage=Math.max(800,Math.round(p.wage*1.2/100)*100);
     if(!Number.isFinite(fee)||fee<0||!Number.isFinite(wage)||fee>buyer.budget||fee>buyer.cash||wage*12>buyer.revenue*.70||!safe(p))continue;
-    const score=fdRecruitScore(buyer,p,need,fee,wage);
+    if(plan&&!fdRecruitPlanAllows(plan,fee,wage))continue;
+    const score=fdRecruitScore(buyer,p,need,fee,wage)+fdRecruitPlanBonus(plan,p,need);
     if(score>0)fdRecruitShortlist(options,{p,fee,wage,score});
    }
   }
