@@ -357,3 +357,7 @@ Separate candidate branch based on roster candidate 2e4948d7; prior tests are no
 - Correct isolated renewal-role test dependency loading (actual role map and term helper from contracts.js; both prior CI failures reported missing role map). Release now also respects explicit sale protection and checks roster membership; invalid compensation preview cannot show undefined values. Retest requested by candidate branch push.
 
 - Integrated multi-system candidate: bounded back/forward and recent page navigation, six device-local favorites; nonmutating financial scenario calculator with reserve/budget and wage ratio checks; season ledger cash movement breakdown; actual optimizer-based match preparation and squad availability warnings; last 5/10 recorded match trend and xG availability; live tactical advice with explicit confirmation, using score/time/manpower/xG. Responsive UI and regression coverage added in nine files. No audio, no new required save schema. New candidate not deployed until integrated tests pass.
+
+## Release v2.9.0
+
+- Tested candidate 38207624303b0f855d347dfc9f67ec95f6390eaf: full world/tactics 48329520019 and online league 48329520037 both succeeded. Release contains version label and documentation changes only. Consolidates previous gameplay, scouting, contract, transfer, navigation, finance and match analysis improvements. Subsequent matchday, development and tournament candidates excluded pending full validation. Firebase deployment must pass its existing checks.
