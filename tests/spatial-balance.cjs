@@ -3,8 +3,9 @@
 const F=require('../public/spatial-engine.js'),assert=require('node:assert/strict');
 const skills=['passing','finishing','composure','decision','vision','control','dribbling','tackling','anticipation','positioning','acceleration','workrate','heading','setpiece','strength','balance'];
 function team(id,home,level,press='normal',build='mixed'){return {id,press,build,autoTactics:true,players:['GK','LB','CB','CB','RB','DM','CM','AM','LW','RW','ST'].map((pos,i)=>({id:id*100+i,pos,x:home?[6,23,20,20,23,35,43,54,62,62,70][i]:105-[6,23,20,20,23,35,43,54,62,62,70][i],y:[34,10,24,44,58,34,22,42,8,60,34][i],fitness:95,ability:level*5,...Object.fromEntries(skills.map(k=>[k,level]))}))}}
+const seeds=process.argv.includes('--holdout')?[23,111,808]:[7,42,219];
 const scenarios=[['equal',13,13,'normal','mixed'],['smallGap',15,12,'normal','mixed'],['largeGap',17,8,'normal','mixed'],['press',13,13,'high','mixed'],['direct',13,13,'normal','direct']],rows=[];
-for(const [name,a,b,press,build] of scenarios)for(const seed of [7,42,219]){
+for(const [name,a,b,press,build] of scenarios)for(const seed of seeds){
  const g=F.create([team(1,true,a,press,build),team(2,false,b)],seed,{addedTime:true});
  while(!g.finished&&g.tick<33000){F.step(g);if(g.halfTime)F.resume(g)}
  assert(g.finished);for(let team=0;team<2;team++){const q=g.stats[team],p=F.performanceReport(g,team);assert(q.assists<=q.goals&&q.keyPasses<=q.shots&&q.throughCompleted<=q.throughBalls&&q.xa<=q.xg+1e-7);for(const k of ['assists','keyPasses','throughBalls','throughCompleted','cutbacks'])assert.equal(p.reduce((n,r)=>n+r[k],0),q[k]);assert(Math.abs(p.reduce((n,r)=>n+r.xa,0)-q.xa)<1e-7)}assert(g.stats.every(q=>q.completed<=q.passes&&q.onTarget<=q.shots));
