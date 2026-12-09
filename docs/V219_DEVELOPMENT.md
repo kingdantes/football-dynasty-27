@@ -115,3 +115,6 @@ An opt-in live cup button opens a knockout session from the current draw only if
 
 ### Save compatibility and extra-time report analytics
 Keep codec v1 unchanged; mark physical reports with engineModel and duration while legacy reports retain 90-minute behavior. Shot analytics now retain minutes 91–120, extend cumulative chart and 15-minute intervals, distinguish physical shot coordinates from estimated legacy coordinates and show saved penalties as saves. Synthetic mixed old/new career fixture passes actual codec roundtrip and integrity, report analytics and prior career integration tests. No cloud upload, real user save migration or browser validation performed. No deployment.
+
+### Multi-season integration regression
+Two synthetic mini-seasons with persistent player statistics, six league fixtures and two cups each; real result writer, cup table restoration, codec round-trip, no fallback. Spatial mini-season regression: [{"year":2027,"league":6,"cups":2,"goals":18,"points":10,"extraTime":0,"shootouts":0},{"year":2028,"league":6,"cups":2,"goals":12,"points":7,"extraTime":0,"shootouts":0}]. Synthetic fixtures do not simulate full transfer/economy/season rollover. CI enables spatial manager fixtures in existing two full world seasons and runs engine regressions; full-world run not yet verified. No deployment.
