@@ -134,3 +134,6 @@ console.log('Spatial knockout: 90/105/120-minute periods, league draw, separate 
 // A deliberate pass toward the end line brakes into its receiving area.
 const delivery=F.create(input,721);for(const p of delivery.players){p.x=20;p.y=5;p.vx=p.vy=0}const deliverer=delivery.players.find(p=>p.team===0&&p.pos==='ST');deliverer.x=93;deliverer.y=34;F.kick(delivery,deliverer,104,34,'pass','0:108');for(let i=0;i<14&&!delivery.restart;i++)F.step(delivery);assert.equal(delivery.score[0],0);assert(delivery.ball.x<=105);assert(delivery.stats[0].completed<=delivery.stats[0].passes);
 console.log('Spatial passing: controlled receiving-zone braking and valid pass counts passed');
+
+// Contact risk is lower in the box, without disabling penalties or hard-tackle differentiation.
+const riskPlayer={dribbling:13,tackling:13};for(const style of ['easy','normal','hard']){assert(F.contactFoulRisk(riskPlayer,riskPlayer,style,true)>0);assert(F.contactFoulRisk(riskPlayer,riskPlayer,style,true)<F.contactFoulRisk(riskPlayer,riskPlayer,style,false))}assert(F.contactFoulRisk(riskPlayer,riskPlayer,'hard',true)>F.contactFoulRisk(riskPlayer,riskPlayer,'normal',true));assert(F.contactFoulRisk(riskPlayer,riskPlayer,'normal',true)>F.contactFoulRisk(riskPlayer,riskPlayer,'easy',true));console.log('Spatial contact calibration passed');
