@@ -183,6 +183,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.getByRole('button',{name:'Filtreleri temizle',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),50);
  await page.getByRole('button',{name:'Teklif yap',exact:true}).first().click();assert(await page.locator('#fdDealType').isVisible());assert(await page.locator('#fdDeferred').isVisible());await page.getByRole('button',{name:'Öneriyi forma uygula',exact:true}).click();assert(Number(await page.locator('#fdAgent').inputValue())>0);
  assert.equal(await page.locator('.fd-agent-packages article').count(),3);
+ assert(await page.locator('#fdRacePanel').isVisible());
+ const watchBefore=await page.evaluate(()=>JSON.stringify(S.fdRace?.bids||[]));
+ await page.getByRole('button',{name:'Rekabeti takip et',exact:true}).click();
+ assert((await page.locator('#fdRaceStatus').textContent()).includes('Takip açık'));
+ assert.equal(await page.evaluate(()=>JSON.stringify(S.fdRace.bids)),watchBefore);
+ await page.getByRole('button',{name:'Rekabet takibini bırak',exact:true}).click();
+ assert((await page.locator('#fdRaceStatus').textContent()).includes('Takip kapalı'));
  const agentBefore=await page.evaluate(()=>JSON.stringify(S));
  await page.locator('.fd-agent-packages article').nth(1).getByRole('button',{name:'Bu şartları uygula',exact:true}).click();
  assert((await page.locator('#fdAgentPackageStatus').textContent()).includes('Henüz teklif gönderilmedi'));

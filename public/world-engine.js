@@ -359,11 +359,14 @@ function fdRecruitShortlist(list,item,limit=48){
 }
 function fdRecruitTurn(human,chance,canAfford,minimumSize){
  const deals=fdContracts(),locked=new Set([...deals.pre,...deals.loans].map(x=>x.player));
+ const race=typeof fdRaceData==='function'?fdRaceData(S):null,when=S.year*52+S.week;
+ const resolved=race?fdRaceRunDue(race,when,playerById,club,(p,b,q)=>fdRaceValid(p,b,q,human,deals,canAfford,minimumSize),(p,b,q)=>{move(p,b,q.fee,q.wage,3);log(p.name+' için transfer yarışını '+b.name+' kazandı.')}):null;
+ if(race){race.watch=race.watch.filter(id=>{const p=playerById(id);return p&&p.club!==S.manager.club}).slice(0,8);for(const id of resolved.players)locked.add(id)}
  const byPos=new Map();
  for(const p of S.players){if(!fdRecruitPositions.includes(p.pos)||locked.has(p.id)||p.age>30||!Number.isFinite(p.ability))continue;if(!byPos.has(p.pos))byPos.set(p.pos,[]);byPos.get(p.pos).push(p)}
  // Stable traversal and tie-breaks preserve the shared world's seeded simulation.
  for(const buyer of S.clubs){
-  if(human.has(buyer.id)||buyer.ban||Math.random()>chance)continue;
+  if(human.has(buyer.id)||buyer.ban||resolved?.buyers.has(buyer.id)||Math.random()>chance)continue;
   const team=roster(buyer.id),reserved=deals.pre.filter(x=>x.buyer===buyer.id).length;
   if(team.length+reserved>=28)continue;
   const plan=fdRecruitPolicyActive(S)?fdRecruitPlanFor(buyer,deals):null;
@@ -384,6 +387,11 @@ function fdRecruitTurn(human,chance,canAfford,minimumSize){
   // Exact top 48, with the original deterministic score, fee and ID tie-breaks.
   for(const {p,fee,wage} of options){
    if(!fdRecruitSellerSafe(p,minimumSize)||!canAfford(buyer,fee,wage)||willingness(p,buyer,wage)<52)continue;
+   if(race&&race.watch.includes(p.id)){
+    if(fdRaceBidAdd(race,p,buyer,fee,wage,when))break;
+    // Do not bypass the already-open tender with an immediate transfer.
+    if(race.bids.some(q=>q.player===p.id))continue;
+   }
    move(p,buyer,fee,wage,3);locked.add(p.id);
    // A player may not be bought and immediately resold by another AI club this week.
    const pool=byPos.get(p.pos);const index=pool.indexOf(p);if(index>=0)pool.splice(index,1);

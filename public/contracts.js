@@ -144,7 +144,7 @@ function fdEvaluate(p,c,t){
  let roleBoost={star:8,starter:4,rotation:0,prospect:-2,backup:-6}[t.role];
  let interest=fdDealWillingness(p,c,t.type==='loan'?p.wage:t.wage)+roleBoost+Math.min(6,t.agent/Math.max(1,p.wage*12)*5);
  if(interest<52||t.type!=='loan'&&t.wage<p.wage*.9||t.type==='loan'&&t.wage<p.wage*.35)return 'Oyuncu veya temsilcisi sportif rolü ve maaş teklifini yetersiz buldu.';
- return '';
+ return !S.fdShared&&typeof fdRaceOfferReason==='function'?fdRaceOfferReason(p,c,t):'';
 }
 function fdPreviewDeal(id){let p=playerById(id),c=me(),t=fdReadDeal(),reason=fdEvaluate(p,c,t);$('offerResult').textContent=reason||'Koşullar anlaşmaya uygun. Tahmini maliyet '+money(t.fee+t.deferred+t.agent+t.wage*12*t.years)+'.';}
 function fdApplyDeal(p,c,t){

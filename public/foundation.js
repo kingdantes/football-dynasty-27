@@ -1701,6 +1701,70 @@ function fdCompletionAgentPanel(p){
 const fdCompletionAgentBefore=offerDialog;
 offerDialog=function(id){fdCompletionAgentBefore(id);const p=playerById(id),c=me();if(p&&c&&p.club!==c.id&&!S.fdShared&&$('fdDealType'))$('modalContent').insertAdjacentHTML('beforeend',fdCompletionAgentPanel(p))};
 
+
+/* Optional tracked negotiations. Actual AI recruitment selections create one-turn rival bids. */
+function fdRaceData(s,create=false){
+ if(!s||s.fdShared||s.worldVersion!==5)return null;
+ if(s.fdRace)return s.fdRace.version===1&&Array.isArray(s.fdRace.watch)&&Array.isArray(s.fdRace.bids)?s.fdRace:null;
+ return create?(s.fdRace={version:1,watch:[],bids:[]}):null;
+}
+function fdRaceBidAdd(x,p,buyer,fee,wage,when){
+ if(!x||!x.watch.includes(p.id)||!Number.isSafeInteger(when)||!Number.isSafeInteger(buyer.id)||buyer.id===p.club||!Number.isFinite(fee)||fee<0||!Number.isFinite(wage)||wage<800||x.bids.length>=24||x.bids.some(q=>q.buyer===buyer.id)||x.bids.filter(q=>q.player===p.id).length>=3)return false;
+ x.bids.push({player:p.id,seller:p.club,buyer:buyer.id,fee,wage,when});return true;
+}
+function fdRaceDue(x,when){
+ return (x?.bids||[]).filter(q=>q.when===when-1).slice().sort((a,b)=>b.fee-a.fee||b.wage-a.wage||a.buyer-b.buyer||a.player-b.player);
+}
+function fdRaceRunDue(x,when,find,findClub,valid,apply){
+ const buyers=new Set(),players=new Set();
+ if(!x)return {buyers,players};
+ for(const q of fdRaceDue(x,when)){
+  const p=find(q.player),b=findClub(q.buyer);
+  if(!p||!b||p.club!==q.seller||buyers.has(b.id)||players.has(p.id)||!valid(p,b,q))continue;
+  apply(p,b,q);buyers.add(b.id);players.add(p.id);
+ }
+ x.bids=[];return {buyers,players};
+}
+function fdRaceValid(p,b,q,human,deals,canAfford,minimum){
+ if(!p||!b||p.club!==q.seller||human.has(p.club)||human.has(b.id)||b.id===p.club||b.ban||!Number.isFinite(q.fee)||q.fee<0||!Number.isFinite(q.wage)||q.wage<800||[...deals.pre,...deals.loans].some(d=>d.player===p.id)||!fdRecruitSellerSafe(p,minimum))return false;
+ const team=roster(b.id),reserved=deals.pre.filter(d=>d.buyer===b.id).length;
+ if(team.length+reserved>=28||!canAfford(b,q.fee,q.wage)||willingness(p,b,q.wage)<52||q.fee<asking(p)*.95)return false;
+ const need=fdRecruitNeed(b,team,p.pos);
+ if(p.ability<need.minimum||!need.missing&&p.ability<need.baseline+2)return false;
+ return !fdRecruitPolicyActive(S)||fdRecruitPlanAllows(fdRecruitPlanFor(b,deals),q.fee,q.wage);
+}
+function fdRaceCurrent(p,c){
+ const x=fdRaceData(S),when=S.year*52+S.week;
+ if(!x||!p||!c||!isWindow()||p.club===c.id)return [];
+ const deals=S.fdDeals||{pre:[],loans:[]};
+ return fdRaceDue(x,when).filter(q=>q.player===p.id&&fdRaceValid(p,club(q.buyer),q,new Set([c.id]),deals,affordable,17));
+}
+function fdRaceOfferReason(p,c,t){
+ if(t.type!=='permanent')return '';
+ const rivals=fdRaceCurrent(p,c);if(!rivals.length)return '';
+ const highest=Math.max(...rivals.map(q=>q.fee)),release=fdTerm(p).release;
+ if(p.club&&!(release>0&&t.fee>=release)&&t.fee+t.deferred*.92<highest)return 'Rakip kulübün geçerli bonservis teklifini karşılamalısın: '+money(highest)+'.';
+ // The player compares current interest, not wages in isolation.
+ const rivalInterest=Math.max(...rivals.map(q=>willingness(p,club(q.buyer),q.wage)));
+ const own=fdDealWillingness(p,c,t.wage)+({star:8,starter:4,rotation:0,prospect:-2,backup:-6}[t.role]||0)+Math.min(6,t.agent/Math.max(1,p.wage*12)*5);
+ return own<rivalInterest?'Oyuncu rakip kulübün şartlarını daha çekici buluyor. Maaş ve rol teklifini değerlendir.':'';
+}
+function fdRaceToggle(id){
+ const p=playerById(id),c=me();if(!p||!c||p.club===c.id||S.manager.retired||S.fdShared||fdEliteBlocked())return;
+ const x=fdRaceData(S,true);if(!x)return;
+ if(x.watch.includes(id))x.watch=x.watch.filter(v=>v!==id);
+ else {if(x.watch.length>=8){$('fdRaceStatus').textContent='En fazla sekiz hedef takip edilebilir.';return}x.watch.push(id)}
+ // Already issued AI bids remain valid even when the user stops tracking.
+ save();const n=$('fdRacePanel');if(n)n.outerHTML=fdRacePanel(p,c);
+}
+function fdRacePanel(p,c){
+ const x=fdRaceData(S);if(S.fdShared||S.worldVersion!==5)return '';
+ const watched=!!x?.watch.includes(p.id),rows=fdRaceCurrent(p,c);
+ return '<section class="card" id="fdRacePanel"><div class="fd-kicker">TRANSFER REKABETİ</div><h3>Rakip kulüp teklifleri</h3><p>Takip edilen hedefi AI kulübü kendi transfer sıralamasında gerçekten seçerse, bir sonraki haftaya kadar geçerli rakip teklif oluşur. İlerlediğinde rakip, mali ve sportif şartlar hâlâ uygunsa oyuncuyu alabilir. Takip tek başına teklif üretmez.</p><button onclick="fdRaceToggle('+p.id+')">'+(watched?'Rekabet takibini bırak':'Rekabeti takip et')+'</button><p id="fdRaceStatus" role="status">'+(watched?'Takip açık.':'Takip kapalı.')+'</p>'+(rows.length?table(['Rakip kulüp','Bonservis','Aylık maaş'],rows.map(q=>({cells:[esc(club(q.buyer)?.name||'—'),money(q.fee),money(q.wage)]}))):'<p>Şu an doğrulanmış rakip teklif yok.</p>')+'<small>Takibi bırakmak verilmiş teklifi iptal etmez. Kiralık ve ön sözleşme mevcut ayrı kurallarına tabidir.</small></section>';
+}
+const fdRaceOfferBefore=offerDialog;
+offerDialog=function(id){fdRaceOfferBefore(id);const p=playerById(id),c=me();if(p&&c&&p.club!==c.id&&!S.fdShared&&$('fdDealType'))$('modalContent').insertAdjacentHTML('beforeend',fdRacePanel(p,c))};
+
 // Stable item IDs track the original grouped list, not invented completion percentages.
 // Audio is excluded by the manager's explicit silent-game requirement.
 function fdCompletionItems(systems){
