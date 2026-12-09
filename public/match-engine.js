@@ -65,7 +65,7 @@ function fdRecordShot(m,s,p,creator,kind,quality,on,goal){
  if(creator&&creator.id!==p.id)creator.xa=(creator.xa||0)+q;
  if(!m.sides.some(z=>z.mine))return;
  const log=m.shotLog||(m.shotLog=[]);if(log.length>=160){m.shotsTruncated=true;return}
- log.push({minute:m.minute,team:s.id,player:p.name,creator:creator&&creator.id!==p.id?creator.name:'',kind,xg:q,on:!!on,goal:!!goal,...fdShotLocation(kind,q,p.id,m.minute,log.length)});
+ log.push({minute:m.minute,team:s.id,player:p.name,creator:creator&&creator.id!==p.id?creator.name:'',kind,xg:q,on:!!on,goal:!!goal,...(kind==='open'&&m.fdChain?.team===s.id&&m.fdChain.carrier===p.id&&!m.fdChain.turnover?fdChainShotLocation(s,m.fdChain):fdShotLocation(kind,q,p.id,m.minute,log.length))});
 }
 function fdMatchRating(x,goalDifference){
  const minutes=Math.max(0,Math.min(90,x.minutes||0));if(!minutes)return null;
@@ -226,7 +226,29 @@ function fdTelemetryPass(m,s,passer,active,index){
  let roll=(hash>>>0)/4294967296*candidates.reduce((n,q)=>n+q.w,0),receiver=candidates[candidates.length-1].p;
  for(const q of candidates){roll-=q.w;if(roll<0){receiver=q.p;break}}
  for(const p of [passer,receiver])if(!t.nodes[p.id])t.nodes[p.id]={name:p.name,pos:p.pos};
- const key=passer.id+':'+receiver.id;t.edges[key]=(t.edges[key]||0)+1;
+ const key=passer.id+':'+receiver.id;t.edges[key]=(t.edges[key]||0)+1;return receiver;
+}
+// A bounded possession sequence: the receiver of a completed pass becomes the next passer.
+function fdChainPasses(m,s,active,first,budget,random=Math.random){
+ const style=s.team?.build||'mixed',chain={team:s.id,carrier:first.id,creator:null,completed:0,attempts:0,turnover:false,links:[]};
+ let carrier=first;
+ const limit=Math.min(Math.max(0,budget),style==='short'?4:style==='direct'?2:3);
+ for(let i=0;i<limit&&active.length>1;i++){
+  chain.attempts++;s.passes=(s.passes||0)+1;carrier.passes=(carrier.passes||0)+1;
+  const accuracy=clamp(.65+((carrier.passing??10)-10)*.012+(style==='short'?.07:style==='direct'?-.08:0),.45,.95);
+  if(random()>=accuracy){chain.turnover=true;break}
+  const receiver=fdTelemetryPass(m,s,carrier,active,i);if(!receiver){chain.turnover=true;break}
+  s.completed=(s.completed||0)+1;carrier.completed=(carrier.completed||0)+1;
+  chain.completed++;chain.creator=carrier.id;chain.carrier=receiver.id;chain.links.push([carrier.id,receiver.id]);
+  carrier=receiver;
+  // A promising attacking recipient can end the buildup before another pass is attempted.
+  if(carrier.pos!=='GK'&&chain.completed>=1&&['ST','AM','LW','RW'].includes(s.slots[s.line.indexOf(carrier.id)]))break;
+ }
+ s.fdLastPasser=chain.creator;return chain;
+}
+function fdChainShotLocation(s,chain){
+ const slot=s.line.indexOf(chain.carrier),[x,y]=fdPitchXY(s,slot),nx=s.home?x:100-x,ny=s.home?y:100-y;
+ return {x:Math.round(clamp(68+(nx-50)*.55+Math.min(8,chain.completed*1.5),60,92)),y:Math.round(clamp(50+(ny-50)*.55,15,85))};
 }
 function fdTelemetryZones(m,attack){
  if(!m.telemetry)return;
@@ -246,12 +268,13 @@ function fdMinute(m){
  for(let s of m.sides)for(let p of fdActive(s)){p.minutes++;p.fitness=clamp(p.fitness-(s.instructions.press==='high'?.27:s.instructions.press==='low'?.13:.20)-(s.instructions.tempo==='high'?.055:0)-.12*(fdRoleEffect(s,p,'work')-1),20,100)}
  const advanced=!S.fdShared&&S.worldVersion===5,pa=advanced?fdTacticalProfile(a):null,pb=advanced?fdTacticalProfile(b):null,ea=advanced?fdTacticalEdge(pa,pb):null,eb=advanced?fdTacticalEdge(pb,pa):null;
  const share=clamp(.5+(ea?ea.possession-eb.possession:0)+(ap-bp)*.006+(a.home?.025:0)+(a.instructions.press==='high'?.02:0)-(b.instructions.press==='high'?.02:0),.24,.76);
- let attack=Math.random()<share?a:b,defend=attack===a?b:a;attack.possession++;fdTelemetryZones(m,attack);let offside=fdRoleMinute(m,attack,defend);if(m.interactive){const progress=attack.home?1:-1;m.visual={team:attack.id,x:clamp(50+progress*(9+Math.random()*24),5,95),y:12+Math.random()*76,kind:'possession'}}
+ let attack=Math.random()<share?a:b,defend=attack===a?b:a;attack.possession++;fdTelemetryZones(m,attack);m.fdChain=null;let offside=fdRoleMinute(m,attack,defend);const chain=m.fdChain;if(m.interactive){const progress=attack.home?1:-1;m.visual={team:attack.id,x:clamp(50+progress*(9+Math.random()*24),5,95),y:12+Math.random()*76,kind:'possession'};if(chain){const i=attack.line.indexOf(chain.carrier),[x,y]=fdPitchXY(attack,i);m.visual={team:attack.id,x,y,kind:chain.turnover?'turnover':'possession',carrier:chain.turnover?null:chain.carrier}}}
  let aa=attack===a?ap:bp,dd=attack===a?bp:ap;
  const edge=attack===a?ea:eb;
  let chance=clamp(.23+(edge?.chance||0)+(aa-dd)*.0025+(attack.tactic==='attack'?.045:attack.tactic==='defense'?-.04:0)+(attack.instructions.tempo==='high'?.035:attack.instructions.tempo==='low'?-.025:0)+(attack.instructions.width==='high'?.012:0)+(fdRoleChance(attack)-1)*.03-(fdRoleDefense(defend)-1)*.03+(attack.team?.build==='direct'?.015:0),.07,.46);
- if(!offside&&Math.random()<chance){
-  let attackers=fdActive(attack).filter(p=>p.pos!=='GK'),shooter=fdWeighted(attackers,p=>(['ST','LW','RW','AM'].includes(p.pos)?3:1)*(p.finishing+5)*fdRoleEffect(attack,p,'shot'));if(shooter){attack.shots++;shooter.shots=(shooter.shots||0)+1;if(m.interactive)m.visual={team:attack.id,x:attack.home?83:17,y:28+Math.random()*44,kind:'shot'};
+ const ready=chain?(!chain.turnover&&chain.completed>0&&attack.players[chain.carrier]?.pos!=='GK'):true;
+ if(!offside&&ready&&Math.random()<(chain?Math.min(.66,chance*1.65):chance)){
+  let attackers=fdActive(attack).filter(p=>p.pos!=='GK'),shooter=chain?attack.players[chain.carrier]:fdWeighted(attackers,p=>(['ST','LW','RW','AM'].includes(p.pos)?3:1)*(p.finishing+5)*fdRoleEffect(attack,p,'shot'));if(shooter){attack.shots++;shooter.shots=(shooter.shots||0)+1;if(m.interactive){m.visual={team:attack.id,x:attack.home?83:17,y:28+Math.random()*44,kind:'shot'};if(chain){const loc=fdChainShotLocation(attack,chain);m.visual={team:attack.id,x:attack.home?loc.x:100-loc.x,y:attack.home?loc.y:100-loc.y,kind:'shot',carrier:shooter.id}}}
    let keeper=fdActive(defend).find(p=>p.pos==='GK'),quality=clamp(.075+(edge?.quality||0)+(shooter.finishing-10)*.006+(aa-dd)*.0016+(keeper?-(keeper.ability-55)*.0007:.12)+Math.random()*.075,.025,.45);
    attack.xg+=quality;const creator=!S.fdShared?attack.players[attack.fdLastPasser]:null;const chanceCreator=creator&&creator.id!==shooter.id&&creator.pos!=='GK'&&!creator.red&&!creator.injury?creator:null;let goal=Math.random()<quality;
    let on=goal||Math.random()<.31;if(on){attack.onTarget++;shooter.onTarget=(shooter.onTarget||0)+1}if(on&&!goal&&keeper){defend.saves++;keeper.saves=(keeper.saves||0)+1}if(!S.fdShared)fdRecordShot(m,attack,shooter,chanceCreator,'open',quality,on,goal);
