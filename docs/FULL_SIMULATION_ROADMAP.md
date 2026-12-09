@@ -1,35 +1,21 @@
 # Football Dynasty 27 — Tam Simülasyon Yol Haritası
 
-Hedef: Listedeki tüm sistemlerin en ince detayına kadar uygulanması.
-Geliştirme tamamen AI tarafından yapılacak, kullanıcı sadece oynayacak.
+## Durum (tek seferde eklenen katmanlar)
 
-## Öncelik Sırası
+### Eklenen modüller
+- player-psychology.js — Kişilik, moral, maç/gelişim etkisi, profil paneli
+- academy-depth.js — Genç oyuncu üretimi
+- transfer-dynamics.js — Transfer talebi ve pazarlık modifier’ları
+- squad-intelligence.js — Moral/form/kişilik ağırlıklı kadro skoru
+- media-fans.js — Taraftar memnuniyeti ve haber şablonları
+- club-ai.js — AI kulüp karar iskeleti
+- finance-depth.js — Projeksiyon ve finansal sağlık
 
-### Faz 1 — Oyuncu Çekirdeği
-- [x] Kışilik ve moral temel sistemi
-- [x] Maç performansına psikoloji etkisi (modifier)
-- [x] Gelişim modifier'ı (profesyonellik + moral)
-- [ ] Haftalık tick entegrasyonu (oynama süresi → moral)
-- [ ] Oyuncu profilinde kişilik ve moral gösterimi
-- [ ] Kadro seçiminde moral/kişilik ağırlığı
+### Sonraki entegrasyon adımları
+1. index.html içine script tag’leri eklemek
+2. Haftalık döngüde fdWeeklyPsychologyTick çağrısı
+3. Oyuncu profiline fdPsychologyPanelHTML eklemek
+4. Mevcut autoLineup / choose fonksiyonlarına fdSquadScore bağlamak
+5. Transfer ekranına talep ve pazarlık modifier kullanmak
 
-### Faz 2 — Kadro ve Maç
-- [ ] Akıllı kadro seçimi
-- [ ] Canlı maçta moral değişimleri
-- [ ] İlişki ve kimya etkisi
-
-### Faz 3 — Transfer ve Sözleşme
-- [ ] Transfer talepleri
-- [ ] Kişiliğe göre pazarlık
-
-### Faz 4 — Kulüp ve Dünya
-- [ ] Altyapı ve nesiller
-- [ ] AI davranışları
-- [ ] Finansal denge
-- [ ] Medya / taraftar
-
-### Faz 5 — Cilalama
-- [ ] 50 sezon testleri
-- [ ] UI iyileştirmeleri
-
-Son güncelleme: Psikoloji entegrasyon katmanı eklendi.
+Tüm modüller window üzerinden erişilebilir ve geriye uyumlu tasarlandı.
