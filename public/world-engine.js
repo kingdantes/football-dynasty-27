@@ -432,7 +432,9 @@ function fdRecruitPlanAllows(plan,fee,wage){
 function fdRecruitPlanBonus(plan,p,need){
  if(!plan)return 0;
  const upside=Math.max(0,(p.potential??p.ability)-p.ability),gain=p.ability-need.baseline;
- return plan.mode==='cautious'?(need.missing?4:0)+gain*.15-(p.age>29?3:0):plan.mode==='growth'?Math.min(8,upside*.35)+(p.age<=23?2:0):0;
+ const immediate=need.missing?Math.max(0,Math.min(5,gain*.25)):0;
+ const readiness=p.injury>0?-Math.min(8,2+p.injury*.5):0;
+ return (plan.mode==='cautious'?(need.missing?4:0)+gain*.15-(p.age>29?3:0):plan.mode==='growth'?Math.min(8,upside*.35)+(p.age<=23?2:0):0)+immediate+readiness;
 }
 function fdRecruitPolicyActive(s){return !!s&&!s.fdShared&&s.worldVersion===5&&s.fdRecruitPolicy===1}
 function fdRecruitPlanFor(c,deals){
