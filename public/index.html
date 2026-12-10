@@ -589,10 +589,15 @@ function fdEconomyObligations(c,deals,find){
 function fdEconomyCloseWorld(){
  for(const c of S.clubs){const o=fdEconomyObligations(c,S.fdDeals,playerById);fdEconomyClose(c,salaryTotal(c),(c.fdStaff||[]).reduce((n,p)=>n+p.wage*12,0),o.loan,o.installments)}
 }
+function fdFinanceRisk(c,q){
+ const revenue=Math.max(1,c.revenue||0),ratio=q.payroll/revenue,coverage=c.cash/Math.max(1,q.reserve);
+ return {ratio,coverage,flags:[...(ratio>=.70?['Maaş sınırı aşıldı veya sınırda']:ratio>=.60?['Maaş sınırına yaklaşılıyor']:[]),...(q.debtRatio>=1.9?['Borç sınırı aşıldı veya sınırda']:q.debtRatio>=1.5?['Borç riski yüksek']:[]),...(coverage<1?['Nakit rezervi yetersiz']:[]),...(q.net<0?['12 aylık açık bekleniyor']:[])]};
+}
 function fdEconomyPanel(c,payroll,staff,loan,installments){
  const q=fdEconomyForecast(c,payroll,staff,loan,installments);
+ const risk=fdFinanceRisk(c,q);
  const rows=[['Yayın hakları',q.broadcast],['Sponsorluk',q.sponsor],['Maç günü',q.gate],['Ticari gelir',q.commercial],['Oyuncu ve menajer maaşları',-q.payroll],['Teknik ekip',-q.staff],['Kiralık maaş payı',-q.loan],['İşletme giderleri',-q.operating],['Faiz',-q.interest],['Kalan transfer taksitleri',-q.installments]];
- return '<div class="card"><h3>Finansal görünüm · 12 ay</h3><p class="muted">Oyun içi projeksiyon: yayın sabit; sponsorluk, maç günü ve ticari gelir sportif performans, itibar ve taraftar desteğiyle değişir. Gelirler haftalık tahakkuk eder; ticari yönetim etkinse sabit sponsorluk sözleşmesi ve tahmini kapasite/bilet modeli ilgili kalemlerin yerine geçer. Gerçek bilet satış adedi değildir. Kupalar ve yeni transferler dahil değildir.</p><div class="cards">'+metric('Tahmini gelir',money(q.total))+metric('Tahmini bakiye',money(q.net),q.net<0?'bad':'good')+metric('Nakit güvenlik rezervi',money(q.reserve))+metric('Borç / gelir',q.debtRatio.toFixed(2)+'x')+'</div>'+table(['Yıllık tahmin','Tutar'],rows.map(([k,v])=>({cells:[k,money(v)]})))+'<small>Nakit fazlası, transfer bütçesi ve rezerv korunduktan sonra sınırlı ölçüde otomatik borç azaltımına ayrılır.</small></div>';
+ return '<div class="card"><h3>Finansal görünüm · 12 ay</h3><p class="muted">Oyun içi projeksiyon: yayın sabit; sponsorluk, maç günü ve ticari gelir sportif performans, itibar ve taraftar desteğiyle değişir. Gelirler haftalık tahakkuk eder; ticari yönetim etkinse sabit sponsorluk sözleşmesi ve tahmini kapasite/bilet modeli ilgili kalemlerin yerine geçer. Gerçek bilet satış adedi değildir. Kupalar ve yeni transferler dahil değildir.</p><div class="cards">'+metric('Tahmini gelir',money(q.total))+metric('Tahmini bakiye',money(q.net),q.net<0?'bad':'good')+metric('Nakit güvenlik rezervi',money(q.reserve))+metric('Borç / gelir',q.debtRatio.toFixed(2)+'x')+'</div><div class="notice"><strong>Mali risk göstergeleri</strong><p>Maaş / referans gelir: %'+Math.round(risk.ratio*100)+' · Nakit / rezerv: '+risk.coverage.toFixed(2)+'x</p><p>'+esc(risk.flags.join(' · ')||'Belirlenen risk eşikleri aşılmadı.')+'</p></div>'+table(['Yıllık tahmin','Tutar'],rows.map(([k,v])=>({cells:[k,money(v)]})))+'<small>Nakit fazlası, transfer bütçesi ve rezerv korunduktan sonra sınırlı ölçüde otomatik borç azaltımına ayrılır.</small></div>';
 }
 function clubFinances(){
  for(const c of S.clubs){
