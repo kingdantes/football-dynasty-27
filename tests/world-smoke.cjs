@@ -48,6 +48,8 @@ console.log('Tactical balance regression passed');
 
 assert(run(`(()=>{const c={},[a,b]=Object.keys(formationMap);if(!fdFamiliarityWeek(c,a,100)||fdFamiliarityWeek(c,a,100)||!fdFamiliarityWeek(c,b,101))return false;for(let i=102;i<125;i++)fdFamiliarityWeek(c,b,i);return c.fdTacticalFamiliarity.formations[a]===0&&c.fdTacticalFamiliarity.formations[b]===100&&!fdFamiliarityWeek(c,'invalid',125)})()`),'Formation familiarity progression and weekly idempotence');
 
+assert(run(`(()=>{const c={},state={formation:Object.keys(formationMap)[0],tactic:'attack',fdInstructions:{press:'high'}};if(!fdTacticArchiveSave(c,state,'Plan A'))return false;state.fdInstructions.press='low';for(let i=0;i<7;i++)if(!fdTacticArchiveSave(c,state,'Plan '+i))return false;return c.fdTacticArchive[0].plan.instructions.press==='high'&&c.fdTacticArchive[0].plan.roles.length===11&&!fdTacticArchiveSave(c,state,'Overflow')&&!fdTacticArchiveSave({},state,' ')})()`),'Tactical archive snapshot isolation and capacity');
+
 // Simulated archetypes must be deterministic, bounded and varied by position.
 assert(run(`(()=>{const seen=new Map();for(const p of S.players.slice(0,3000)){const c=club(p.club),a=fdInitialPlayerModel(p,c,p.fdPriorLeague),b=fdInitialPlayerModel(p,c,p.fdPriorLeague);if(JSON.stringify(a)!==JSON.stringify(b)||a.fdAttributeModel!==4||!a.fdArchetype||Object.values(a.attrs).some(v=>!Number.isInteger(v)||v<1||v>20))return false;const group=seen.get(p.pos)||new Set();group.add(a.fdArchetype);seen.set(p.pos,group)}return [...seen.values()].filter(v=>v.size>=2).length>=6})()`),'Deterministic and diverse positional archetypes');
 console.log('Player archetype determinism, bounds and positional diversity passed');
