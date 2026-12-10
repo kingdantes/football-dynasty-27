@@ -38,7 +38,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.locator('#managerName').fill('Tarayıcı test');
  await page.getByRole('button',{name:'Kariyere başla',exact:true}).click();
  await page.evaluate(()=>go('home'));
- assert(await page.locator('#fdCareerAvailability').isVisible());assert(await page.evaluate(()=>{const raw=JSON.stringify(S),q=fdCareerAvailability(roster(me().id));return q.percent>=0&&q.percent<=100&&JSON.stringify(S)===raw&&!document.querySelector('#fdMatchViewer')}));
+ await page.locator('details.fd-optional-detail').filter({has:page.locator('#fdCareerAvailability')}).locator('summary').first().click();assert(await page.locator('#fdCareerAvailability').isVisible());assert(await page.evaluate(()=>{const raw=JSON.stringify(S),q=fdCareerAvailability(roster(me().id));return q.percent>=0&&q.percent<=100&&JSON.stringify(S)===raw&&!document.querySelector('#fdMatchViewer')}));
 
  assert.equal(await page.locator('.fd-workspace-tile').count(),0);
  assert.equal(await page.locator('.fd-cinematic-banner').count(),0);
@@ -58,7 +58,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>{fdFoundationTab='overview';go('operations')});
  assert(await page.locator('#fdPreparation').isVisible());await page.evaluate(()=>{window.__megaBefore=JSON.stringify(S);go('finance')});assert(await page.locator('#fdFinanceScenario').isVisible());assert(await page.locator('#fdFinanceLedger').isVisible());assert(await page.locator('#fdSectionIndex').isVisible());await page.locator('#fdSectionIndex summary').click();await page.locator('#fdSectionQuery').fill('Bütçe senaryosu');assert.equal(await page.locator('#fdSectionResults button').count(),1);await page.locator('#fdSectionResults button').click();assert(await page.evaluate(()=>document.activeElement.id==='fdFinanceScenario'&&JSON.stringify(S)===__megaBefore));await page.locator('#fdSectionQuery').fill('zzzzzz');assert(await page.locator('#fdSectionResults').getByText('Bu aramada bölüm bulunamadı.',{exact:true}).isVisible());await page.locator('#fdSectionIndex summary').click();assert.equal(await page.locator('#fdNavTools').count(),0);await page.locator('#fdFinanceScenario input[name=income]').fill('-10');assert(await page.evaluate(()=>JSON.stringify(S)===__megaBefore));await page.evaluate(()=>go('operations'));assert(await page.evaluate(()=>JSON.stringify(S)===__megaBefore));
 
- assert(await page.locator('.fd-selection-report').isVisible());
+ await page.evaluate(()=>{for(const d of document.querySelectorAll('details.fd-optional-detail'))d.open=true});assert(await page.locator('.fd-selection-report').isVisible());
  assert(await page.evaluate(()=>document.querySelectorAll('.fd-selection-report tbody tr').length===roster(me().id).length));
  await page.screenshot({path:'ui-previews/24-selection-report.png',animations:'disabled'});
  await page.evaluate(()=>go('roles'));
@@ -102,11 +102,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>closeModal());
  await page.evaluate(()=>{go('roles');window.__presetBefore={formation:S.formation,lineup:JSON.stringify(S.lineup),roles:JSON.stringify(me().fdTacticalRoles.slots),tackle:me().fdTacticalRoles.team.tackle}});
  assert.equal(await page.locator('.fd-philosophy-option').count(),7);
- await page.getByRole('button',{name:/Gegenpress/}).click();
+ await page.evaluate(()=>{for(const d of document.querySelectorAll('details.fd-optional-detail'))d.open=true});await page.getByRole('button',{name:/Gegenpress/}).click();
  assert(await page.evaluate(()=>S.tactic==='attack'&&fdInstructions().press==='high'&&fdInstructions().tempo==='high'&&me().fdTacticalRoles.team.line==='high'&&S.formation===__presetBefore.formation&&JSON.stringify(S.lineup)===__presetBefore.lineup&&JSON.stringify(me().fdTacticalRoles.slots)===__presetBefore.roles&&me().fdTacticalRoles.team.tackle===__presetBefore.tackle));
  assert.equal(await page.locator('.fd-philosophy-option[aria-pressed="true"]').count(),1);
  await page.screenshot({path:'ui-previews/16-tactical-philosophy.png',animations:'disabled'});
- await page.getByRole('button',{name:/Dengeli Esnek başlangıç/}).click();
+ await page.evaluate(()=>{for(const d of document.querySelectorAll('details.fd-optional-detail'))d.open=true});await page.getByRole('button',{name:/Dengeli Esnek başlangıç/}).click();
  await page.evaluate(()=>go('squad'));
  assert.equal(await page.locator('.fd-strategy-card').count(),3);
  await page.evaluate(()=>{window.__allStrategyBefore=JSON.stringify(S)});
