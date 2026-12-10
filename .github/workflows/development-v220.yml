@@ -1,7 +1,7 @@
 name: Development v2.20 validation
 on:
   push:
-    branches: [develop-v220, player-archetypes-v220]
+    branches: [develop-v220, player-archetypes-v220, candidate-v221-tactics, candidate-v222-match-engine]
     paths:
       - 'public/**'
       - 'firebase.json'
