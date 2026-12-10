@@ -94,6 +94,22 @@ const fdAttributeRoles={
  RM:[['Orta','Pas','Hız','Dayanıklılık','Çalışkanlık','Takım oyunu'],['Kafa vuruşu','Markaj']],
  ST:[['Bitiricilik','Soğukkanlılık','Kafa vuruşu','Öngörü','Pozisyon alma','İlk kontrol'],['Markaj','Top kapma','Orta']]
 };
+// Deterministic simulated playing styles; never presented as observed real-player traits.
+const fdArchetypes={
+ ST:[['Fırsatçı golcü',['Bitiricilik','Öngörü','Soğukkanlılık'],['Güç','Pas']],['Hedef santrfor',['Güç','Kafa vuruşu','Sıçrama'],['Hızlanma','Çeviklik']],['Hareketli forvet',['Hız','Hızlanma','Çeviklik'],['Güç','Kafa vuruşu']],['Bağlantı forveti',['Pas','İlk kontrol','Oyun görüşü'],['Hız','Sıçrama']]],
+ CB:[['Hava topu savunmacısı',['Güç','Sıçrama','Kafa vuruşu'],['Hızlanma','Pas']],['Oyun kuran stoper',['Pas','Teknik','Karar alma'],['Sıçrama','Güç']],['Çabuk savunmacı',['Hız','Hızlanma','Öngörü'],['Kafa vuruşu','Güç']]],
+ CM:[['Oyun kurucu',['Pas','Oyun görüşü','Teknik'],['Güç','Top kapma']],['Dinamik orta saha',['Dayanıklılık','Çalışkanlık','Hızlanma'],['Duran top','Oyun görüşü']],['Top kazanan orta saha',['Top kapma','Güç','Markaj'],['Teknik','Bitiricilik']]],
+ GK:[['Çizgi kalecisi',['Refleks','Top tutma','Bire bir'],['Ayakla oyun','Çıkışlar']],['Süpürücü kaleci',['Ayakla oyun','Çıkışlar','Öngörü'],['Hava hakimiyeti','Top tutma']]],
+ W:[['Çizgi kanadı',['Hız','Orta','Hızlanma'],['Bitiricilik','Güç']],['İçe kat eden kanat',['Top sürme','Bitiricilik','Çeviklik'],['Orta','Kafa vuruşu']]],
+ FB:[['Hücumcu bek',['Orta','Hız','Dayanıklılık'],['Markaj','Güç']],['Savunmacı bek',['Markaj','Top kapma','Pozisyon alma'],['Orta','Top sürme']]],
+ AM:[['Yaratıcı on numara',['Pas','Oyun görüşü','Teknik'],['Güç','Top kapma']],['Golcü on numara',['Bitiricilik','Uzaktan şut','Öngörü'],['Markaj','Dayanıklılık']]],
+ DM:[['Kesici',['Top kapma','Markaj','Güç'],['Top sürme','Teknik']],['Derin oyun kurucu',['Pas','Oyun görüşü','Karar alma'],['Hız','Bitiricilik']]]
+};
+function fdSimulatedArchetype(p,unit){
+ const group=['LW','RW','LM','RM'].includes(p.pos)?'W':['LB','RB'].includes(p.pos)?'FB':p.pos;
+ const options=fdArchetypes[group]||fdArchetypes.CM;
+ return options[Math.min(options.length-1,Math.floor(unit('archetype-v1')*options.length))];
+}
 function fdInitialPlayerModel(p,c,evidence){
  const key=p.sourceKey||String(p.id),unit=s=>fdPlayerUnit(key,s),age=p.birthDate?p.age:25;
  const n=Number(evidence?.apps)||0,confidence=Math.min(1,n/24);
@@ -111,7 +127,7 @@ function fdInitialPlayerModel(p,c,evidence){
  let growth=age<=20?10+unit('potential')*14:age<=24?5+unit('potential')*10:age<=28?unit('potential')*5:unit('potential')*2;
  let potential=clamp(Math.round(ability+growth),ability,98);
  const [strong,weak]=fdAttributeRoles[p.pos]||fdAttributeRoles.CM,attrs={};
- const style=unit('style'),speed=['Hız','Hızlanma','Çeviklik'],tech=['Pas','Teknik','İlk kontrol','Top sürme','Oyun görüşü'];
+ const archetype=fdSimulatedArchetype(p,unit),style=unit('style'),speed=['Hız','Hızlanma','Çeviklik'],tech=['Pas','Teknik','İlk kontrol','Top sürme','Oyun görüşü'];
  for(const [group,keys] of Object.entries(attrGroups))for(const k of keys){
   let value=3+ability*.15+(strong.includes(k)?2.3:weak.includes(k)?-4:0)+(unit(k)-.5)*3;
   if(group==='Kalecilik'&&p.pos!=='GK')value=2+unit(k)*3;
@@ -121,9 +137,10 @@ function fdInitialPlayerModel(p,c,evidence){
   if(group==='Zihinsel'&&['Karar alma','Konsantrasyon','Liderlik'].includes(k))value+=clamp((age-25)*.12,-1.5,1.5);
   if(k==='Bitiricilik'&&attack&&scoring!==null)value+=Math.min(2.5,scoring*3*confidence);
   if(k==='Pas'&&mid&&creating!==null)value+=Math.min(2,creating*4*confidence);
+  if(group!=='Kalecilik'||p.pos==='GK')value+=archetype[1].includes(k)?1.8:archetype[2].includes(k)?-2.7:0;
   attrs[k]=clamp(Math.round(value),1,20);
  }
- return {ability,potential,attrs,fdAttributeModel:3,fdRatingEvidence:Number.isFinite(sourceRating)&&sourceRating>=45&&sourceRating<=99?(n>=8?'open-card+prior-league':'open-card+role-estimate'):(n>=8?'prior-league':'role-estimate')};
+ return {ability,potential,attrs,fdAttributeModel:4,fdArchetype:archetype[0],fdRatingEvidence:Number.isFinite(sourceRating)&&sourceRating>=45&&sourceRating<=99?(n>=8?'open-card+prior-league':'open-card+role-estimate'):(n>=8?'prior-league':'role-estimate')};
 }
 function facilities(c){
  let base=clamp(Math.round(c.rep/6),3,18);
@@ -291,7 +308,7 @@ playerProfile=function(id){
  if(notice)notice.innerHTML='Gerçek kaynak oyuncusu · <a target="_blank" rel="noopener noreferrer" href="'+safeLink(p.sourceURL)+'">Kaynak kaydı</a>. Genel puan ve başlangıç piyasa değeri açık veri modelinden gelir; kaynak puanı FM yetenek puanı değildir. Ayrıntılı 1–20 nitelikler ve potansiyel oyun tahminidir. '+(!p.birthDate?'Doğum tarihi bilinmiyor; yaş tahmini. ':'')+(!p.heightVerified?'Boy tahmini. ':'')+'Diller simülasyon tahminidir; doğrulanmış dil bilgisi değildir.';
  const e=p.fdPriorLeague;
  const re=p.sourceRatingEvidence||{},ratingEvidence=re.apps!==null&&re.apps!==undefined&&Number.isFinite(Number(re.apps))?'<p>Kaynak kart dayanağı: '+re.apps+' maç · '+(re.goals??'—')+' gol · '+(re.assists??'—')+' asist · '+(re.caps??'—')+' milli maç · '+(re.titles??'—')+' kupa. Puan blokları: performans '+(re.stats_pts??'—')+' · milli takım '+(re.caps_pts??'—')+' · kupalar '+(re.titles_pts??'—')+' · ödüller '+(re.awards_pts??'—')+'.</p>':'';
- el.insertAdjacentHTML('beforeend','<div class="card"><h3>Özelliklerin veri dayanağı</h3><p>'+ (p.fdAttributeModel===3?'Mevki modeli v3 · açık kaynak genel puanı, kulüp seviyesi ve geçmiş performansla dengelendi. 1–20 nitelikler yine oyun tahminidir.':p.fdAttributeModel===2?'Küresel mevki modeli v2 · 1–20 puanlar oyun tahminidir.':'Önceki kariyer modeli · mevcut gelişim korunuyor.')+'</p>'+(typeof p.sourceRating==='number'&&p.sourceRating>=45&&p.sourceRating<=99?'<p>Kaynak genel puanı: '+p.sourceRating+'/99 · '+esc(p.sourceRatingTier||'')+' · pozisyon '+esc(p.sourceRatingPosition||'belirsiz')+'. Kart; performans, kariyer başarısı ve piyasa sıralamasından hesaplanır.</p>'+ratingEvidence:'<p>Kaynak genel puanı bulunamadı; yetenek tahmini kulüp seviyesi ve mevkiye dayanıyor.</p>')+(Number.isFinite(p.fdSourceValueEur)&&p.fdSourceValueEur>0?'<p>Başlangıç tahmini piyasa değeri: '+money(p.fdSourceValueEur)+' · kaynak sezonu '+esc(p.fdSourceValueSeason||'bilinmiyor')+'. Model tahminidir, bonservis teklifi değildir.</p>':'<p>Kaynak piyasa değeri bulunamadı; oyun içi tahmin kullanılıyor.</p>')+'<p>Mevki: '+(p.fdPositionSource==='source-specific'?'Kaynakta ayrıntılı':p.fdPositionSource==='role-estimate'?'Geniş kaynak rolünden tahmin':'Önceki/özel kaynak düzeltmesi')+'</p>'+(e?'<p>2025/26 aynı kulüpte kaynak lig kaydı: '+e.apps+' maç · '+(e.goals??'bilinmiyor')+' gol · '+(e.assists??'bilinmiyor')+' asist. '+(e.apps>=8?'Sınırlı performans kalibrasyonunda kullanıldı.':'Örneklem düşük; gol/asist kalibrasyonu yapılmadı.')+'</p>':'<p>Eşleşen geçmiş lig kaydı yok; mevki ve kulüp gücü tahmini kullanılıyor.</p>')+'</div>');
+ el.insertAdjacentHTML('beforeend','<div class="card"><h3>Özelliklerin veri dayanağı</h3><p>'+ (p.fdAttributeModel===4?'Mevki modeli v4 · simülasyon oyuncu tipi: '+esc(p.fdArchetype||'Belirsiz')+'. 1–20 nitelikler oyun tahminidir.':p.fdAttributeModel===3?'Mevki modeli v3 · açık kaynak genel puanı, kulüp seviyesi ve geçmiş performansla dengelendi. 1–20 nitelikler yine oyun tahminidir.':p.fdAttributeModel===2?'Küresel mevki modeli v2 · 1–20 puanlar oyun tahminidir.':'Önceki kariyer modeli · mevcut gelişim korunuyor.')+'</p>'+(typeof p.sourceRating==='number'&&p.sourceRating>=45&&p.sourceRating<=99?'<p>Kaynak genel puanı: '+p.sourceRating+'/99 · '+esc(p.sourceRatingTier||'')+' · pozisyon '+esc(p.sourceRatingPosition||'belirsiz')+'. Kart; performans, kariyer başarısı ve piyasa sıralamasından hesaplanır.</p>'+ratingEvidence:'<p>Kaynak genel puanı bulunamadı; yetenek tahmini kulüp seviyesi ve mevkiye dayanıyor.</p>')+(Number.isFinite(p.fdSourceValueEur)&&p.fdSourceValueEur>0?'<p>Başlangıç tahmini piyasa değeri: '+money(p.fdSourceValueEur)+' · kaynak sezonu '+esc(p.fdSourceValueSeason||'bilinmiyor')+'. Model tahminidir, bonservis teklifi değildir.</p>':'<p>Kaynak piyasa değeri bulunamadı; oyun içi tahmin kullanılıyor.</p>')+'<p>Mevki: '+(p.fdPositionSource==='source-specific'?'Kaynakta ayrıntılı':p.fdPositionSource==='role-estimate'?'Geniş kaynak rolünden tahmin':'Önceki/özel kaynak düzeltmesi')+'</p>'+(e?'<p>2025/26 aynı kulüpte kaynak lig kaydı: '+e.apps+' maç · '+(e.goals??'bilinmiyor')+' gol · '+(e.assists??'bilinmiyor')+' asist. '+(e.apps>=8?'Sınırlı performans kalibrasyonunda kullanıldı.':'Örneklem düşük; gol/asist kalibrasyonu yapılmadı.')+'</p>':'<p>Eşleşen geçmiş lig kaydı yok; mevki ve kulüp gücü tahmini kullanılıyor.</p>')+'</div>');
  el.insertAdjacentHTML('beforeend','<p>Kaynak mevki: '+esc(p.sourcePosition||'Bilinmiyor')+' · Uyruk: '+esc(p.sourceNationality||'Bilinmiyor')+' · Doğum yeri: '+esc(p.birthplace||'Bilinmiyor')+' · Forma: '+esc(p.shirt||'Bilinmiyor')+'</p>');
 };
 // Price is a simulated seller demand, separate from the player's market-value estimate.
