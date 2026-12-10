@@ -121,7 +121,9 @@ function fdBenchOptimize(sorted,slots,keeper,compatible){
  const score=list=>{
   const counts=out.map((_,i)=>list.reduce((n,p)=>n+Number(!!(masks.get(p.id)&(1<<i))),0));
   const covered=pairs.reduce((n,[a,b])=>{let first=0,second=0,both=0;for(const p of list){const mask=masks.get(p.id);if(mask&a)first++;if(mask&b)second++;if((mask&a)&&(mask&b))both++}return n+Number(first>0&&second>0&&(first*second>both))},0);
-  return [covered,counts.filter(n=>n>0).length,counts.reduce((n,x)=>n+Math.min(x,2),0),list.reduce((n,p)=>n+rank.get(p.id),0)];
+  // Prefer genuinely trained replacements over emergency-only cover when coverage is equal.
+  const trained=out.reduce((n,pos)=>n+Number(list.some(p=>compatible(pos,p)>=.74)),0);
+  return [covered,counts.filter(n=>n>0).length,trained,counts.reduce((n,x)=>n+Math.min(x,2),0),list.reduce((n,p)=>n+rank.get(p.id),0)];
  };
  const better=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]>b[i];return false};
  const chosen=[],g=keeper&&sorted.find(p=>p.pos==='GK');if(g)chosen.push(g);
