@@ -110,7 +110,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>go('squad'));
  assert.equal(await page.locator('.fd-strategy-card').count(),3);
  await page.evaluate(()=>{window.__allStrategyBefore=JSON.stringify(S)});
- await page.getByRole('button',{name:'Tüm stratejileri karşılaştır',exact:true}).click();
+ await page.locator('details.fd-optional-detail').filter({has:page.locator('.fd-strategy-card')}).evaluate(d=>d.open=true);await page.getByRole('button',{name:'Tüm stratejileri karşılaştır',exact:true}).click();
  assert.equal(await page.locator('.fd-strategy-card').count(),await page.evaluate(()=>Object.keys(modes).length));
  assert(await page.locator('.fd-strategy-card').filter({hasText:'Rakibe özel kadro'}).isVisible());assert(await page.locator('.fd-strategy-card').filter({hasText:'Kupa / genç rotasyonu'}).isVisible());
  assert(await page.evaluate(()=>{const c=me(),raw=JSON.stringify(S),rows=fdLineupPreviews(c,choose(c,S.mode,S.formation,true),true);return ['opponent','cup'].every(k=>{const q=rows.find(r=>r.mode===k);return q&&new Set(q.line.filter(Boolean)).size===q.line.filter(Boolean).length&&q.line.every(id=>!id||fdReady(playerById(id)))&&q.line.join(',')===choose(c,k,S.formation,true,true).join(',')})&&JSON.stringify(S)===raw}));
