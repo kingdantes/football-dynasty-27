@@ -363,11 +363,28 @@ function fdMarketPreset(key){
  fdMarketResetState();if(key==='young'){fdMarketAdvanced.age=21;marketSort='potential'}else if(key==='affordable')fdMarketAdvanced.affordable=true;else if(key!=='all')fdMarketAdvanced.status=key;
  render();
 }
+// Explicit on-demand scan: no full-world ranking cost on ordinary market renders.
+function fdRecruitmentShortlist(){
+ const c=me(),el=$('fdRecruitmentResults');if(!c||!el)return;
+ const slots=formationMap[S.formation]||[],team=roster(c.id),baseline=slots.map((_,i)=>Math.max(0,...team.map(p=>fdMarketRoleOptions(p,c,S.formation).find(r=>r.slot===i)?.score||0)));
+ const needs=slots.map((pos,i)=>({pos,i,score:baseline[i]})).sort((a,b)=>a.score-b.score||a.i-b.i).slice(0,3);
+ const lists=needs.map(n=>({n,rows:[]}));
+ for(const p of S.players){
+  if(p.club===c.id||p.injury||p.fdBan)continue;
+  const options=fdMarketRoleOptions(p,c,S.formation);
+  for(const l of lists){const o=options.find(r=>r.slot===l.n.i);if(!o||o.score<=l.n.score)continue;
+   const fee=asking(p);if(!Number.isFinite(fee)||fee>c.budget)continue;
+   l.rows.push({p,o,fee,delta:o.score-l.n.score});
+   l.rows.sort((a,b)=>b.delta-a.delta||a.fee-b.fee||a.p.id-b.p.id);if(l.rows.length>5)l.rows.pop();
+  }
+ }
+ el.innerHTML=lists.map(({n,rows})=>'<h4>'+esc(n.pos)+' · mevcut en iyi uyum '+n.score+'/100</h4>'+(rows.length?table(['Oyuncu','Uyum','Fark','Tahmini bonservis','Maaş / ay'],rows.map(({p,o,fee,delta})=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',o.score,'+'+delta,money(fee),money(p.wage)]}))):'<p>Bonservis bütçesi içinde daha yüksek rol puanlı aday yok.</p>')).join('')+'<p class="muted">Bonservis bütçesi ön filtredir; maaş bütçesi, oyuncu isteği ve anlaşma koşulları ayrıca kontrol edilmelidir.</p>';
+}
 function fdMarketDesk(c){
  const picks=fdMegaCompareIds.map(playerById).filter(Boolean);
  const presets=[['all','Tüm pazar'],['young','21 yaş ve altı'],['bosman','Bosman'],['free','Serbest'],['affordable','Erişilebilir'],['listed','Takip listem']];
  const rows=[['Yetenek',p=>p.ability],['Potansiyel',p=>p.potential],['Piyasa değeri',p=>money(p.value)],['Tahmini bonservis',p=>money(asking(p))],['Mevcut maaş / ay',p=>money(p.wage)],['Mevcut taktiğe rol uyumu',p=>{const q=fdMarketRoleOptions(p,c,S.formation)[0];return q?esc(q.name)+' · '+q.score+'/100':'Uygun mevki yok'}]];
- return '<section class="card fd-transfer-desk"><div class="fd-kicker">TRANSFER OFİSİ</div><h3>Keşif ve karşılaştırma</h3><div class="fd-transfer-presets" aria-label="Hızlı aramalar">'+presets.map(([k,t])=>'<button type="button" onclick="fdMarketPreset(\''+k+'\')">'+esc(t)+'</button>').join('')+'</div><small>Hızlı aramalar mevcut filtreleri sıfırlar. Oyuncu seçimleri korunur.</small><div class="fd-section-top fd-transfer-compare-head"><h4>Karşılaştırma masası · '+picks.length+'/3</h4>'+(picks.length?'<button type="button" onclick="fdMegaCompareIds=[];render()">Seçimleri temizle</button>':'')+'</div>'+(picks.length?'<div class="fd-transfer-picks">'+picks.map(p=>'<article><div class="fd-transfer-pick-portrait">'+fdAvatarArt(p)+'</div><div><b>'+esc(p.name)+'</b><small>'+esc(p.pos)+' · '+p.age+' yaş</small></div>'+fdMarketCompareButton(p)+'</article>').join('')+'</div>'+table(['Ölçüt',...picks.map(p=>esc(p.name))],rows.map(([label,fn])=>({cells:[label,...picks.map(fn)]})))+'<button type="button" onclick="fdFoundationTab=\'compare\';go(\'operations\')">Ayrıntılı karşılaştırmayı aç</button>':'<p>En fazla üç futbolcuyu kart veya tablodan seç. Sayfalar arasında seçimin korunur.</p>')+'<p class="muted">Rol uyumu mevcut dizilişin ve tahmini oyun özelliklerinin hesabıdır; scout raporu veya transfer garantisi değildir.</p></section>'+(typeof fdCompletionPlanPanel==='function'?fdCompletionPlanPanel(c):'');
+ return '<section class="card fd-transfer-desk"><div class="fd-kicker">TRANSFER OFİSİ</div><h3>Keşif ve karşılaştırma</h3><button type="button" onclick="fdRecruitmentShortlist()">Kadro ihtiyaçlarını ve adayları analiz et</button><div id="fdRecruitmentResults" aria-live="polite"></div><div class="fd-transfer-presets" aria-label="Hızlı aramalar">'+presets.map(([k,t])=>'<button type="button" onclick="fdMarketPreset(\''+k+'\')">'+esc(t)+'</button>').join('')+'</div><small>Hızlı aramalar mevcut filtreleri sıfırlar. Oyuncu seçimleri korunur.</small><div class="fd-section-top fd-transfer-compare-head"><h4>Karşılaştırma masası · '+picks.length+'/3</h4>'+(picks.length?'<button type="button" onclick="fdMegaCompareIds=[];render()">Seçimleri temizle</button>':'')+'</div>'+(picks.length?'<div class="fd-transfer-picks">'+picks.map(p=>'<article><div class="fd-transfer-pick-portrait">'+fdAvatarArt(p)+'</div><div><b>'+esc(p.name)+'</b><small>'+esc(p.pos)+' · '+p.age+' yaş</small></div>'+fdMarketCompareButton(p)+'</article>').join('')+'</div>'+table(['Ölçüt',...picks.map(p=>esc(p.name))],rows.map(([label,fn])=>({cells:[label,...picks.map(fn)]})))+'<button type="button" onclick="fdFoundationTab=\'compare\';go(\'operations\')">Ayrıntılı karşılaştırmayı aç</button>':'<p>En fazla üç futbolcuyu kart veya tablodan seç. Sayfalar arasında seçimin korunur.</p>')+'<p class="muted">Rol uyumu mevcut dizilişin ve tahmini oyun özelliklerinin hesabıdır; scout raporu veya transfer garantisi değildir.</p></section>'+(typeof fdCompletionPlanPanel==='function'?fdCompletionPlanPanel(c):'');
 }
 function fdMarketVisualCards(list,c){
  return '<div class="fd-market-player-grid">'+list.map(p=>{const team=club(p.club),interest=willingness(p,c,Math.round(p.wage*1.2)),role=fdMarketRoleOptions(p,c,S.formation)[0];
