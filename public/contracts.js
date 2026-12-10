@@ -57,16 +57,16 @@ function fdScoutAttributeAssessment(p,level){
  const strength=rows.filter(q=>q.lo>=12).sort((a,b)=>b.lo-a.lo||b.hi-a.hi||a.key.localeCompare(b.key,'tr')).slice(0,3),weakness=rows.filter(q=>q.hi<=10).sort((a,b)=>a.hi-b.hi||a.lo-b.lo||a.key.localeCompare(b.key,'tr')).slice(0,3);
  return {strength,weakness,observed:rows.length};
 }
-function fdScoutSnapshot(p,level,when){
+function fdScoutSnapshot(p,level,when,marketCountry=''){
  const uncertainty=Math.max(2,Math.round((100-Math.max(0,Math.min(100,level)))/8));
  const band=v=>[Math.max(0,Math.round(v)-uncertainty),Math.min(100,Math.round(v)+uncertainty)];
- return {when,level,marketCountry:club(p.club)?.country||'',ability:band(p.ability),potential:band(p.potential),value:p.value,wage:p.wage,age:p.age,pos:p.pos,club:p.club,injury:p.injury||0,assessment:fdScoutAttributeAssessment(p,level)};
+ return {when,level,marketCountry,ability:band(p.ability),potential:band(p.potential),value:p.value,wage:p.wage,age:p.age,pos:p.pos,club:p.club,injury:p.injury||0,assessment:fdScoutAttributeAssessment(p,level)};
 }
 function fdScoutTickReports(reports,when,find,clubFind,levelFor){
  for(const r of reports){
   if(r.snapshot||r.ready>when)continue;
   const p=find(r.player),c=clubFind(r.club);
-  if(p&&c)r.snapshot=fdScoutSnapshot(p,Number.isFinite(r.level)?r.level:levelFor(c),when);
+  if(p&&c)r.snapshot=fdScoutSnapshot(p,Number.isFinite(r.level)?r.level:levelFor(c),when,clubFind(p.club)?.country||'');
  }
 }
 function fdScoutTick(){
