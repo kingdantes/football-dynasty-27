@@ -1,0 +1,137 @@
+name: Match broadcast v2.20 validation
+on:
+  push:
+    branches: [match-broadcast-v220]
+    paths:
+      - 'public/**'
+      - 'firebase.json'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/broadcast-v220.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: broadcast-v220
+  cancel-in-progress: true
+jobs:
+  engine:
+    name: Engine and save regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check hosting files
+        run: |
+          test -s public/index.html
+          node -e "const c=require('./firebase.json');if(c.hosting.public!=='public')process.exit(1)"
+      - name: Check source profile attribution and history
+        run: python -m unittest tests/test_player_evidence.py
+      - name: Verify isolated engine and save logic
+        run: |
+          node --check public/world-engine.js
+          node --check public/tactics.js
+          node --check public/staff-social.js
+          node --check public/contracts.js
+          node --check public/competitions.js
+          node --check public/save-codec.js
+          node --check public/spatial-engine.js
+          node --check public/spatial-view.js
+          node --check public/spatial-career.js
+          node --check public/match-engine.js
+          node --check public/club-life.js
+          node --check public/national.js
+          node --check public/world-depth.js
+          node --check public/football-depth.js
+          node --check public/career-hub.js
+          node --check public/foundation.js
+          node tests/foundation.cjs
+          node tests/match-intelligence.cjs
+          node tests/spatial-engine.cjs
+          node tests/spatial-view.cjs
+          node tests/spatial-career.cjs
+          node tests/shared-room.cjs
+  dataset:
+    name: Build pinned dataset
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build pinned real football dataset
+        run: |
+          mkdir -p source
+          curl --fail --location --retry 2 --max-time 180 'https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.40.0/openfootballbase-data.tar.gz' -o source/release.tar.gz
+          tar -xzf source/release.tar.gz -C source
+          python -m pip install --quiet duckdb==1.4.4
+          python scripts/build_world.py source
+      - name: Share exact generated dataset
+        uses: actions/upload-artifact@v4
+        with:
+          name: broadcast-v220-world-data
+          path: public/world-data.js
+          if-no-files-found: error
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: broadcast-v220-portrait-candidates
+          path: photo-candidates.json
+          if-no-files-found: error
+          retention-days: 2
+  portraits:
+    name: Commons portrait metadata pilot (non-blocking)
+    needs: dataset
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: broadcast-v220-portrait-candidates
+      - name: Check up to 120 candidates without downloading photos
+        run: python scripts/probe_portraits.py photo-candidates.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: broadcast-v220-portrait-pilot
+          path: portrait-pilot.json
+          if-no-files-found: error
+          retention-days: 7
+  world:
+    name: Full world and career regression
+    needs: dataset
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: broadcast-v220-world-data
+          path: public
+      - name: Verify two seasons with strict physical engine
+        run: FD_SPATIAL_WORLD=1 node tests/world-smoke.cjs
+  browser:
+    name: Browser regression (${{ matrix.suite }})
+    needs: dataset
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [tactics-browser, career-hub-browser, stadium-ui-browser]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: broadcast-v220-world-data
+          path: public
+      - name: Install browser test dependency
+        run: npm install --no-save --no-package-lock playwright-core@1.55.0
+      - name: Run independent Chromium suite
+        run: node tests/${{ matrix.suite }}.cjs
+      - name: Retain screenshots when available
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: broadcast-v220-${{ matrix.suite }}-screenshots
+          path: ui-previews/
+          if-no-files-found: ignore
+          retention-days: 7
