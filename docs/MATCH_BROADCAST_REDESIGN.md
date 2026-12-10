@@ -1,0 +1,3 @@
+# Match broadcast redesign
+
+Independent branch from v2.20.0. New physical broadcast is the default in supported browser careers unless the browser explicitly selected classic; non-browser tests retain the classic default. Shared/legacy guards unchanged. Full-viewport pitch-first layout, nine comparison stats, recent major events, compact primary controls, collapsible secondary settings, existing tactical/substitution/performance controls. Mobile one-column fallback. No changes to engine physics or save format. Dedicated validation, including actual desktop/mobile screenshots and existing career regression. No live deployment. Visual acceptance still pending.
