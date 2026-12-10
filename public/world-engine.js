@@ -102,6 +102,10 @@ function fdInitialPlayerModel(p,c,evidence){
  const attack=['ST','LW','RW','AM'].includes(p.pos),mid=['CM','AM','LM','RM','DM','LW','RW'].includes(p.pos);
  // Club quality remains a prior, not an observed player rating. No penalty for missing records.
  let ability=clamp(Math.round(c.quality-4+(unit('ability')-.5)*14-(age<20?6:age>34?3:0)+Math.min(4,n/8)+(attack&&scoring!==null?Math.round(scoring*5*confidence):0)),28,95);
+ // OpenFootballBase's 45–99 career/performance card is an independent quality
+ // signal, not an FM current-ability attribute. Blend it with league/club form.
+ const sourceRating=Number(p.sourceRating);
+ if(Number.isFinite(sourceRating)&&sourceRating>=45&&sourceRating<=99)ability=clamp(Math.round(ability*.45+sourceRating*.55),28,95);
  const verified=fdVerifiedPosition(p.name,p.sourceKey,p.birthDate);if(verified)ability=verified.initialAbility;
  let growth=age<=20?10+unit('potential')*14:age<=24?5+unit('potential')*10:age<=28?unit('potential')*5:unit('potential')*2;
  let potential=clamp(Math.round(ability+growth),ability,98);
@@ -118,7 +122,7 @@ function fdInitialPlayerModel(p,c,evidence){
   if(k==='Pas'&&mid&&creating!==null)value+=Math.min(2,creating*4*confidence);
   attrs[k]=clamp(Math.round(value),1,20);
  }
- return {ability,potential,attrs,fdAttributeModel:2,fdRatingEvidence:n>=8?'prior-league':'role-estimate'};
+ return {ability,potential,attrs,fdAttributeModel:3,fdRatingEvidence:Number.isFinite(sourceRating)&&sourceRating>=45&&sourceRating<=99?(n>=8?'open-card+prior-league':'open-card+role-estimate'):(n>=8?'prior-league':'role-estimate')};
 }
 function facilities(c){
  let base=clamp(Math.round(c.rep/6),3,18);
@@ -141,6 +145,13 @@ buildClub=function(d,i){
  return c;
 };
 const previousSeed=seedRoster;
+const previousUpdateValue=updateValue;
+updateValue=function(p){
+ previousUpdateValue(p);
+ if(p?.dataSource==='real-source'&&S?.year===2026&&Number.isFinite(p.fdSourceValueEur)&&p.fdSourceValueEur>0){
+  p.value=Math.round((p.value*.45+p.fdSourceValueEur*.55)/10000)*10000;
+ }
+};
 seedRoster=function(c){
  if(!window.fdCreatingReal){previousSeed(c);return}
  const r=realByKey.get(c.sourceKey);
@@ -148,6 +159,8 @@ seedRoster=function(c){
  for(let [i,x] of r.players.entries()){
    const p=createPlayer(c,position(x.position,i),false);
    p.name=x.name;p.sourceKey=x.key;p.dataSource='real-source';p.sourceURL=x.source;p.sourcePosition=x.position;p.sourceNationality=x.nationality;
+   p.sourceRating=typeof x.sourceRating==='number'&&Number.isFinite(x.sourceRating)?x.sourceRating:null;p.sourceRatingTier=x.sourceRatingTier||null;p.sourceRatingPosition=x.sourceRatingPosition||null;p.sourceRatingEvidence=x.sourceRatingEvidence||null;
+   p.fdSourceValueEur=Number.isFinite(Number(x.sourceValue?.eur))?Number(x.sourceValue.eur):null;p.fdSourceValueSeason=x.sourceValue?.season||null;
    p.nat=sourceCountry.get(x.nationality)||x.nationality||'Bilinmiyor';
    p.birthDate=x.birth||null;
    if(/^\d{4}-\d{2}-\d{2}$/.test(x.birth||'')){let age=2026-Number(x.birth.slice(0,4))-(x.birth.slice(5)>'07-01'?1:0);if(age>=14&&age<=60)p.age=age;else p.birthDate=null;}
@@ -167,7 +180,7 @@ start=function(){
  configureWorld(true);
  oldStart();
  const notice=$('app').querySelector('.notice');
- if(notice)notice.textContent='Maksimum ayrıntı · '+activeWorld.length+' oynanabilir kaynak ligi · '+realClubs.length+' kulüp · '+realClubs.reduce((n,c)=>n+c.players.length,0)+' gerçek oyuncu kaydı. Veri tarihi '+sourceWorld.asOf+'. Lig formatları, yetenek ve mali değerler simülasyon. Eksik ligler veri kataloğunda gösterilir.';
+ if(notice)notice.textContent='Güncel açık futbol verisi · '+activeWorld.length+' oynanabilir kaynak ligi · '+realClubs.length+' kulüp · '+realClubs.reduce((n,c)=>n+c.players.length,0)+' gerçek oyuncu kaydı. Veri tarihi '+sourceWorld.asOf+'. Genel puan ve tahmini piyasa değeri kaynak modelinden gelir; ayrıntılı 1–20 yetenekler, potansiyel, maaş ve transfer pazarlığı oyun simülasyonudur.';
  $('headerText').textContent='Kariyer simülasyonu · v2.4.0';
  const select=$('countryChoice');if(select&&[...select.options].some(o=>o.value==='Türkiye')){select.value='Türkiye';refreshLeagues()}
 };
@@ -210,14 +223,14 @@ clubPreview=function(){
  el.insertAdjacentHTML('beforeend','<p>'+esc(c.stadium||'Stadyum bilgisi yok')+' · Başlangıç teknik direktörü: '+esc(c.coach||'Doğrulanamadı')+'</p><p>'+c.players.length+' kaynak oyuncusu · '+c.ambiguousCount+' çakışan kimlik dışarıda</p><p>'+crest({crestURL:c.logo,crestLicense:c.logoLicense})+'</p>');
 };
 function fdCatalogEvidenceSummary(leagues){
- let players=0,records=0,usable=0;
- for(const l of leagues)for(const c of l.clubs)for(const p of c.players){players++;if(p.priorLeague){records++;if(p.priorLeague.apps>=8)usable++}}
- return {players,records,usable};
+ let players=0,records=0,usable=0,ratings=0,values=0;
+ for(const l of leagues)for(const c of l.clubs)for(const p of c.players){players++;if(p.priorLeague){records++;if(p.priorLeague.apps>=8)usable++}if(typeof p.sourceRating==='number'&&Number.isFinite(p.sourceRating))ratings++;if(Number.isFinite(Number(p.sourceValue?.eur))&&Number(p.sourceValue.eur)>0)values++}
+ return {players,records,usable,ratings,values};
 }
 function sourceCatalog(){
  if(!sourceWorld)return '<h2>Veri kataloğu yüklenmedi.</h2>';
  const leagues=sourceWorld.leagues,country=window.fdCatalogCountry||'Türkiye',coverage=fdCatalogEvidenceSummary(activeWorld);
- return '<h2>Gerçek futbol veritabanı</h2><p>'+esc(sourceWorld.source)+' · '+esc(sourceWorld.asOf)+' · '+esc(sourceWorld.license)+' · <a href="'+safeLink(sourceWorld.sourceURL)+'" target="_blank" rel="noopener noreferrer">Kaynak</a></p><p class="muted">Oynanabilir liglerde kadro ve takvim eşiği uygulanır; resmi üyelik ve özel lig kuralları her lig için doğrulanmış değildir. Diğer ligler katalogda kalır.</p><div class="cards">'+metric('Federasyon',new Set(leagues.map(l=>l.countryCode)).size)+metric('Kaynak lig',leagues.length)+metric('Oynanabilir lig',activeWorld.length)+metric('Oynanabilir futbolcu',coverage.players)+'</div><div class="card"><h3>Veri kapsamı · bütün oynanabilir ligler</h3><div class="cards">'+metric('Eşleşen geçmiş lig kaydı',coverage.records)+metric('En az 8 maçlık örneklem',coverage.usable)+metric('Kayıt kapsamı',coverage.players?(100*coverage.records/coverage.players).toFixed(1)+'%':'—')+'</div><p class="muted">2025/26 aynı kulüpte eşleşen kaynak kayıtları. Eksik performans verileri sıfır kabul edilmez; diğer özellikler model tahminidir. Bunlar mevcut kariyer istatistikleri değil, başlangıç veri kataloğunun kapsamıdır.</p></div><label>Ülke</label><select onchange="window.fdCatalogCountry=this.value;render()">'+[...new Set(leagues.map(l=>l.country))].map(x=>'<option '+(x===country?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'+leagues.filter(l=>l.country===country).map(l=>'<h3>'+esc(l.name)+'</h3><p>'+ (l.playable?'Oynanabilir (geçici lig kuralları)':esc(l.reasons.join(' · ')))+'</p>'+table(['Kulüp','Kaynak oyuncusu','Geçmiş lig kaydı','Çakışma','Teknik direktör','Stadyum'],l.clubs.map(c=>({cells:[esc(c.name),c.sourceCount,c.players.filter(p=>p.priorLeague).length,c.ambiguousCount,esc(c.coach||'Bilinmiyor'),esc(c.stadium||'Bilinmiyor')]})))).join('');
+ return '<h2>Gerçek futbol veritabanı</h2><p>'+esc(sourceWorld.source)+' · '+esc(sourceWorld.asOf)+' · '+esc(sourceWorld.license)+' · <a href="'+safeLink(sourceWorld.sourceURL)+'" target="_blank" rel="noopener noreferrer">Kaynak</a></p><p class="muted">Oynanabilir liglerde kadro ve takvim eşiği uygulanır; resmi üyelik ve özel lig kuralları her lig için doğrulanmış değildir. Diğer ligler katalogda kalır.</p><div class="cards">'+metric('Federasyon',new Set(leagues.map(l=>l.countryCode)).size)+metric('Kaynak lig',leagues.length)+metric('Oynanabilir lig',activeWorld.length)+metric('Oynanabilir futbolcu',coverage.players)+'</div><div class="card"><h3>Veri kapsamı · bütün oynanabilir ligler</h3><div class="cards">'+metric('Kaynak genel puanı',coverage.ratings)+metric('Tahmini piyasa değeri',coverage.values)+metric('Eşleşen geçmiş lig kaydı',coverage.records)+metric('En az 8 maçlık örneklem',coverage.usable)+'</div><p class="muted">Genel puan, kariyer başarısı ve performans kartıdır; FM’nin gizli/güncel yetenek puanı değildir. Tahmini piyasa değeri transfer ücreti değildir. 2025/26 aynı kulüpteki geçmiş maç kaydı ayrı bir kaynaktır; eksikler sıfır sayılmaz. Detaylı 1–20 nitelikler ve potansiyel oyun modelidir.</p></div><label>Ülke</label><select onchange="window.fdCatalogCountry=this.value;render()">'+[...new Set(leagues.map(l=>l.country))].map(x=>'<option '+(x===country?'selected':'')+'>'+esc(x)+'</option>').join('')+'</select>'+leagues.filter(l=>l.country===country).map(l=>'<h3>'+esc(l.name)+'</h3><p>'+ (l.playable?'Oynanabilir (geçici lig kuralları)':esc(l.reasons.join(' · ')))+'</p>'+table(['Kulüp','Kaynak oyuncusu','Genel puan','Piyasa değeri','Geçmiş lig kaydı','Çakışma','Teknik direktör','Stadyum'],l.clubs.map(c=>({cells:[esc(c.name),c.sourceCount,c.players.filter(p=>typeof p.sourceRating==='number'&&Number.isFinite(p.sourceRating)).length,c.players.filter(p=>Number.isFinite(Number(p.sourceValue?.eur))&&Number(p.sourceValue.eur)>0).length,c.players.filter(p=>p.priorLeague).length,c.ambiguousCount,esc(c.coach||'Bilinmiyor'),esc(c.stadium||'Bilinmiyor')]})))).join('');
 }
 const oldWorld=world;
 world=function(){return oldWorld()+sourceCatalog()};
@@ -254,9 +267,10 @@ playerProfile=function(id){
  if(fdMarketPricingActive(S))el.insertAdjacentHTML('beforeend',fdMarketQuotePanel(p));
  if(p.dataSource!=='real-source')return;
  const notice=el.querySelector('.notice');
- if(notice)notice.innerHTML='Gerçek kaynak oyuncusu · <a target="_blank" rel="noopener noreferrer" href="'+safeLink(p.sourceURL)+'">Kaynak kaydı</a>. Yetenek, potansiyel, kişilik, maaş, değer, kesin mevki, kilo ve ayak simülasyon tahminidir. '+(!p.birthDate?'Doğum tarihi bilinmiyor; yaş tahmini. ':'')+(!p.heightVerified?'Boy tahmini. ':'')+'Diller simülasyon tahminidir; doğrulanmış dil bilgisi değildir.';
+ if(notice)notice.innerHTML='Gerçek kaynak oyuncusu · <a target="_blank" rel="noopener noreferrer" href="'+safeLink(p.sourceURL)+'">Kaynak kaydı</a>. Genel puan ve başlangıç piyasa değeri açık veri modelinden gelir; kaynak puanı FM yetenek puanı değildir. Ayrıntılı 1–20 nitelikler ve potansiyel oyun tahminidir. '+(!p.birthDate?'Doğum tarihi bilinmiyor; yaş tahmini. ':'')+(!p.heightVerified?'Boy tahmini. ':'')+'Diller simülasyon tahminidir; doğrulanmış dil bilgisi değildir.';
  const e=p.fdPriorLeague;
- el.insertAdjacentHTML('beforeend','<div class="card"><h3>Özelliklerin veri dayanağı</h3><p>'+ (p.fdAttributeModel===2?'Küresel mevki modeli v2 · 1–20 puanlar oyun tahminidir.':'Önceki kariyer modeli · mevcut gelişim korunuyor.')+'</p><p>Mevki: '+(p.fdPositionSource==='source-specific'?'Kaynakta ayrıntılı':p.fdPositionSource==='role-estimate'?'Geniş kaynak rolünden tahmin':'Önceki/özel kaynak düzeltmesi')+'</p>'+(e?'<p>2025/26 aynı kulüpte kaynak lig kaydı: '+e.apps+' maç · '+(e.goals??'bilinmiyor')+' gol · '+(e.assists??'bilinmiyor')+' asist. '+(e.apps>=8?'Sınırlı performans kalibrasyonunda kullanıldı.':'Örneklem düşük; gol/asist kalibrasyonu yapılmadı.')+'</p>':'<p>Eşleşen geçmiş lig kaydı yok; mevki ve kulüp gücü tahmini kullanılıyor.</p>')+'</div>');
+ const re=p.sourceRatingEvidence||{},ratingEvidence=re.apps!==null&&re.apps!==undefined&&Number.isFinite(Number(re.apps))?'<p>Kaynak kart dayanağı: '+re.apps+' maç · '+(re.goals??'—')+' gol · '+(re.assists??'—')+' asist · '+(re.caps??'—')+' milli maç · '+(re.titles??'—')+' kupa. Puan blokları: performans '+(re.stats_pts??'—')+' · milli takım '+(re.caps_pts??'—')+' · kupalar '+(re.titles_pts??'—')+' · ödüller '+(re.awards_pts??'—')+'.</p>':'';
+ el.insertAdjacentHTML('beforeend','<div class="card"><h3>Özelliklerin veri dayanağı</h3><p>'+ (p.fdAttributeModel===3?'Mevki modeli v3 · açık kaynak genel puanı, kulüp seviyesi ve geçmiş performansla dengelendi. 1–20 nitelikler yine oyun tahminidir.':p.fdAttributeModel===2?'Küresel mevki modeli v2 · 1–20 puanlar oyun tahminidir.':'Önceki kariyer modeli · mevcut gelişim korunuyor.')+'</p>'+(typeof p.sourceRating==='number'&&p.sourceRating>=45&&p.sourceRating<=99?'<p>Kaynak genel puanı: '+p.sourceRating+'/99 · '+esc(p.sourceRatingTier||'')+' · pozisyon '+esc(p.sourceRatingPosition||'belirsiz')+'. Kart; performans, kariyer başarısı ve piyasa sıralamasından hesaplanır.</p>'+ratingEvidence:'<p>Kaynak genel puanı bulunamadı; yetenek tahmini kulüp seviyesi ve mevkiye dayanıyor.</p>')+(Number.isFinite(p.fdSourceValueEur)&&p.fdSourceValueEur>0?'<p>Başlangıç tahmini piyasa değeri: '+money(p.fdSourceValueEur)+' · kaynak sezonu '+esc(p.fdSourceValueSeason||'bilinmiyor')+'. Model tahminidir, bonservis teklifi değildir.</p>':'<p>Kaynak piyasa değeri bulunamadı; oyun içi tahmin kullanılıyor.</p>')+'<p>Mevki: '+(p.fdPositionSource==='source-specific'?'Kaynakta ayrıntılı':p.fdPositionSource==='role-estimate'?'Geniş kaynak rolünden tahmin':'Önceki/özel kaynak düzeltmesi')+'</p>'+(e?'<p>2025/26 aynı kulüpte kaynak lig kaydı: '+e.apps+' maç · '+(e.goals??'bilinmiyor')+' gol · '+(e.assists??'bilinmiyor')+' asist. '+(e.apps>=8?'Sınırlı performans kalibrasyonunda kullanıldı.':'Örneklem düşük; gol/asist kalibrasyonu yapılmadı.')+'</p>':'<p>Eşleşen geçmiş lig kaydı yok; mevki ve kulüp gücü tahmini kullanılıyor.</p>')+'</div>');
  el.insertAdjacentHTML('beforeend','<p>Kaynak mevki: '+esc(p.sourcePosition||'Bilinmiyor')+' · Uyruk: '+esc(p.sourceNationality||'Bilinmiyor')+' · Doğum yeri: '+esc(p.birthplace||'Bilinmiyor')+' · Forma: '+esc(p.shirt||'Bilinmiyor')+'</p>');
 };
 // Price is a simulated seller demand, separate from the player's market-value estimate.
