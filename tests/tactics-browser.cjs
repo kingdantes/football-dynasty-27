@@ -101,6 +101,13 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert.equal(await page.locator('#fdCareerAssessment').count(),1);assert(await page.locator('#fdCareerAssessment').isVisible());
 
  assert(await page.locator('.fd-dossier').isVisible());
+ assert(await page.locator('.fd-player-analysis').isVisible());
+ assert(await page.getByText('Mevcut taktiğe transfer uyumu',{exact:true}).isVisible());
+ await page.evaluate(()=>{window.__profileCompareBefore=JSON.stringify(S);fdComparePlayer(roster(me().id)[0].id)});
+ assert(await page.locator('#fdCompareTarget').isVisible());assert(await page.locator('#fdCompareBody table').count()>1);
+ assert(await page.evaluate(()=>JSON.stringify(S)===__profileCompareBefore));
+ await page.getByRole('button',{name:'Profile dön',exact:true}).click();
+ assert(await page.locator('.fd-player-analysis').isVisible());
  await page.screenshot({path:'ui-previews/23-player-dossier.png',animations:'disabled'});
  await page.evaluate(()=>closeModal());
  await page.evaluate(()=>{go('roles');window.__presetBefore={formation:S.formation,lineup:JSON.stringify(S.lineup),roles:JSON.stringify(me().fdTacticalRoles.slots),tackle:me().fdTacticalRoles.team.tackle}});
@@ -265,6 +272,12 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await page.getByRole('button',{name:'Transfer merkezi',exact:true}).click();
  await page.locator('#fdMarketForm [name="pageSize"]').selectOption('25');await page.getByRole('button',{name:'Ara / filtreleri uygula',exact:true}).click();assert.equal(await page.getByRole('button',{name:'Teklif yap',exact:true}).count(),25);assert.equal(await page.locator('.fd-market-footballer').count(),25);
  assert.equal(await page.locator('.fd-market-role-fit').count(),25);
+ await page.evaluate(()=>{window.__recruitmentBefore=JSON.stringify(S)});
+ await page.locator('#fdRecruitmentWage').fill('1');await page.locator('#fdRecruitmentInterest').fill('100');
+ await page.getByRole('button',{name:'Kadro ihtiyaçlarını ve adayları analiz et',exact:true}).click();
+ assert.equal(await page.locator('#fdRecruitmentResults h4').count(),3);
+ assert(await page.evaluate(()=>JSON.stringify(S)===__recruitmentBefore));
+ await page.locator('#fdRecruitmentWage').fill('0');await page.locator('#fdRecruitmentInterest').fill('40');
  assert.equal(await page.locator('.fd-market-footballer .fd-avatar-art').count(),25);
  await page.evaluate(()=>{fdMegaCompareIds=[];render();window.__transferCompareBefore=JSON.stringify(S)});
  for(let i=0;i<3;i++)await page.locator('.fd-market-footballer .fd-market-compare-pick[aria-pressed="false"]').first().click();
