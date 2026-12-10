@@ -89,7 +89,13 @@ function fdRolesPage(){
 }
 const fdRoleProfile=playerProfile;
 playerProfile=function(id){fdRoleProfile(id);let p=playerById(id);if(!p)return;let roles=Object.entries(fdRoleDefs).map(([k,r])=>({name:r.name,fit:fdRoleFit(p,k)})).sort((a,b)=>b.fit-a.fit).slice(0,5);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Rol uygunluğu</h3>'+table(['Rol','Uyum'],roles.map(r=>({cells:[esc(r.name),r.fit+'/100']})))+'</div>')};
-function fdRoleGrade(c,p,pos,i,formation,mode){let baseline=fdGrade(p,pos,mode);if(!p||baseline<0)return baseline;let r=fdSlotRole(c,formation,i,pos);return baseline+(fdRoleFit(p,r.role)-p.ability)*.12}
+// Duty-specific suitability is a small selection modifier, not a replacement for ability.
+function fdDutyFit(p,duty){
+ const keys=({attack:['Topsuz alan','Hızlanma','Bitiricilik'],defend:['Pozisyon alma','Konsantrasyon','Top kapma'],support:['Pas','Takım oyunu','Karar alma']})[duty];
+ if(!p||!keys||p.pos==='GK')return 50;
+ return keys.reduce((sum,key)=>sum+(Number.isFinite(p.attrs?.[key])?clamp(p.attrs[key],1,20):10),0)/keys.length*5;
+}
+function fdRoleGrade(c,p,pos,i,formation,mode){let baseline=fdGrade(p,pos,mode);if(!p||baseline<0)return baseline;let r=fdSlotRole(c,formation,i,pos);return baseline+(fdRoleFit(p,r.role)-p.ability)*.12+(fdDutyFit(p,r.duty)-50)*.08}
 function fdMatchRole(s,p){let i=s.line.indexOf(p.id),pos=s.slots[i]||p.pos;return s.roles?.[i]||{role:fdRoleDefault[pos]||'BBM',duty:'support'}}
 function fdRoleEffect(s,p,k){let x=fdMatchRole(s,p),r=fdRoleDefs[x.role]||fdRoleDefs.BBM;let duty=x.duty==='attack'?(k==='shot'?1.22:k==='defend'?.85:k==='work'?1.13:1.05):x.duty==='defend'?(k==='shot'?.70:k==='defend'?1.18:k==='work'?.95:.9):1;return r[k]*duty}
 function fdPreferredActive(active,ids){for(const id of Array.isArray(ids)?ids:[]){const p=active.find(q=>q.id===id);if(p)return p}return null}

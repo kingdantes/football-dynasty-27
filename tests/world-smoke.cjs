@@ -40,6 +40,9 @@ console.log('Bench trained coverage regression passed');
 assert(run(`(()=>{const a=fdOpponentAdvice({pace:17,finishing:14,press:9,defense:12});return a.length===2&&a[0].key==='pace'&&a[1].key==='finishing'&&fdOpponentAdvice(null).length===0&&fdOpponentAdvice({pace:12}).length===0})()`),'Opponent advice threshold and ordering');
 console.log('Opponent advice regression passed');
 
+assert(run(`(()=>{const p={pos:'CB',attrs:{'Pozisyon alma':18,'Konsantrasyon':18,'Top kapma':18,'Bitiricilik':4,'Hızlanma':4}};return fdDutyFit(p,'defend')>fdDutyFit(p,'attack')&&fdDutyFit({pos:'GK'},'attack')===50&&fdDutyFit({pos:'CM'},'support')===50})()`),'Duty-specific selection suitability');
+console.log('Duty suitability regression passed');
+
 // Simulated archetypes must be deterministic, bounded and varied by position.
 assert(run(`(()=>{const seen=new Map();for(const p of S.players.slice(0,3000)){const c=club(p.club),a=fdInitialPlayerModel(p,c,p.fdPriorLeague),b=fdInitialPlayerModel(p,c,p.fdPriorLeague);if(JSON.stringify(a)!==JSON.stringify(b)||a.fdAttributeModel!==4||!a.fdArchetype||Object.values(a.attrs).some(v=>!Number.isInteger(v)||v<1||v>20))return false;const group=seen.get(p.pos)||new Set();group.add(a.fdArchetype);seen.set(p.pos,group)}return [...seen.values()].filter(v=>v.size>=2).length>=6})()`),'Deterministic and diverse positional archetypes');
 console.log('Player archetype determinism, bounds and positional diversity passed');
