@@ -32,7 +32,7 @@ function fdMatchSide(c,home){
  let line=choose(c,mode,formation,mine),bench=chooseBench(c,line,mode,formation).map(playerById).filter(Boolean);
  let players={};for(let p of line.map(playerById).filter(Boolean).concat(bench))players[p.id]={id:p.id,name:p.name,pos:p.pos,fdSecondary:p.fdSecondary?{...p.fdSecondary}:undefined,ability:p.ability,fitness:p.fitness,form:p.form,morale:p.morale,finishing:p.attrs?.Bitiricilik||10,passing:p.attrs?.Pas||10,decision:p.attrs?.['Karar alma'],vision:p.attrs?.['Oyun görüşü'],control:p.attrs?.['İlk kontrol'],composure:p.attrs?.Soğukkanlılık,anticipation:p.attrs?.Öngörü,positioning:p.attrs?.['Pozisyon alma'],reflexes:p.attrs?.Refleks,handling:p.attrs?.['Top tutma'],oneOnOne:p.attrs?.['Bire bir'],aerialCommand:p.attrs?.['Hava hakimiyeti'],rushingOut:p.attrs?.Çıkışlar,dribbling:p.attrs?.['Top sürme'],acceleration:p.attrs?.Hızlanma,workrate:p.attrs?.Çalışkanlık,strength:p.attrs?.Güç,balance:p.attrs?.Denge,setpiece:p.attrs?.['Duran top']||10,heading:p.attrs?.['Kafa vuruşu']||10,tackling:p.attrs?.['Top kapma']||10,minutes:0,goals:0,assists:0,yellow:0,red:0,injury:0,started:line.includes(p.id),used:line.includes(p.id)};
  let instructions=mine?{...fdInstructions()}:{press:'normal',tempo:'normal',width:'normal'};
- return {id:c.id,name:c.name,home,mine,formationFamiliarity:clamp(Number(c.fdTacticalFamiliarity?.formations?.[formation])||0,0,100),formation,slots:slots.slice(),line:line.slice(),bench:bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?S.tactic:fdCoach(c).tactic||'balanced',instructions,staff:mine?(fdStaff(c).find(x=>x.role==='assistant')?.rating||50):fdCoach(c).rating};
+ return {id:c.id,name:c.name,home,mine,formationFamiliarity:clamp(c.fdTacticalFamiliarity?.formations?.[formation]??50,0,100),formation,slots:slots.slice(),line:line.slice(),bench:bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?S.tactic:fdCoach(c).tactic||'balanced',instructions,staff:mine?(fdStaff(c).find(x=>x.role==='assistant')?.rating||50):fdCoach(c).rating};
 }
 function fdCreateMatch(a,b,interactive=false){return {telemetry:!S.fdShared&&S.worldVersion===5&&[a.id,b.id].includes(S.manager.club)?{version:1,model:'chain',movement:'role-targets',teams:{}}:null,a:a.id,b:b.id,year:S.year,week:S.week,minute:0,interactive,ref:fdReferee(a,b),sides:[fdMatchSide(a,true),fdMatchSide(b,false)],events:[],shotLog:!S.fdShared&&[a.id,b.id].includes(S.manager.club)?[]:null,finished:false}}
 function fdActive(s){return s.line.map(id=>s.players[id]).filter(p=>p&&!p.red&&!p.injury)}
@@ -206,13 +206,13 @@ function fdPhilosophyName(s){
 function fdTacticalProfile(s){
  const a=fdActive(s),n=Math.max(1,a.length),sum=k=>a.reduce((v,p)=>v+(Number.isFinite(p[k])?p[k]:k==='fitness'?70:10),0)/n;
  const p=fdCoachSnapshot(s);
- return {...p,condition:sum('fitness'),passing:sum('passing'),familiarity:clamp(Number(s.formationFamiliarity)||0,0,100),wide:a.filter(p=>['LB','RB','LM','RM','LW','RW'].includes(p.pos)).length,target:a.some(p=>p.pos==='ST'&&(p.heading||0)>=13)};
+ return {...p,condition:sum('fitness'),passing:sum('passing'),familiarity:clamp(s.formationFamiliarity??50,0,100),wide:a.filter(p=>['LB','RB','LM','RM','LW','RW'].includes(p.pos)).length,target:a.some(p=>p.pos==='ST'&&(p.heading||0)>=13)};
 }
 function fdTacticalEdge(a,b){
  const cap=(x,n)=>Math.max(-n,Math.min(n,x));
  let possession=0,chance=0,quality=0;
  // Familiarity rewards continuity modestly; it never overwhelms player quality or tactical matchups.
- const familiarity=clamp((a.familiarity-50)/50,-1,1);possession+=familiarity*.012;chance+=familiarity*.008;
+ const familiarity=clamp(((Number.isFinite(a.familiarity)?a.familiarity:50)-50)/50,-1,1);possession+=familiarity*.012;chance+=familiarity*.008;
  const fresh=cap((a.condition-65)/30,1);
  if(a.press==='high'){possession+=.012*fresh;if(b.build==='short')chance+=.012*fresh;}
  if(a.build==='short'){
@@ -289,13 +289,19 @@ function fdRoleMovement(s,i,attacking,minute=0){
  }
  return [clamp(x+dir*depth*scale,3,97),clamp(y+(50-y)*inward*fitScale,7,93)];
 }
+// Approximate opponent proximity using the same role-aware target coordinates.
+function fdReceiverSpace(px,py,opponents){
+ const nearest=opponents.reduce((d,p)=>Math.min(d,Math.hypot(px-p[0],py-p[1])),Infinity);
+ return clamp(.65+nearest*.035,.65,1.25);
+}
 function fdTelemetryPass(m,s,passer,active,index){
  const t=fdTelemetryTeam(m,s);if(!t)return;
  t.completed++;
  const origin=s.line.indexOf(passer.id),[x,y]=fdRoleMovement(s,origin,true,m.minute),direct=s.team?.build==='direct';
+ const rival=m.sides?.find(q=>q.id!==s.id),opponents=rival?fdActive(rival).map(p=>fdRoleMovement(rival,rival.line.indexOf(p.id),false,m.minute)):[];
  const candidates=active.filter(p=>p.id!==passer.id).map(p=>{
   const [px,py]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute),distance=Math.hypot(px-x,py-y),forward=(px-x)*(s.home?1:-1);
-  return {p,w:Math.max(1,(direct?18+forward*.35-distance*.08:28-distance*.32)*fdReceiverDecision(p,passer,forward))};
+  return {p,w:Math.max(1,(direct?18+forward*.35-distance*.08:28-distance*.32)*fdReceiverDecision(p,passer,forward)*(opponents.length?fdReceiverSpace(px,py,opponents):1))};
  });
  if(!candidates.length){t.unlinked++;return}
  // Recipient is a deterministic model allocation, not a physical ball trajectory.

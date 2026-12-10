@@ -30,6 +30,8 @@ assert(stats.clubs>=50);assert(stats.players>=2000);assert(stats.leagues>=5);ass
 assert(run(`(()=>{const base={condition:75,passing:12,wide:4,target:true,press:'normal',build:'mixed',line:'normal',width:'normal',tempo:'normal',tactic:'balanced'},low=fdTacticalEdge({...base,familiarity:0},base),high=fdTacticalEdge({...base,familiarity:100},base),mid=fdTacticalEdge({...base,familiarity:50},base);return high.possession>mid.possession&&high.chance>mid.chance&&low.possession<mid.possession&&low.chance<mid.chance&&Math.abs(high.possession-mid.possession)<=.013&&Math.abs(high.chance-mid.chance)<=.009})()`),'Formation familiarity match impact is bounded and monotonic');
 console.log('Formation familiarity match impact regression passed');
 
+assert(run(`(()=>{const close=fdReceiverSpace(50,50,[[50,50]]),far=fdReceiverSpace(50,50,[[80,80]]);return close<far&&close>=.65&&far<=1.25})()`),'Receiver space weighting is bounded');
+
 // Simulated archetypes must be deterministic, bounded and varied by position.
 assert(run(`(()=>{const seen=new Map();for(const p of S.players.slice(0,3000)){const c=club(p.club),a=fdInitialPlayerModel(p,c,p.fdPriorLeague),b=fdInitialPlayerModel(p,c,p.fdPriorLeague);if(JSON.stringify(a)!==JSON.stringify(b)||a.fdAttributeModel!==4||!a.fdArchetype||Object.values(a.attrs).some(v=>!Number.isInteger(v)||v<1||v>20))return false;const group=seen.get(p.pos)||new Set();group.add(a.fdArchetype);seen.set(p.pos,group)}return [...seen.values()].filter(v=>v.size>=2).length>=6})()`),'Deterministic and diverse positional archetypes');
 console.log('Player archetype determinism, bounds and positional diversity passed');
