@@ -317,6 +317,10 @@ function fdCareerOfferAdjustment(p,t,stronger){
  if(role==='star'&&depth>=2)score-=Math.min(6,depth*2);
  return Math.max(-12,Math.min(8,score));
 }
+function fdAgentPreference(p){
+ const hash=Math.imul((p.id||0)^0x51a7,2654435761)>>>0;
+ return [{name:'Sportif odaklı',wageFloor:.90,feeWeight:3},{name:'Mali odaklı',wageFloor:.98,feeWeight:7},{name:'Dengeli',wageFloor:.94,feeWeight:5}][hash%3];
+}
 function fdNegotiationCounter(demand,fee,deferred){
  const effective=fee+deferred*.92,minimum=Math.ceil(demand*.95);
  return {effective,minimum,gap:Math.max(0,Math.ceil(minimum-effective)),close:effective>=minimum*.85};
@@ -338,12 +342,13 @@ function fdEvaluate(p,c,t){
  if(!fdDealCheck(c,t.fee,t.wage,t.agent)||t.fee+t.deferred+t.agent>c.budget||debt+t.deferred>c.revenue*.25||t.bonus>t.wage*2)return 'Mali sınırlar: nakit, bütçe, maaş yükü, taksit borcu veya prim fazla.';
  let demand=t.type==='loan'?p.value*.04:asking(p);if(t.type!=='pre'&&seller){demand*=1-fdSportingDirectorPriceFactor(c);if(t.fee+t.deferred*.92<demand*.95&&!(t.type==='permanent'&&fdTerm(p).release>0&&t.fee>=fdTerm(p).release)){const q=fdNegotiationCounter(demand,t.fee,t.deferred);return 'Kulüp karşı teklif istiyor: yaklaşık '+money(demand)+' toplam bedel. '+(!S.fdShared?(q.close?'Anlaşmaya yakınsınız. ':'')+'Peşin eşdeğer asgari fark: '+money(q.gap)+'.':'');}}
  let roleBoost={star:8,starter:4,rotation:0,prospect:-2,backup:-6}[t.role];
- let interest=fdDealWillingness(p,c,t.type==='loan'?p.wage:t.wage)+roleBoost+Math.min(6,t.agent/Math.max(1,p.wage*12)*5);
+ const agent=!S.fdShared&&t.type!=='loan'?fdAgentPreference(p):null,wageFloor=t.type==='loan'?.35:agent?.wageFloor??.9;
+ let interest=fdDealWillingness(p,c,t.type==='loan'?p.wage:t.wage)+roleBoost+Math.min(6,t.agent/Math.max(1,p.wage*12)*(agent?.feeWeight??5));
  if(!S.fdShared){const stronger=roster(c.id).filter(q=>q.pos===p.pos&&q.ability>p.ability).length;interest+=fdCareerOfferAdjustment(p,t,stronger)}
- if(interest<52||t.type!=='loan'&&t.wage<p.wage*.9||t.type==='loan'&&t.wage<p.wage*.35){
+ if(interest<52||t.wage<p.wage*wageFloor){
   if(S.fdShared)return 'Oyuncu veya temsilcisi sportif rolü ve maaş teklifini yetersiz buldu.';
-  const floor=Math.ceil(p.wage*(t.type==='loan'?.35:.9)),reasons=[];
-  if(t.wage<floor)reasons.push('Temsilcinin asgari aylık maaş beklentisi '+money(floor)+'.');
+  const floor=Math.ceil(p.wage*wageFloor),reasons=[];
+  if(t.wage<floor)reasons.push((agent?agent.name+' temsilci: ':'Temsilci: ')+'Asgari aylık maaş beklentisi '+money(floor)+'.');
   if(interest<52)reasons.push('Oyuncu sportif koşullardan veya toplam tekliften memnun değil.');
   if(interest<52&&p.age<=23&&['backup','prospect','rotation'].includes(t.role))reasons.push('Daha düzenli forma şansı sunmayı değerlendirin.');
   if(interest<52&&p.age>=30&&t.type!=='loan'&&t.years<3)reasons.push('Daha uzun sözleşme oyuncunun ilgisini artırabilir.');
