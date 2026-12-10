@@ -37,6 +37,9 @@ console.log('Youth development selection regression passed');
 assert(run(`(()=>{const pool=Array.from({length:9},(_,i)=>({id:i+1,pos:i===0?'GK':'CM'}));const compatible=(pos,p)=>p.pos==='GK'?0:pos==='CM'?1:pos==='CB'?(p.id===9?1:.5):0;const a=fdBenchOptimize(pool,['GK','CM','CB'],true,compatible),b=fdBenchOptimize(pool.slice(1),['GK','CM','CB'],false,compatible);return a.length===7&&a.some(p=>p.id===1)&&a.some(p=>p.id===9)&&b.length===7&&b.some(p=>p.id===9)&&new Set(a.map(p=>p.id)).size===7&&!b.some(p=>p.pos==='GK')})()`),'Bench trained coverage and optional keeper');
 console.log('Bench trained coverage regression passed');
 
+assert(run(`(()=>{const a=fdOpponentAdvice({pace:17,finishing:14,press:9,defense:12});return a.length===2&&a[0].key==='pace'&&a[1].key==='finishing'&&fdOpponentAdvice(null).length===0&&fdOpponentAdvice({pace:12}).length===0})()`),'Opponent advice threshold and ordering');
+console.log('Opponent advice regression passed');
+
 // Simulated archetypes must be deterministic, bounded and varied by position.
 assert(run(`(()=>{const seen=new Map();for(const p of S.players.slice(0,3000)){const c=club(p.club),a=fdInitialPlayerModel(p,c,p.fdPriorLeague),b=fdInitialPlayerModel(p,c,p.fdPriorLeague);if(JSON.stringify(a)!==JSON.stringify(b)||a.fdAttributeModel!==4||!a.fdArchetype||Object.values(a.attrs).some(v=>!Number.isInteger(v)||v<1||v>20))return false;const group=seen.get(p.pos)||new Set();group.add(a.fdArchetype);seen.set(p.pos,group)}return [...seen.values()].filter(v=>v.size>=2).length>=6})()`),'Deterministic and diverse positional archetypes');
 console.log('Player archetype determinism, bounds and positional diversity passed');
