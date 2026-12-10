@@ -187,7 +187,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  assert(await page.evaluate(q=>S.manualXI?.slots[q.slot]===q.id&&choose(me(),S.mode,S.formation,true)[q.slot]===q.id,dragChoice));
  await page.locator('.fd-pin-release').click();assert(await page.evaluate(()=>!S.manualXI));
  const shirtChoice=await page.evaluate(()=>{const c=me(),team=roster(c.id),p=team[0],number=Array.from({length:99},(_,i)=>i+1).find(n=>!team.some(q=>fdShirtNumber(q)===n));return {id:p.id,number,source:p.shirt}});
- await page.locator('#fdMinutesPanel summary').click();assert(await page.locator('#fdMinutesPanel tbody tr').count()===await page.evaluate(()=>roster(me().id).length));await page.locator('#fdMinutesPanel summary').click();
+ await page.locator('details.fd-optional-detail').filter({has:page.locator('#fdMinutesPanel')}).evaluate(d=>d.open=true);await page.locator('#fdMinutesPanel summary').click();assert(await page.locator('#fdMinutesPanel tbody tr').count()===await page.evaluate(()=>roster(me().id).length));await page.locator('#fdMinutesPanel summary').click();
  await page.locator('#fdShirtPanel summary').click();
  await page.locator('#fdShirtPanel select').selectOption(String(shirtChoice.id));
  await page.locator('#fdShirtPanel input').fill(String(shirtChoice.number));
