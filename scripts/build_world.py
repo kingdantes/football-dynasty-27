@@ -26,7 +26,7 @@ profiles={s(r['player_qid']):r for r in read('player_profile') if r.get('player_
 births={s(r['player_qid']):r for r in read('birth') if r.get('player_qid')}
 club_history=history(read('career'))
 national_history=history(read('national'),national=True)
-today=D.date(2026,12,8)
+today=D.date(2026,12,10)
 coaches=C.defaultdict(set)
 for r in read('coach'):
     if r.get('start_date') and r['start_date']<=today and (not r.get('end_date') or r['end_date']>=today) and r.get('coach_name'):
@@ -62,10 +62,54 @@ def prior_league_record(q,title):
     if len(rows)!=1: return None
     apps,goals,assists=next(iter(rows))
     return dict(apps=apps,goals=goals,assists=assists)
+
+# OpenFootballBase 1.44+ publishes a career-and-performance card and a modelled
+# euro value. Neither is an FM attribute set: preserve the source figures and
+# their provenance so the game can use them as bounded inputs, not ground truth.
+def optional_table(table):
+    # The archive manifest names the canonical dataset file. Some mirrors or
+    # extracted bundles retain stale hashed copies beside it; globbing those
+    # copies would multiply rows and make otherwise valid player IDs ambiguous.
+    manifest_path=root/"manifest.json"
+    manifest=json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.is_file() else {}
+    rel=(manifest.get("tables",{}).get(table,{}) or {}).get("path")
+    canonical=root/rel if rel else None
+    paths=[canonical] if canonical and canonical.is_file() else sorted(
+        p for p in root.rglob(table+".*.parquet") if p.parent.name==table
+    )
+    if not paths:return []
+    cur=db.execute("SELECT * FROM read_parquet(?)",[[str(p) for p in paths]])
+    cols=[c[0] for c in cur.description]
+    return [dict(zip(cols,row)) for row in cur.fetchall()]
+
+def keyed_unique(rows):
+    grouped=C.defaultdict(list)
+    for row in rows:
+        q=s(row.get('player_qid'))
+        if re.fullmatch(r'Q\d+',q):grouped[q].append(row)
+    return {q:items[0] for q,items in grouped.items() if len(items)==1}
+
+source_ratings=keyed_unique(optional_table('player_rating'))
+value_rows=C.defaultdict(list)
+for row in optional_table('player_value'):
+    q=s(row.get('player_qid'));season=s(row.get('season'))
+    if re.fullmatch(r'Q\d+',q) and re.match(r'^\d{4}',season):
+        value_rows[q].append(row)
+def recent_value(q):
+    rows=value_rows.get(q,[])
+    if not rows:return None
+    # Prefer the current European season (e.g. 2026–27) over a calendar-year
+    # league when both exist, then use the latest season available.
+    row=max(rows,key=lambda r:(int(re.match(r'^\d{4}',s(r.get('season'))).group()),bool(re.search(r'[-–—/]',s(r.get('season')))),s(r.get('season'))))
+    try:value=float(row.get('value_eur'))
+    except (TypeError,ValueError):return None
+    return dict(eur=value,index=row.get('value_index'),season=s(row.get('season')))
+
 def player(key,r):
     q=s(r.get('player_qid')); p=profiles.get(q,{}); b=births.get(q,{})
     raw=s(r.get('position'))
-    return dict(key=key,name=s(r['player']),nationality=s(r.get('nationality')),position=raw,birth=s(b.get('birth_date')) if b.get('precision')==11 else '',height=p.get('height_cm'),birthplace=s(p.get('birth_place')),shirt=s(r.get('shirt_number')),priorLeague=prior_league_record(q,s(r['club'])),profile=profile_evidence(p,club_history.get(q,[]),national_history.get(q,[])) if qid(q) else None,source=wiki(r.get('source_title') or r['club'],s(r.get('source_lang')) or 'en'))
+    rating=source_ratings.get(q,{})
+    return dict(key=key,name=s(r['player']),nationality=s(r.get('nationality')),position=raw,birth=s(b.get('birth_date')) if b.get('precision')==11 else '',height=p.get('height_cm'),birthplace=s(p.get('birth_place')),shirt=s(r.get('shirt_number')),priorLeague=prior_league_record(q,s(r['club'])),profile=profile_evidence(p,club_history.get(q,[]),national_history.get(q,[])) if qid(q) else None,sourceRating=rating.get('rating'),sourceRatingTier=rating.get('tier'),sourceRatingPosition=rating.get('position'),sourceRatingEvidence={k:rating.get(k) for k in ('apps','goals','assists','caps','titles','stats_pts','caps_pts','titles_pts','awards_pts')} if rating else None,sourceValue=recent_value(q),source=wiki(r.get('source_title') or r['club'],s(r.get('source_lang')) or 'en'))
 def gk(p):
     return bool(re.search(r'(^GK$|^G$|goalkeeper|kaleci|gardien|torwart|portero|portiere|guarda-redes)',p['position'],re.I))
 members=C.defaultdict(set)
@@ -100,7 +144,7 @@ assert len(active)>=5, f'Insufficient playable leagues: {len(active)}'
 active_players=sum(len(c['players']) for l in active for c in l['clubs'])
 assert active_players>=2000
 assert len({p['key'] for l in active for c in l['clubs'] for p in c['players']})==active_players
-data=dict(schema=1,season='2026/27',asOf=str(today),source='OpenFootballBase Data 1.40.0 / Wikipedia / Wikidata',sourceURL='https://github.com/florentfougeres/OpenFootballBase-Data',license='Wikipedia CC BY-SA 4.0; Wikidata CC0. Logo rights vary by source; no image files redistributed.',leagues=leagues)
+data=dict(schema=2,season='2026/27',asOf='2026-12-09',generatedAt=str(today),source='OpenFootballBase Data 1.45.3 / Wikipedia / Wikidata / OpenFootball',sourceURL='https://github.com/florentfougeres/OpenFootballBase-Data',license='Wikipedia-derived data CC BY-SA 4.0 (attribution and share-alike); Wikidata CC0; OpenFootball public domain. Club image rights vary by source; no image files redistributed.',leagues=leagues)
 out=pathlib.Path('public/world-data.js')
 out.write_text('window.FD_WORLD='+json.dumps(data,ensure_ascii=False,default=str,separators=(',',':')).replace('</','<\\/')+';\n',encoding='utf8')
 report=dict(countries=len({x['countryCode'] for x in leagues}),leagues=len(leagues),playableLeagues=len(active),playableCountries=len({x['countryCode'] for x in active}),clubs=sum(len(x['clubs']) for x in leagues),playableClubs=sum(len(x['clubs']) for x in active),playablePlayers=active_players,playersWithPriorLeague=sum(bool(p['priorLeague']) for l in active for c in l['clubs'] for p in c['players']),priorLeagueCoverageByLeague={l['code']:sum(bool(p['priorLeague']) for c in l['clubs'] for p in c['players']) for l in active},excluded=[dict(code=x['code'],reasons=x['reasons']) for x in leagues if not x['playable']],ambiguousIdentities=sum(len(v)>1 for v in locations.values()))
