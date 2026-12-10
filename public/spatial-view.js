@@ -157,7 +157,7 @@ const FDSpatialView=(()=>{
   for(const c of l.rec.clips.slice().reverse()){const opt=document.createElement('option');opt.value=String(c.id);opt.textContent=Math.floor(c.event.second/60)+"′ · "+(labels[c.event.type]||c.event.type);l.archive.append(opt)}
   if(l.rec.clips.some(c=>String(c.id)===old))l.archive.value=old;l.archive.disabled=!l.rec.clips.length;
  }
- function pause(l){const wasReplay=!!l.replay,wasFast=l.fastForward;if(wasFast){l.rec.ring=[];l.rec.pending=[];l.rec.lastTick=null;record(l.rec,copy(l.state),l.state)}l.playing=false;l.fastForward=false;l.replay=null;if(l.raf!==null)cancelAnimationFrame(l.raf);l.raf=null;l.last=null;l.fpsStart=null;l.fpsCount=0;l.fps.textContent='Duraklatıldı';if(wasReplay)draw(l,copy(l.state));update(l)}
+ function pause(l){const wasReplay=!!l.replay,wasFast=l.fastForward;if(wasFast){l.rec.ring=[];l.rec.pending=[];l.rec.lastTick=null;record(l.rec,copy(l.state),l.state)}l.playing=false;l.fastForward=false;l.replay=null;if(l.raf!==null)cancelAnimationFrame(l.raf);l.raf=null;l.last=null;l.lastUiUpdate=undefined;l.fpsStart=null;l.fpsCount=0;l.fps.textContent='Duraklatıldı';if(wasReplay)draw(l,copy(l.state));update(l)}
  function playReplay(l,now){
   if(l!==lab||!l.dialog.isConnected||!l.dialog.open||document.hidden){pause(l);return}
   if(!l.replay)return;const r=l.replay;if(r.start===null)r.start=now;const result=replayFrame(r.clip,(now-r.start)/1000);if(!result){pause(l);return}
@@ -173,7 +173,8 @@ const FDSpatialView=(()=>{
   if(l.mode==='highlights'){const found=searchHighlight(l.state,l.rec,60);l.prev=l.next=copy(l.state);l.acc=0;draw(l,l.next,.05);update(l);if(found.clip){startReplay(l,found.clip,true);return}if(l.state.halfTime||l.state.finished){pause(l);return}l.status.textContent='Önemli an aranıyor · maç simüle ediliyor';l.raf=requestAnimationFrame(ts=>frame(l,ts));return}
   const dt=l.last===null?0:(now-l.last)/1000;l.last=now;
   const r=advance(l.state,l.acc,dt,l.speed,(snap,state)=>record(l.rec,snap,state));l.acc=r.acc;if(r.n){l.prev=r.prev;l.next=r.next}
-  draw(l,interpolate(l.prev,l.next,l.acc/FDSpatial.DT),dt);if(r.n)update(l);
+  draw(l,interpolate(l.prev,l.next,l.acc/FDSpatial.DT),dt);
+  if(r.n&&(l.lastUiUpdate===undefined||now-l.lastUiUpdate>=100||l.state.halfTime||l.state.finished)){l.lastUiUpdate=now;update(l)}
   if(l.fpsStart===null)l.fpsStart=now;l.fpsCount++;if(now-l.fpsStart>=1000){l.fps.textContent=Math.round(l.fpsCount*1000/(now-l.fpsStart))+' FPS (çizim döngüsü)';l.fpsStart=now;l.fpsCount=0}
   if(l.state.halfTime||l.state.finished){flush(l.rec);draw(l,copy(l.state));pause(l);return}
   l.raf=requestAnimationFrame(ts=>frame(l,ts));
