@@ -1,7 +1,7 @@
 name: Development v2.20 validation
 on:
   push:
-    branches: [develop-v220]
+    branches: [develop-v220, player-archetypes-v220]
     paths:
       - 'public/**'
       - 'firebase.json'
@@ -12,7 +12,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: development-v220
+  group: development-v220-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   engine:
