@@ -21,7 +21,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.route('https://fd-art.test/assets/moments/**',route=>{
   const file=route.request().url().split('/').pop();return moments.some(x=>x+'.webp'===file)?route.fulfill({path:'public/assets/moments/'+file,contentType:'image/webp'}):route.abort();
  });
- await page.setContent(html.replace('<head>','<head><base href="https://fd-art.test/">'));
+ // A base tag changes URL resolution, not the document origin. Use a routed HTTPS
+ // document so the actual localStorage preference works without a storage mock.
+ await page.route('https://fd-art.test/',route=>route.fulfill({contentType:'text/html; charset=utf-8',body:html}));
+ await page.goto('https://fd-art.test/');
+ assert(await page.evaluate(()=>{const key='fd-browser-storage-probe';localStorage.setItem(key,'ok');const ok=localStorage.getItem(key)==='ok';localStorage.removeItem(key);return ok}),'Browser storage must be available on the test origin');
  await page.addStyleTag({path:'public/tactics.css'});
  for(const p of ['public/world-data.js','public/world-engine.js','public/tactics.js','public/staff-social.js','public/contracts.js','public/competitions.js','public/save-codec.js','public/match-engine.js','public/club-life.js','public/national.js','public/world-depth.js','public/spatial-engine.js','public/spatial-career.js','public/spatial-view.js','public/football-depth.js','public/foundation.js'])await page.addScriptTag({path:p});
  const art=await page.evaluate(async(names)=>Promise.all(names.map(name=>new Promise(resolve=>{const img=new Image();img.onload=()=>resolve({name,w:img.naturalWidth,h:img.naturalHeight});img.onerror=()=>resolve({name,w:0,h:0});img.src='assets/cinematic/'+name+'.webp'}))),scenes);
