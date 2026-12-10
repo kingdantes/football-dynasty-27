@@ -101,13 +101,20 @@ function fdScoutRequest(id){
  if(!r.ok){message=r.reason;render();return}
  commit('Gözlem görevi verildi.');
 }
+// Report precision and freshness are distinct; neither is a statistical probability.
+function fdScoutReliability(q,when){
+ if(!q||!Number.isFinite(q.level)||!Number.isFinite(q.when)||!Number.isFinite(when))return null;
+ const age=Math.max(0,when-q.when),level=Math.max(0,Math.min(100,q.level));
+ const width=Array.isArray(q.ability)&&q.ability.length===2?q.ability[1]-q.ability[0]:null;
+ return {precision:level>=80?'Yüksek':level>=55?'Orta':'Düşük',freshness:age<=4?'Güncel':age<=12?'Yaşlanıyor':'Eski',age,width};
+}
 function fdScoutText(r,p,c){
  const when=S.year*52+S.week,status=fdScoutStatus(r,when);
  if(status==='pending')return 'Rapor hazırlanıyor · '+(r.ready-when)+' hafta kaldı.';
  if(!p)return 'Oyuncu artık aktif değil.';
  if(!r.snapshot)return 'Eski rapor; tarihli değerlendirme yok. Yenileme gerekli.';
- const q=r.snapshot;
- return (status==='stale'?'Güncelliğini yitirmiş · ':'')+'Yetenek '+q.ability.join('–')+' · Potansiyel '+q.potential.join('–')+' · Rapor değeri '+money(q.value)+' · Maaş '+money(q.wage)+'/ay · '+(q.injury?'Rapor tarihinde sakat':'Rapor tarihinde sakatlık yok')+' · '+Math.max(0,when-q.when)+' hafta önce';
+ const q=r.snapshot,quality=fdScoutReliability(q,when);
+ return (quality?'Tahmin hassasiyeti: '+quality.precision+' · Veri tazeliği: '+quality.freshness+' · ':'')+(status==='stale'?'Güncelliğini yitirmiş · ':'')+'Yetenek '+q.ability.join('–')+' · Potansiyel '+q.potential.join('–')+' · Rapor değeri '+money(q.value)+' · Maaş '+money(q.wage)+'/ay · '+(q.injury?'Rapor tarihinde sakat':'Rapor tarihinde sakatlık yok')+' · '+Math.max(0,when-q.when)+' hafta önce';
 }
 function fdScoutDiscover(players,c,criteria){
  const {position='',maxAge=23,maxFee=0,country='',countryFor=()=>''}=criteria;
