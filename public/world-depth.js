@@ -393,7 +393,9 @@ function fdBroadcastRefresh(m,forceSquad=false){
  const center=root.querySelector('.fd-score-center');if(center){center.firstElementChild.innerHTML=m.sides[0].goals+'<span>:</span>'+m.sides[1].goals;center.lastElementChild.textContent=m.minute+'′'}
  const progress=root.querySelector('.fd-match-progress');if(progress){progress.setAttribute('aria-valuenow',String(m.minute));progress.firstElementChild.style.width=m.minute/90*100+'%'}
  const eventsChanged=m.events.length!==fdStudioView.events;
- fdBroadcastReplacePanel(root,'.fd-studio-stats',fdStudioStats(m));
+ const stats=root.querySelector('.fd-studio-stats'),statsDetail=stats?.closest('details.fd-optional-detail');
+ if(!statsDetail||statsDetail.open)fdBroadcastReplacePanel(root,'.fd-studio-stats',fdStudioStats(m));
+ else statsDetail.ontoggle=()=>{if(statsDetail.open&&fdLive===m)fdBroadcastReplacePanel(root,'.fd-studio-stats',fdStudioStats(m))};
  if(eventsChanged)fdBroadcastReplacePanel(root,'.fd-studio-events',fdStudioEventPanel(m));
  if(forceSquad||m.minute%3===0||eventsChanged)fdBroadcastReplacePanel(root,'.fd-studio-squad',fdStudioSquad(m));
  fdLiveRefreshSub();fdStudioSync(m);
