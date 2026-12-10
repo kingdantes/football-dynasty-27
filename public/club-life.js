@@ -162,7 +162,7 @@ function fdTrainWeek(){
   if(keys.length&&Math.random()<chance){let key=pick(keys),before=p.attrs[key];p.attrs[key]++;improved++;if(!S.fdShared)changes.push({id:p.id,name:p.name,attr:key,before,after:p.attrs[key]});if(p.ability<p.potential&&Math.random()<.18){p.ability++;updateValue(p)}}
  }
  t.last={year:S.year,week:S.week,improved,injuries,fitness:team.length?Math.round(team.reduce((n,p)=>n+p.fitness,0)/team.length):0,...(delegated?{delegated:true,focus:delegated.focus,intensity:delegated.intensity,reason:delegated.reason}:{})};
- if(!S.fdShared)fdTrainingHistoryStore(t,{...t.last,rested,changes});
+ if(!S.fdShared){fdTrainingHistoryStore(t,{...t.last,rested,changes});if(typeof fdFamiliarityWeek==='function'&&rested<team.length&&team.some(p=>!p.injury))fdFamiliarityWeek(c,S.formation,when);}
  if(injuries)log('Antrenman raporu: '+injuries+' sakatlık.');
  if(!S.fdShared)fdMentorWeek(c,S.year*52+S.week,playerById,log);
  for(let id of Object.keys(t.individual))if(playerById(Number(id))?.club!==c.id)delete t.individual[id];

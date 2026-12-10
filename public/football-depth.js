@@ -82,14 +82,73 @@ function fdRolePlanApply(key){
 function fdRolePlanPanel(c){
  if(S.fdShared)return '';return '<section class="card" id="fdRolePlans"><h3>Hazır rol ve görev planları</h3><p class="muted">Önizle ve tek işlemle 11 pozisyonun rolünü düzenle. Takım felsefesini ayrı seçebilirsin.</p><div class="toolbar">'+Object.entries(fdRolePlans).map(([k,v])=>'<button onclick="fdRolePlanPreview(\''+k+'\')">'+esc(v)+'</button>').join('')+'</div></section>';
 }
+// Structural diagnostics are advisory, not a match outcome prediction.
+function fdTacticalBalance(rows,team={},instructions={}){
+ const out=rows.filter(r=>r.pos!=='GK'),counts={attack:0,support:0,defend:0};
+ for(const r of out)if(Object.hasOwn(counts,r.duty))counts[r.duty]++;
+ const warnings=[];
+ if(counts.attack>=6)warnings.push('Altı veya daha fazla hücum görevi: top kaybında savunma boşluklarına dikkat.');
+ if(counts.defend>=6)warnings.push('Altı veya daha fazla savunma görevi: hücum bağlantıları sınırlı kalabilir.');
+ if(counts.support<=1)warnings.push('Destek görevi az: hatlar arası bağlantıları kontrol et.');
+ if(team.line==='high'&&instructions.press==='low')warnings.push('Önde savunma çizgisi ve düşük pres: rakibe uzun pas için zaman kalabilir.');
+ return {counts,warnings};
+}
+function fdTacticalBalancePanel(c,slots){
+ const rows=slots.map((pos,i)=>({pos,...fdSlotRole(c,S.formation,i,pos)})),a=fdTacticalBalance(rows,c.fdTacticalRoles?.team,S.fdInstructions);
+ return '<section class="card" id="fdTacticalBalance"><h3>Taktik dengesi</h3><p>Hücum: '+a.counts.attack+' · Destek: '+a.counts.support+' · Savunma: '+a.counts.defend+'</p><div class="fd-duty-meter" aria-hidden="true">'+['attack','support','defend'].map(k=>'<span class="fd-duty-'+k+'" style="flex:'+a.counts[k]+'"></span>').join('')+'</div><p class="muted">Kaleci hariç görev dağılımı. Uyarılar yapısal öneridir; maç sonucu tahmini değildir.</p>'+(a.warnings.length?'<ul>'+a.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'<p>Tanımlı yapısal uyarı yok.</p>')+'</section>';
+}
+// Club-specific formation practice, recorded once per simulated training week.
+function fdFamiliarityWeek(c,formation,when){
+ if(!c||!Object.hasOwn(formationMap,formation)||!Number.isInteger(when))return false;
+ const f=c.fdTacticalFamiliarity||(c.fdTacticalFamiliarity={last:null,formations:{}});
+ if(Number.isInteger(f.last)&&f.last>=when)return false;
+ f.last=when;
+ for(const k of Object.keys(f.formations))if(k!==formation)f.formations[k]=Math.max(0,(Number(f.formations[k])||0)-1);
+ f.formations[formation]=Math.min(100,(Number(f.formations[formation])||0)+8);
+ return true;
+}
+function fdFamiliarityPanel(c){
+ const v=c.fdTacticalFamiliarity?.formations||{};
+ return '<section class="card" id="fdTacticalFamiliarity"><h3>Diziliş aşinalığı</h3><p>Mevcut diziliş: '+esc(S.formation)+' · '+(v[S.formation]||0)+'/100</p><p class="muted">Haftalık takım çalışması mevcut dizilişi geliştirir; kullanılmayan dizilişler yavaşça geriler. Şimdilik bilgilendirme amaçlıdır, maç sonucuna etki etmez.</p>'+table(['Diziliş','Aşinalık'],Object.entries(v).sort((a,b)=>b[1]-a[1]).map(([k,n])=>({cells:[esc(k),n+'/100']})))+'</section>';
+}
+function fdTacticSnapshot(c,state){
+ const formation=state.formation,positions=formationMap[formation];if(!positions)return null;
+ const pick=(v,allowed,fallback)=>allowed.includes(v)?v:fallback;
+ const team=c.fdTacticalRoles?.team||{},ins=state.fdInstructions||{};
+ return {formation,tactic:pick(state.tactic,['balanced','attack','defense'],'balanced'),team:{build:pick(team.build,['short','mixed','direct'],'mixed'),line:pick(team.line,['deep','normal','high'],'normal'),tackle:pick(team.tackle,['easy','normal','hard'],'normal')},instructions:Object.fromEntries(['press','tempo','width'].map(k=>[k,pick(ins[k],['low','normal','high'],'normal')])),roles:positions.map((pos,i)=>{const x=fdSlotRole(c,formation,i,pos);return {role:x.role,duty:pick(x.duty,['attack','support','defend'],'support')}})};
+}
+function fdTacticArchiveSave(c,state,name){
+ name=String(name||'').trim().slice(0,48);const plan=fdTacticSnapshot(c,state);if(!name||!plan)return false;
+ const rows=Array.isArray(c.fdTacticArchive)?c.fdTacticArchive:[];if(rows.length>=8)return false;
+ c.fdTacticArchive=[...rows,{name,plan}];return true;
+}
+function fdTacticArchiveAction(action,index){
+ const c=me();if(!c||S.fdShared||S.manager.retired||fdEliteBlocked()||fdLive)return;
+ if(action==='save'){const name=prompt('Taktik adı (en fazla 48 karakter)');if(name===null)return;if(fdTacticArchiveSave(c,S,name))commit('Taktik kaydedildi.');else{message='Geçerli bir ad gir veya arşivde yer aç (en fazla 8 taktik).';render()}return}
+ const rows=c.fdTacticArchive||[],entry=rows[index];if(!entry||!Number.isInteger(index))return;
+ if(action==='delete'){if(confirm('Kayıtlı taktik silinsin mi?')){rows.splice(index,1);commit('Taktik silindi.')}return}
+ if(action!=='apply'||!confirm('Taktik uygulanacak; manuel mevki tercihleri temizlenecek. Devam?'))return;
+ const p=entry.plan,positions=formationMap[p?.formation];if(!positions||!Array.isArray(p.roles)||p.roles.length!==positions.length||p.roles.some((x,i)=>!fdRoleDefs[x?.role]?.pos.includes(positions[i])||!['attack','support','defend'].includes(x.duty)))return;
+ const conf=fdRoleConfig(c);S.formation=p.formation;S.tactic=p.tactic;S.fdInstructions={...p.instructions};conf.team={...p.team};conf.slots[p.formation]=Object.fromEntries(p.roles.map((x,i)=>[i,{...x}]));fdClearManual();autoLineup();commit('Kayıtlı taktik uygulandı.');
+}
+function fdTacticArchivePanel(c){
+ if(S.fdShared)return '';const rows=c.fdTacticArchive||[];
+ return '<section class="card" id="fdTacticArchive"><h3>Taktik arşivi · '+rows.length+'/8</h3><p class="muted">Diziliş, anlayış, roller, görevler ve takım talimatları kaydedilir. Oyuncu kimlikleri ve duran top tercihleri kaydedilmez.</p><button onclick="fdTacticArchiveAction(\'save\')">Mevcut taktiği kaydet</button>'+rows.map((x,i)=>'<div class="fd-archive-entry"><div><b>'+esc(x.name)+'</b><small>'+esc(x.plan.formation)+' · '+esc(({attack:'Hücum',defense:'Savunma',balanced:'Dengeli'})[x.plan.tactic]||'Dengeli')+'</small></div><div class="fd-archive-actions"><button onclick="fdTacticArchiveAction(\'apply\','+i+')">Uygula</button> <button onclick="fdTacticArchiveAction(\'delete\','+i+')">Sil</button></div></div>').join('')+'</section>';
+}
 function fdRolesPage(){
  let c=me();if(!c)return '<h2>Roller ve talimatlar</h2><p>Bir kulübe katıl.</p>';autoLineup();let conf=fdRoleConfig(c),slots=formationMap[S.formation],players=roster(c.id).sort((a,b)=>b.ability-a.ability);
  let opts=(vals,value)=>vals.map(([k,v])=>'<option value="'+k+'" '+(k===value?'selected':'')+'>'+esc(v)+'</option>').join('');
- return '<h2>Roller, görevler ve duran toplar</h2><p class="muted">Her taktik pozisyonuna özel rol ve görev belirle. En iyi kadro seçimi oyuncunun rol için gereken özelliklerini de değerlendirir. Bu puanlar oyun içi tahminlerdir.</p>'+fdPhilosophyPanel(c)+fdRolePlanPanel(c)+fdPriorityPanel(c)+'<div class="card"><h3>Takım talimatları</h3><div class="toolbar">'+[['build','Pas tarzı',[['short','Kısa pas'],['mixed','Karma'],['direct','Direkt']]],['line','Savunma çizgisi',[['deep','Derin'],['normal','Normal'],['high','Önde']]],['tackle','Müdahale',[['easy','Temkinli'],['normal','Normal'],['hard','Sert']]]].map(([k,n,vs])=>'<label>'+n+' <select onchange="fdSetTeam(\''+k+'\',this.value)">'+opts(vs,conf.team[k])+'</select></label>').join('')+'</div></div><h3>'+S.formation+' · Pozisyon rolleri</h3>'+table(['Mevki','Futbolcu','Rol','Görev','Role uygunluk'],slots.map((pos,i)=>{let p=playerById(S.lineup[i]),x=fdSlotRole(c,S.formation,i,pos);return {cells:[pos,p?'<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>':'Boş','<select onchange="fdSetRole('+i+',\'role\',this.value)">'+opts(Object.entries(fdRoleDefs).filter(([k,r])=>r.pos.includes(pos)).map(([k,r])=>[k,r.name]),x.role)+'</select>','<select onchange="fdSetRole('+i+',\'duty\',this.value)">'+opts(Object.entries(fdDutyName),x.duty)+'</select>',p?fdRoleFit(p,x.role)+'/100':'—']}}))+'<div class="card"><h3>Kaptan ve duran toplar</h3>'+[['captain','Kaptan'],['penalty','Penaltı'],['freekick','Serbest vuruş'],['corner','Korner']].map(([k,n])=>'<label>'+n+' <select onchange="fdSetPiece(\''+k+'\',this.value)">'+opts([['0','Otomatik'],...players.map(p=>[String(p.id),p.name])],String(conf.setpieces[k]||0))+'</select></label>').join('')+'</div>';
+ return '<h2>Roller, görevler ve duran toplar</h2><p class="muted">Her taktik pozisyonuna özel rol ve görev belirle. En iyi kadro seçimi oyuncunun rol için gereken özelliklerini de değerlendirir. Bu puanlar oyun içi tahminlerdir.</p>'+fdPhilosophyPanel(c)+fdRolePlanPanel(c)+fdTacticArchivePanel(c)+fdTacticalBalancePanel(c,slots)+fdFamiliarityPanel(c)+fdPriorityPanel(c)+'<div class="card"><h3>Takım talimatları</h3><div class="toolbar">'+[['build','Pas tarzı',[['short','Kısa pas'],['mixed','Karma'],['direct','Direkt']]],['line','Savunma çizgisi',[['deep','Derin'],['normal','Normal'],['high','Önde']]],['tackle','Müdahale',[['easy','Temkinli'],['normal','Normal'],['hard','Sert']]]].map(([k,n,vs])=>'<label>'+n+' <select onchange="fdSetTeam(\''+k+'\',this.value)">'+opts(vs,conf.team[k])+'</select></label>').join('')+'</div></div><h3>'+S.formation+' · Pozisyon rolleri</h3>'+table(['Mevki','Futbolcu','Rol','Görev','Role uygunluk'],slots.map((pos,i)=>{let p=playerById(S.lineup[i]),x=fdSlotRole(c,S.formation,i,pos);return {cells:[pos,p?'<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>':'Boş','<select onchange="fdSetRole('+i+',\'role\',this.value)">'+opts(Object.entries(fdRoleDefs).filter(([k,r])=>r.pos.includes(pos)).map(([k,r])=>[k,r.name]),x.role)+'</select>','<select onchange="fdSetRole('+i+',\'duty\',this.value)">'+opts(Object.entries(fdDutyName),x.duty)+'</select>',p?fdRoleFit(p,x.role)+'/100':'—']}}))+'<div class="card"><h3>Kaptan ve duran toplar</h3>'+[['captain','Kaptan'],['penalty','Penaltı'],['freekick','Serbest vuruş'],['corner','Korner']].map(([k,n])=>'<label>'+n+' <select onchange="fdSetPiece(\''+k+'\',this.value)">'+opts([['0','Otomatik'],...players.map(p=>[String(p.id),p.name])],String(conf.setpieces[k]||0))+'</select></label>').join('')+'</div>';
 }
 const fdRoleProfile=playerProfile;
 playerProfile=function(id){fdRoleProfile(id);let p=playerById(id);if(!p)return;let roles=Object.entries(fdRoleDefs).map(([k,r])=>({name:r.name,fit:fdRoleFit(p,k)})).sort((a,b)=>b.fit-a.fit).slice(0,5);$('modalContent').insertAdjacentHTML('beforeend','<div class="card"><h3>Rol uygunluğu</h3>'+table(['Rol','Uyum'],roles.map(r=>({cells:[esc(r.name),r.fit+'/100']})))+'</div>')};
-function fdRoleGrade(c,p,pos,i,formation,mode){let baseline=fdGrade(p,pos,mode);if(!p||baseline<0)return baseline;let r=fdSlotRole(c,formation,i,pos);return baseline+(fdRoleFit(p,r.role)-p.ability)*.12}
+// Duty-specific suitability is a small selection modifier, not a replacement for ability.
+function fdDutyFit(p,duty){
+ const keys=({attack:['Topsuz alan','Hızlanma','Bitiricilik'],defend:['Pozisyon alma','Konsantrasyon','Top kapma'],support:['Pas','Takım oyunu','Karar alma']})[duty];
+ if(!p||!keys||p.pos==='GK')return 50;
+ return keys.reduce((sum,key)=>sum+(Number.isFinite(p.attrs?.[key])?clamp(p.attrs[key],1,20):10),0)/keys.length*5;
+}
+function fdRoleGrade(c,p,pos,i,formation,mode){let baseline=fdGrade(p,pos,mode);if(!p||baseline<0)return baseline;let r=fdSlotRole(c,formation,i,pos);return baseline+(fdRoleFit(p,r.role)-p.ability)*.12+(fdDutyFit(p,r.duty)-50)*.08}
 function fdMatchRole(s,p){let i=s.line.indexOf(p.id),pos=s.slots[i]||p.pos;return s.roles?.[i]||{role:fdRoleDefault[pos]||'BBM',duty:'support'}}
 function fdRoleEffect(s,p,k){let x=fdMatchRole(s,p),r=fdRoleDefs[x.role]||fdRoleDefs.BBM;let duty=x.duty==='attack'?(k==='shot'?1.22:k==='defend'?.85:k==='work'?1.13:1.05):x.duty==='defend'?(k==='shot'?.70:k==='defend'?1.18:k==='work'?.95:.9):1;return r[k]*duty}
 function fdPreferredActive(active,ids){for(const id of Array.isArray(ids)?ids:[]){const p=active.find(q=>q.id===id);if(p)return p}return null}

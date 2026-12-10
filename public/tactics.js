@@ -21,6 +21,22 @@ function fdFitName(v){return v>=.99?'Doğal':v>=.74?'İyi':v>=.50?'Orta':'Düş�
 function fdStars(v){let n=clamp(Math.round(Number(v||0)/20*2)/2,0,5),full=Math.floor(n),half=n-full>=.5;return '<span class="fd-stars" title="'+n.toFixed(1)+'/5"><span aria-hidden="true">'+'★'.repeat(full)+(half?'◐':'')+'☆'.repeat(5-full-(half?1:0))+'</span><small>'+n.toFixed(1)+'</small></span>'}
 function fdReady(p){return !!p&&!p.injury}
 function fdNaturalScore(p,pos){const f=fit(pos,p);return p.pos===pos?22:f>=.88?12:f>=.74?3:f>=.5?-12:-45}
+// Season workload is normalized by appearances; missing minutes retain the legacy starts proxy.
+function fdRotationLoad(p){
+ const starts=Math.max(0,Number(p.starts)||0),apps=Math.max(0,Number(p.apps)||0);
+ const minutes=p.fdMinutes;
+ if(!Number.isFinite(minutes)||minutes<0||apps===0)return Math.min(12,starts)*1.3;
+ const average=Math.min(120,minutes/apps),exposure=Math.min(1,apps/8);
+ return Math.min(12,starts)*.65+average/90*8*exposure;
+}
+// Prefer development opportunities without ignoring current ability or positional fit.
+function fdYouthSelectionBonus(p){
+ const age=Number.isFinite(p.age)?p.age:25,ability=Number.isFinite(p.ability)?p.ability:50;
+ const potential=Number.isFinite(p.potential)?p.potential:ability;
+ const youth=Math.max(-16,Math.min(24,(25-age)*3));
+ const runway=Math.max(0,Math.min(40,potential-ability));
+ return youth+Math.max(0,Math.min(1,(25-age)/7))*runway*.35;
+}
 function fdGrade(p,pos,mode){
  const f=fit(pos,p);if(!f)return -100000;
  const a=p.ability,fitness=p.fitness??100,form=p.form??6.8,morale=p.morale??80;
@@ -29,9 +45,9 @@ function fdGrade(p,pos,mode){
  // Natural position dominates; trained alternatives are viable, weak out-of-role options are emergency only.
  const native=fdNaturalScore(p,pos),base=perf+native;
  if(['best','opponent'].includes(mode))return a*(.25+.75*f)+native+.055*(fitness-85)+1.2*(form-6.8)+.022*(morale-80)-(fitness<55?(55-fitness)*.8:0);
- if(mode==='rotation')return base+fitness*.38-Math.min(12,(p.starts||0))*1.3;
+ if(mode==='rotation')return base+fitness*.38-fdRotationLoad(p);
  if(mode==='cup')return base+fitness*.22+Math.max(-10,(24-p.age)*2.2)-Math.min(16,p.starts||0)*1.1;
- if(mode==='young')return base+Math.max(-16,(25-p.age)*3);
+ if(mode==='young')return base+fdYouthSelectionBonus(p);
  if(mode==='potential')return base*.70+(p.potential||a)*.48+Math.max(0,25-p.age);
  if(mode==='value')return base+Math.log10(Math.max(1,p.value))*5;
  if(mode==='form')return base+(form-6.8)*9;
@@ -76,10 +92,25 @@ function fdOpponentSelectionBonus(p,pos,threat){
  else if(pos==='GK')n=(attr('Refleks')-10)*weight(threat.finishing)*.7;
  return Math.max(-10,Math.min(10,n));
 }
+function fdOpponentAdvice(threat){
+ if(!threat)return [];
+ const rules=[
+ ['pace','Hızlı hücumcular','Savunma arkasındaki boşluğu azalt; hızlı stoperleri değerlendir.'],
+ ['finishing','Güçlü bitiricilik','Ceza sahası önünde alan bırakma; pozisyon alma becerisine öncelik ver.'],
+ ['press','Çalışkan orta saha','Pres altında pas seçeneklerini artır; kısa pas bağlantıları kur.'],
+ ['defense','Güçlü top kapma','Tek kanala bağımlı kalma; genişlik ve topsuz koşuları değerlendir.']];
+ return rules.filter(([key])=>Number.isFinite(threat[key])&&threat[key]>=13).sort((a,b)=>threat[b[0]]-threat[a[0]]).map(([key,label,advice])=>({key,label,advice,value:Math.round(threat[key]*10)/10}));
+}
+function fdOpponentAdvicePanel(c){
+ const context=fdOpponentSelectionContext(c,'opponent',true);
+ if(!context)return '';
+ const advice=fdOpponentAdvice(context.threat);
+ return '<section class="card" id="fdOpponentAdvice"><h3>Rakip analiz raporu · '+esc(context.name)+'</h3><p class="muted">Hazır rakip oyuncularının özellik ortalamalarına dayalı öneriler; gerçek maç gözlemi veya sonuç tahmini değildir.</p>'+ (advice.length?advice.map(a=>'<p><b>'+esc(a.label)+' · '+a.value+'/20</b><br>'+esc(a.advice)+'</p>').join(''):'<p>Belirgin yüksek özellik sinyali yok.</p>')+'</section>';
+}
 function fdOpponentSelectionContext(c,mode,honor){
  if(mode!=='opponent'||!honor||!S||S.fdShared||c.id!==S.manager.club||typeof fdLeagueFixtureNow!=='function'||typeof fdCompetitionContext==='string'&&fdCompetitionContext!=='league')return null;
  const pair=fdLeagueFixtureNow(c),rival=pair&&club(pair.find(id=>id!==c.id));
- return rival?{name:rival.name,threat:fdOpponentThreat(roster(rival.id),fdReady)}:null;
+ return rival?{name:rival.name,threat:fdOpponentThreat(roster(rival.id),p=>fdReady(p)&&!p.fdBan)}:null;
 }
 choose=function(c,mode='best',formation='4-3-3',honor=false,ignoreManual=false){
  const slots=formationMap[formation]||POS, basePool=roster(c.id).filter(p=>fdReady(p)&&(typeof fdMegaEligible!=='function'||fdMegaEligible(c,p,honor))),pool=typeof fdDevSeniorPool==='function'?fdDevSeniorPool(c,basePool,honor):basePool, manual=ignoreManual?null:fdManual(c,honor,formation);
@@ -105,7 +136,9 @@ function fdBenchOptimize(sorted,slots,keeper,compatible){
  const score=list=>{
   const counts=out.map((_,i)=>list.reduce((n,p)=>n+Number(!!(masks.get(p.id)&(1<<i))),0));
   const covered=pairs.reduce((n,[a,b])=>{let first=0,second=0,both=0;for(const p of list){const mask=masks.get(p.id);if(mask&a)first++;if(mask&b)second++;if((mask&a)&&(mask&b))both++}return n+Number(first>0&&second>0&&(first*second>both))},0);
-  return [covered,counts.filter(n=>n>0).length,counts.reduce((n,x)=>n+Math.min(x,2),0),list.reduce((n,p)=>n+rank.get(p.id),0)];
+  // Prefer genuinely trained replacements over emergency-only cover when coverage is equal.
+  const trained=out.reduce((n,pos)=>n+Number(list.some(p=>compatible(pos,p)>=.74)),0);
+  return [covered,counts.filter(n=>n>0).length,trained,counts.reduce((n,x)=>n+Math.min(x,2),0),list.reduce((n,p)=>n+rank.get(p.id),0)];
  };
  const better=(a,b)=>{for(let i=0;i<a.length;i++)if(a[i]!==b[i])return a[i]>b[i];return false};
  const chosen=[],g=keeper&&sorted.find(p=>p.pos==='GK');if(g)chosen.push(g);
@@ -282,7 +315,7 @@ squad=function(){
  const c=me();if(!c)return '<h2>Kadro</h2><p>Önce bir kulüple sözleşme imzala.</p>';
  const lineup=choose(c,S.mode,S.formation,true);let bench=chooseBench(c,lineup,S.mode),selected=playerById(fdSelected);if(selected?.club!==c.id){fdSelected=null;selected=null}
  const players=roster(c.id).sort((a,b)=>Number(lineup.includes(b.id))-Number(lineup.includes(a.id))||Number(bench.includes(b.id))-Number(bench.includes(a.id))||b.ability-a.ability);
- return '<h2>Kadro ve taktikler</h2><section class="fd-lineup-hero card"><div class="fd-lineup-heading">'+fdVisualEmblem(c)+'<div><small>TAKIM YÖNETİMİ</small><h3>'+esc(c.name)+' · '+esc(S.formation)+'</h3></div></div><div class="fd-lineup-modes">'+[['best','En iyi ilk 11'],['rotation','Rotasyon kadro'],['young','Genç kadro']].map(([k,t])=>'<button class="'+(S.mode===k?'primary':'')+'" onclick="setMode(\''+k+'\')">'+t+'</button>').join('')+'</div><p>Doğal mevkiler öncelikli; sakat ve cezalı oyuncular seçilmez. Otomatik yenileme manuel mevki tercihlerini korur. Strateji veya diziliş değişiminde onay istenir.</p></section>'+fdLineupPreviewPanel(c,lineup)+fdSelectionRationalePanel(c,lineup,bench)+fdFormationComparePanel(c,lineup)+fdBenchCoveragePanel(c,bench)+fdDepthWorkspace(c,lineup,bench)+fdBenchPolicyPanel(c,lineup)+'<div class="card"><div class="toolbar"><label>Kadro stratejisi <select onchange="setMode(this.value)">'+Object.entries(modes).map(([v,t])=>'<option value="'+v+'" '+(S.mode===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>Diziliş <select onchange="setFormation(this.value)">'+Object.keys(formationMap).map(v=>'<option '+(v===S.formation?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label>Oyun anlayışı <select onchange="S.tactic=this.value;commit()">'+[['balanced','Dengeli'],['attack','Hücum'],['defense','Savunma']].map(([v,t])=>'<option value="'+v+'" '+(S.tactic===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label><button onclick="fdAuto()">Otomatik yenile</button>'+(S.manualXI?'<button onclick="fdResetManual()">Manuel tercihleri kaldır</button>':'')+'</div><div class="toolbar">'+fdInstructionSelect('press','Pres',['Düşük','Normal','Yoğun'])+fdInstructionSelect('tempo','Tempo',['Yavaş','Normal','Hızlı'])+fdInstructionSelect('width','Genişlik',['Dar','Normal','Geniş'])+'</div><label><input type="checkbox" '+(S.subAuto?'checked':'')+' onchange="S.subAuto=this.checked;commit()"> Otomatik maç içi rotasyon</label><label><input type="checkbox" '+(S.benchGK!==false?'checked':'')+' onchange="S.benchGK=this.checked;commit()"> Yedek kaleci seç</label><p class="muted">'+(S.manualXI?'Manuel tercihler: '+S.manualXI.slots.filter(id=>id!=null).length+'/11. Diğer mevkiler otomatik seçilir; uygun olmayan oyuncunun yerine geçici alternatif kullanılır.':'Otomatik kadro bütün mevkileri birlikte optimize eder; yetenek, uyum, kondisyon ve form hesaba katılır. Forma renkleri temsili oyun tasarımıdır.')+'</p></div><div class="fd-tactics-layout"><div>'+fdPitch(formationMap[S.formation],lineup,selected)+'</div><div class="card fd-selection"><h3>Mevki uyumu</h3><div class="fd-legend"><span class="fd-pos natural">Doğal</span><span class="fd-pos good">İyi</span><span class="fd-pos medium">Orta</span><span class="fd-pos poor">Düşük</span></div>'+(selected?'<h3>'+esc(selected.name)+'</h3><p>'+fdStars(selected.ability)+' · '+esc(fdInjuryName(selected))+'</p>'+fdPosChips(selected)+'<p>Sahada bir mevkiye dokunarak oyuncuyu yerleştir.</p><button onclick="fdSelect('+selected.id+')">Seçimi kaldır</button>':'<p>Oyuncuyu sürükleyip bir mevkiye bırak veya dokunarak seç. Renkler seçtiğin futbolcunun mevki uyumunu gösterecek.</p>')+'<h3>Yedekler</h3>'+bench.map(id=>{let p=playerById(id);return '<div class="fd-bench-player" '+(!S.fdShared&&fdDragEligible(p,c)?'draggable="true" ondragstart="fdDragStart(event,'+id+')"':'')+'>'+fdPlayerKit(p)+'<div><button onclick="fdSelect('+id+')">'+esc(p.name)+'</button><small>'+p.pos+' · '+Math.round(p.ability)+' YT · '+p.fitness+'%</small></div></div>'}).join('')+'</div></div>'+fdShirtPanel(c,players)+fdMinutesPanel(c,players,lineup,bench)+fdRosterDesk(c,players,lineup,bench);
+ return '<h2>Kadro ve taktikler</h2><section class="fd-lineup-hero card"><div class="fd-lineup-heading">'+fdVisualEmblem(c)+'<div><small>TAKIM YÖNETİMİ</small><h3>'+esc(c.name)+' · '+esc(S.formation)+'</h3></div></div><div class="fd-lineup-modes">'+[['best','En iyi ilk 11'],['rotation','Rotasyon kadro'],['young','Genç kadro']].map(([k,t])=>'<button class="'+(S.mode===k?'primary':'')+'" onclick="setMode(\''+k+'\')">'+t+'</button>').join('')+'</div><p>Doğal mevkiler öncelikli; sakat ve cezalı oyuncular seçilmez. Otomatik yenileme manuel mevki tercihlerini korur. Strateji veya diziliş değişiminde onay istenir.</p></section>'+fdLineupPreviewPanel(c,lineup)+fdOpponentAdvicePanel(c)+fdSelectionRationalePanel(c,lineup,bench)+fdFormationComparePanel(c,lineup)+fdBenchCoveragePanel(c,bench)+fdDepthWorkspace(c,lineup,bench)+fdBenchPolicyPanel(c,lineup)+'<div class="card"><div class="toolbar"><label>Kadro stratejisi <select onchange="setMode(this.value)">'+Object.entries(modes).map(([v,t])=>'<option value="'+v+'" '+(S.mode===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>Diziliş <select onchange="setFormation(this.value)">'+Object.keys(formationMap).map(v=>'<option '+(v===S.formation?'selected':'')+'>'+v+'</option>').join('')+'</select></label><label>Oyun anlayışı <select onchange="S.tactic=this.value;commit()">'+[['balanced','Dengeli'],['attack','Hücum'],['defense','Savunma']].map(([v,t])=>'<option value="'+v+'" '+(S.tactic===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label><button onclick="fdAuto()">Otomatik yenile</button>'+(S.manualXI?'<button onclick="fdResetManual()">Manuel tercihleri kaldır</button>':'')+'</div><div class="toolbar">'+fdInstructionSelect('press','Pres',['Düşük','Normal','Yoğun'])+fdInstructionSelect('tempo','Tempo',['Yavaş','Normal','Hızlı'])+fdInstructionSelect('width','Genişlik',['Dar','Normal','Geniş'])+'</div><label><input type="checkbox" '+(S.subAuto?'checked':'')+' onchange="S.subAuto=this.checked;commit()"> Otomatik maç içi rotasyon</label><label><input type="checkbox" '+(S.benchGK!==false?'checked':'')+' onchange="S.benchGK=this.checked;commit()"> Yedek kaleci seç</label><p class="muted">'+(S.manualXI?'Manuel tercihler: '+S.manualXI.slots.filter(id=>id!=null).length+'/11. Diğer mevkiler otomatik seçilir; uygun olmayan oyuncunun yerine geçici alternatif kullanılır.':'Otomatik kadro bütün mevkileri birlikte optimize eder; yetenek, uyum, kondisyon ve form hesaba katılır. Forma renkleri temsili oyun tasarımıdır.')+'</p></div><div class="fd-tactics-layout"><div>'+fdPitch(formationMap[S.formation],lineup,selected)+'</div><div class="card fd-selection"><h3>Mevki uyumu</h3><div class="fd-legend"><span class="fd-pos natural">Doğal</span><span class="fd-pos good">İyi</span><span class="fd-pos medium">Orta</span><span class="fd-pos poor">Düşük</span></div>'+(selected?'<h3>'+esc(selected.name)+'</h3><p>'+fdStars(selected.ability)+' · '+esc(fdInjuryName(selected))+'</p>'+fdPosChips(selected)+'<p>Sahada bir mevkiye dokunarak oyuncuyu yerleştir.</p><button onclick="fdSelect('+selected.id+')">Seçimi kaldır</button>':'<p>Oyuncuyu sürükleyip bir mevkiye bırak veya dokunarak seç. Renkler seçtiğin futbolcunun mevki uyumunu gösterecek.</p>')+'<h3>Yedekler</h3>'+bench.map(id=>{let p=playerById(id);return '<div class="fd-bench-player" '+(!S.fdShared&&fdDragEligible(p,c)?'draggable="true" ondragstart="fdDragStart(event,'+id+')"':'')+'>'+fdPlayerKit(p)+'<div><button onclick="fdSelect('+id+')">'+esc(p.name)+'</button><small>'+p.pos+' · '+Math.round(p.ability)+' YT · '+p.fitness+'%</small></div></div>'}).join('')+'</div></div>'+fdShirtPanel(c,players)+fdMinutesPanel(c,players,lineup,bench)+fdRosterDesk(c,players,lineup,bench);
 };
 const fdOldJoin=join,fdOldResign=resign;
 join=function(id){if(S&&club(id)&&club(id).id!==S.manager.club)fdClearManual();fdOldJoin(id)};
