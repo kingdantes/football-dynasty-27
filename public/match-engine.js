@@ -338,6 +338,13 @@ function fdDefensiveBlock(defenders,ballX,ballY,dir,line='normal',press='normal'
  const lateral=clamp((ballY-50)*.16,-6,6),compact=press==='high'?.88:press==='low'?.97:.93;
  return defenders.map(d=>['CB','LB','RB'].includes(d.p.pos)?{...d,x:clamp(d.x+shift,3,97),y:clamp(50+(d.y-50)*compact+lateral,7,93)}:d);
 }
+// Offside position at the instant of the pass, in the attacking direction.
+function fdPassOffside(ballX,receiverX,defenders,dir){
+ const ordered=defenders.map(d=>dir*d.x).sort((a,b)=>b-a);
+ if(ordered.length<2)return false;
+ const receiver=dir*receiverX;
+ return receiver>dir*50&&receiver>dir*ballX+.15&&receiver>ordered[1]+.15;
+}
 function fdTelemetryPass(m,s,passer,active,index,random=null){
  const t=fdTelemetryTeam(m,s);if(!t)return;
  const origin=s.line.indexOf(passer.id),[x,y]=fdRoleMovement(s,origin,true,m.minute),direct=s.team?.build==='direct';
@@ -352,7 +359,7 @@ function fdTelemetryPass(m,s,passer,active,index,random=null){
  hash=Math.imul(hash^(hash>>>16),0x45d9f3b);hash^=hash>>>16;
  let roll=(hash>>>0)/4294967296*candidates.reduce((n,q)=>n+q.w,0),receiver=candidates[candidates.length-1].p;
  for(const q of candidates){roll-=q.w;if(roll<0){receiver=q.p;break}}
- if(random&&rival){const [px,py]=fdRoleMovement(s,s.line.indexOf(receiver.id),true,m.minute);if(random()<fdInterceptionChance(x,y,px,py,defenders.filter(d=>d.p.pos!=='GK'))){rival.interceptions=(rival.interceptions||0)+1;return null}}
+ if(random&&rival){const [px,py]=fdRoleMovement(s,s.line.indexOf(receiver.id),true,m.minute);if(fdPassOffside(x,px,defenders,s.home?1:-1)){s.offsides=(s.offsides||0)+1;if(m.interactive)fdEvent(m,s,'offside',receiver,'Ofsayt');return null}if(random()<fdInterceptionChance(x,y,px,py,defenders.filter(d=>d.p.pos!=='GK'))){rival.interceptions=(rival.interceptions||0)+1;return null}}
  t.completed++;
  for(const p of [passer,receiver])if(!t.nodes[p.id])t.nodes[p.id]={name:p.name,pos:p.pos};
  const key=passer.id+':'+receiver.id;t.edges[key]=(t.edges[key]||0)+1;return receiver;
