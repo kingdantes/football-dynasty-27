@@ -325,15 +325,23 @@ function fdMarkingTargets(defenders,attackers,dir){
   const target=candidates[0];if(!target||target.distance>18)return d;
   used.add(target.a.p.id);
   const skill=(fdDecisionAttr(d.p,'positioning')+fdDecisionAttr(d.p,'anticipation'))/40;
-  const tx=target.a.x-dir*3,ty=target.a.y,dx=tx-d.x,dy=ty-d.y;
+  const tx=target.a.x+dir*3,ty=target.a.y,dx=tx-d.x,dy=ty-d.y;
   const scale=Math.min(.25+.25*skill,6/Math.max(1,Math.hypot(dx,dy)));
   return {...d,x:clamp(d.x+dx*scale,3,97),y:clamp(d.y+dy*scale,7,93)};
  });
 }
+// Back line shifts together toward the ball, preserving the goalkeeper and bounded spacing.
+function fdDefensiveBlock(defenders,ballX,ballY,dir,line='normal',press='normal'){
+ const back=defenders.filter(d=>['CB','LB','RB'].includes(d.p.pos));if(!back.length)return defenders;
+ const center=back.reduce((n,d)=>n+d.x,0)/back.length;
+ const shift=clamp((ballX-center)*.12,-5,5)+(line==='high'?-dir*3:line==='deep'?dir*3:0);
+ const lateral=clamp((ballY-50)*.16,-6,6),compact=press==='high'?.88:press==='low'?.97:.93;
+ return defenders.map(d=>['CB','LB','RB'].includes(d.p.pos)?{...d,x:clamp(d.x+shift,3,97),y:clamp(50+(d.y-50)*compact+lateral,7,93)}:d);
+}
 function fdTelemetryPass(m,s,passer,active,index,random=null){
  const t=fdTelemetryTeam(m,s);if(!t)return;
  const origin=s.line.indexOf(passer.id),[x,y]=fdRoleMovement(s,origin,true,m.minute),direct=s.team?.build==='direct';
- const rival=m.sides?.find(q=>q.id!==s.id),targets=active.map(p=>{const [x,y]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute);return {x,y,p}}),defenders=rival?fdMarkingTargets(fdActive(rival).map(p=>{const [x,y]=fdRoleMovement(rival,rival.line.indexOf(p.id),false,m.minute);return {x,y,p}}),targets,s.home?1:-1):[],opponents=defenders.map(d=>[d.x,d.y]);
+ const rival=m.sides?.find(q=>q.id!==s.id),targets=active.map(p=>{const [x,y]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute);return {x,y,p}}),defenders=rival?fdMarkingTargets(fdDefensiveBlock(fdActive(rival).map(p=>{const [x,y]=fdRoleMovement(rival,rival.line.indexOf(p.id),false,m.minute);return {x,y,p}}),x,y,s.home?1:-1,rival.team?.line,rival.instructions?.press),targets,s.home?1:-1):[],opponents=defenders.map(d=>[d.x,d.y]);
  const candidates=active.filter(p=>p.id!==passer.id).map(p=>{
   const [px,py]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute),distance=Math.hypot(px-x,py-y),forward=(px-x)*(s.home?1:-1);
   return {p,w:Math.max(1,(direct?18+forward*.35-distance*.08:28-distance*.32)*fdReceiverDecision(p,passer,forward)*(opponents.length?fdReceiverSpace(px,py,opponents)*fdPassLaneWeight(x,y,px,py,opponents):1))};
