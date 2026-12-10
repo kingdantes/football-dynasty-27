@@ -97,7 +97,6 @@ const FDSpatialView=(()=>{
   ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,c.width,c.height);ctx.setTransform(scale,0,0,sy,-(l.cam.x-l.cam.w/2)*scale,-(l.cam.y-l.cam.h/2)*sy);
   if(l.pitch)ctx.drawImage(l.pitch,0,0,105,68);else paintPitch(ctx);
   for(const p of f.players){
-   ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(p.x,p.y+.65,1.48,.75,0,0,2*Math.PI);ctx.fill();
    ctx.fillStyle=l.colors[p.team];ctx.strokeStyle=p.team===0?'#ffffff':'#172732';ctx.lineWidth=.25;ctx.beginPath();ctx.arc(p.x,p.y,1.32,0,2*Math.PI);ctx.fill();ctx.stroke();
 
    ctx.fillStyle=p.pos==='GK'?'#ffe9a6':'#eef5ef';ctx.font='bold 1.35px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(l.numbers.get(p.key)||p.pos,p.x,p.y);
@@ -123,7 +122,8 @@ const FDSpatialView=(()=>{
  }
  const labels={shootoutStart:'Seri penaltılar başladı',shootoutKick:'Seri penaltı',shootoutEnd:'Penaltı serisi bitti',extraTime:'Uzatma devreleri',injury:'Sakatlık',advantage:'Avantaj',advantageRecall:'Avantaj geri alındı',advantagePlayed:'Avantaj gerçekleşti',addedTime:'Ek süre',shield:'Top saklama',duelWon:'İkili mücadele kazanıldı',parry:'Kaleci sektirdi',cross:'Orta',longBall:'Uzun hava topu',header:'Kafa vuruşu',aerialWon:'Hava topu kazanıldı',turnover:'Top el değiştirdi',coach:'Rakip teknik direktör kararı',substitution:'Oyuncu değişikliği',tactic:'Taktik değişti',goal:'Gol',pass:'Pas',receive:'Top kontrolü',interception:'Pas arası',shot:'Şut',save:'Kurtarış',claim:'Kaleci topu aldı',block:'Blok',tackle:'Top kapma',foul:'Faul',yellow:'Sarı kart',red:'Kırmızı kart',penalty:'Penaltı',freeKick:'Serbest vuruş',throw:'Taç',corner:'Korner',goalKick:'Aut',offside:'Ofsayt',kickoff:'Başlama',halfTime:'Devre arası',fullTime:'Maç sonu',restart:'Oyun başladı',recover:'Top kazanıldı'};
  function syncShootout(l){
-  const s=l.state,q=s.shootout;l.shootoutPanel.hidden=!q;if(!q)return;
+  const s=l.state,q=s.shootout;l.shootoutPanel.hidden=!q;if(!q){l.shootoutKey=null;return;}
+  const key=q.kicks.map(k=>k.team+':'+k.player+':'+k.result).join('|');if(l.shootoutKey===key)return;l.shootoutKey=key;
   l.shootoutList.replaceChildren();for(const k of q.kicks){const item=document.createElement('li');item.textContent=l.teamNames[k.team]+' · '+(l.labels.get(k.team+':'+k.player)||k.player)+' · '+({goal:'Gol',save:'Kurtarış',miss:'Dışarı'}[k.result]);l.shootoutList.append(item)}
  }
  function syncPerformance(l){
