@@ -316,10 +316,24 @@ function fdCompareRender(id){
  const rows=Object.entries(attrGroups).filter(([g])=>g!=='Kalecilik'||a.pos==='GK'||b.pos==='GK').map(([g,keys])=>'<h3>'+esc(g)+'</h3>'+table(['Özellik',esc(a.name),esc(b.name),'Fark'],keys.map(k=>{const av=value(a,k),bv=value(b,k),d=av===null||bv===null?null:av-bv;return {cells:[esc(k),fdCompareBar(av,'a',d>0),fdCompareBar(bv,'b',d<0),d===null?'—':(d>0?'+':'')+d]}}))).join('');
  el.innerHTML=table(['Profil',esc(a.name),esc(b.name)],[{cells:['Mevki',esc(a.pos),esc(b.pos)]},{cells:['Yaş',a.age,b.age]},{cells:['Yetenek',a.ability,b.ability]},{cells:['Potansiyel',a.potential,b.potential]},{cells:['Piyasa değeri',money(a.value),money(b.value)]},{cells:['Aylık maaş',money(a.wage),money(b.wage)]},{cells:['Simülasyon tipi',esc(a.fdArchetype||'—'),esc(b.fdArchetype||'—')]}])+'<p class="muted">Fark ilk oyuncu eksi ikinci oyuncudur. Özellikler oyun içi puanlardır.</p>'+rows;
 }
+// Profile analysis uses only available simulated attributes, not invented scouting observations.
+function fdPlayerAnalysis(p){
+ const role=fdAttributeRoles[p.pos]||fdAttributeRoles.CM;
+ const entries=Object.entries(p.attrs||{}).filter(([k,v])=>Number.isFinite(v)&&v>=1&&v<=20&&(p.pos==='GK'||!attrGroups.Kalecilik.includes(k)));
+ const relevant=entries.filter(([k])=>role[0].includes(k));
+ const best=[...entries].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'tr')).slice(0,5);
+ const gaps=[...relevant].sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0],'tr')).slice(0,3);
+ return {best,gaps,fit:relevant.length?Math.round(relevant.reduce((n,r)=>n+r[1],0)/relevant.length*5):null};
+}
+function fdPlayerAnalysisPanel(p){
+ const r=fdPlayerAnalysis(p),list=rows=>rows.length?rows.map(([k,v])=>'<div class="fd-attribute-row"><span>'+esc(k)+'</span><div class="fd-attribute-track"><span style="width:'+v*5+'%"></span></div><b>'+v+'/20</b></div>').join(''):'<p class="muted">Yeterli veri yok.</p>';
+ return '<section class="card fd-player-analysis"><h3>Oyuncu analiz raporu</h3><p class="muted">Mevcut oyun puanlarından otomatik hesaplanır; gözlemci tarafından doğrulanmış rapor değildir.</p><div class="cards">'+metric('Mevki özellik ortalaması',r.fit===null?'—':r.fit+'/100')+metric('Gelişim payı',Number.isFinite(p.potential)&&Number.isFinite(p.ability)?Math.max(0,p.potential-p.ability):'—')+'</div><h4>En güçlü özellikler</h4>'+list(r.best)+'<h4>Mevki için görece zayıf özellikler</h4>'+list(r.gaps)+'<p class="muted">Görece zayıf özellik, mutlak yetersizlik anlamına gelmez. Gelişim payı garanti değildir.</p></section>';
+}
 const oldPlayerProfile=playerProfile;
 playerProfile=function(id){
  oldPlayerProfile(id);let p=playerById(id);if(!p)return;
  const el=$('modalContent');fdUpgradeProfileAttributes(el,p);
+ el.insertAdjacentHTML('beforeend',fdPlayerAnalysisPanel(p));
  el.insertAdjacentHTML('beforeend','<button type="button" onclick="fdComparePlayer('+p.id+')">Futbolcu karşılaştır</button>');
  if(fdMarketPricingActive(S))el.insertAdjacentHTML('beforeend',fdMarketQuotePanel(p));
  if(p.dataSource!=='real-source')return;
