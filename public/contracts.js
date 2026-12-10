@@ -307,6 +307,16 @@ function fdSportingDirectorPriceFactor(c){
  const rating=c.fdStaff?.find(x=>x.role==='sporting')?.rating;
  return Number.isFinite(rating)?clamp((rating-50)*.0006,-.015,.03):0;
 }
+// Additional career-stage preferences, bounded to avoid overriding financial checks.
+function fdCareerOfferAdjustment(p,t,stronger){
+ const age=Number.isFinite(p.age)?p.age:27,role=t.role,depth=Math.max(0,Math.min(4,stronger||0));
+ let score=0;
+ if(age<=23){score+=role==='starter'||role==='star'?4:role==='backup'?-5:0;score-=depth*1.5}
+ if(age>=30&&t.type!=='loan'){score+=t.years>=3?3:t.years===1?-2:0}
+ if(age>=24&&age<30&&role==='backup')score-=3;
+ if(role==='star'&&depth>=2)score-=Math.min(6,depth*2);
+ return Math.max(-12,Math.min(8,score));
+}
 function fdEvaluate(p,c,t){
  if(!p||!c||p.club===c.id||!['permanent','pre','loan'].includes(t.type)||!Object.hasOwn(fdRolesContract,t.role)||!Number.isInteger(t.years)||t.years<1||t.years>5||![t.fee,t.deferred,t.agent,t.bonus,t.release,t.wage].every(x=>Number.isFinite(x)&&x>=0&&x<=1e10)||t.wage<800)return 'Geçersiz teklif.';
  const extraBonuses=[t.appearanceBonus??0,t.assistBonus??0,t.cleanBonus??0];if(!extraBonuses.every(x=>Number.isFinite(x)&&x>=0)||extraBonuses.reduce((n,x)=>n+x,0)>t.wage||t.type==='loan'&&extraBonuses.some(Boolean)||t.type!=='loan'&&(t.loanOption||t.earlyReturn))return 'Ek sözleşme maddeleri geçersiz.';
@@ -325,6 +335,7 @@ function fdEvaluate(p,c,t){
  let demand=t.type==='loan'?p.value*.04:asking(p);if(t.type!=='pre'&&seller){demand*=1-fdSportingDirectorPriceFactor(c);if(t.fee+t.deferred*.92<demand*.95&&!(t.type==='permanent'&&fdTerm(p).release>0&&t.fee>=fdTerm(p).release))return 'Kulüp karşı teklif istiyor: sportif direktör etkisi dahil yaklaşık '+money(demand)+' toplam bedel.';}
  let roleBoost={star:8,starter:4,rotation:0,prospect:-2,backup:-6}[t.role];
  let interest=fdDealWillingness(p,c,t.type==='loan'?p.wage:t.wage)+roleBoost+Math.min(6,t.agent/Math.max(1,p.wage*12)*5);
+ if(!S.fdShared){const stronger=roster(c.id).filter(q=>q.pos===p.pos&&q.ability>p.ability).length;interest+=fdCareerOfferAdjustment(p,t,stronger)}
  if(interest<52||t.type!=='loan'&&t.wage<p.wage*.9||t.type==='loan'&&t.wage<p.wage*.35)return 'Oyuncu veya temsilcisi sportif rolü ve maaş teklifini yetersiz buldu.';
  return !S.fdShared&&typeof fdRaceOfferReason==='function'?fdRaceOfferReason(p,c,t):'';
 }
