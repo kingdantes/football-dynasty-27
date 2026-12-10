@@ -146,7 +146,18 @@ const FDSpatial=(()=>{
   const f=b.flight;if(f?.kind==='shot'&&f.team!==p.team&&b.vx*dir<0){
    const delay=Math.round(clamp(4-(p.anticipation-10)*.09-(clamp(finite(p.reflexes,p.anticipation),1,20)-10)*.06,1,5)),time=(x-b.x)/b.vx;
    if(s.tick-(f.launchTick??-100)>=delay&&time>=0&&time<2)y=clamp(b.y+b.vy*time,H/2-4.5,H/2+4.5)
-  }return {x,y}
+  }
+  // Claim a cross only when the keeper can reach the predicted landing point first.
+  if(f?.kind==='pass'&&f.team!==p.team&&['cross','long'].includes(f.delivery)&&b.z>.4){
+   const landing=(b.vz+Math.sqrt(Math.max(0,b.vz*b.vz+2*G*b.z)))/G;
+   const travel=(1-Math.exp(-.045*landing))/.045;
+   const point={x:b.x+b.vx*travel,y:b.y+b.vy*travel};
+   const reach=speed(p)*Math.max(0,landing-.25);
+   const rivalTime=Math.min(Infinity,...s.players.filter(q=>q.team!==p.team).map(q=>dist(q,point)/Math.max(1,speed(q))));
+   const caution=.25+(20-skill(p,'aerialCommand'))*.035;
+   if(landing>.25&&landing<2.5&&inPenaltyArea(s,p.team,point.x,point.y)&&dist(p,point)<=reach&&dist(p,point)/speed(p)+caution<rivalTime)return {x:clamp(point.x,1,W-1),y:clamp(point.y,1,H-1)};
+  }
+  return {x,y}
  }
  function target(s,p,carrier,press,marks=new Map(),run=null,defence=new Map()){
   const b=s.ball,t=s.teams[p.team],own=(carrier?.team??(b.flight?.kind==='pass'?b.flight.team:null))===p.team,dir=p.dir,wide=['LB','RB','LM','RM','LW','RW'].includes(p.pos),back=['CB','LB','RB','DM'].includes(p.pos);
