@@ -340,7 +340,15 @@ function fdEvaluate(p,c,t){
  let roleBoost={star:8,starter:4,rotation:0,prospect:-2,backup:-6}[t.role];
  let interest=fdDealWillingness(p,c,t.type==='loan'?p.wage:t.wage)+roleBoost+Math.min(6,t.agent/Math.max(1,p.wage*12)*5);
  if(!S.fdShared){const stronger=roster(c.id).filter(q=>q.pos===p.pos&&q.ability>p.ability).length;interest+=fdCareerOfferAdjustment(p,t,stronger)}
- if(interest<52||t.type!=='loan'&&t.wage<p.wage*.9||t.type==='loan'&&t.wage<p.wage*.35)return 'Oyuncu veya temsilcisi sportif rolü ve maaş teklifini yetersiz buldu.';
+ if(interest<52||t.type!=='loan'&&t.wage<p.wage*.9||t.type==='loan'&&t.wage<p.wage*.35){
+  if(S.fdShared)return 'Oyuncu veya temsilcisi sportif rolü ve maaş teklifini yetersiz buldu.';
+  const floor=Math.ceil(p.wage*(t.type==='loan'?.35:.9)),reasons=[];
+  if(t.wage<floor)reasons.push('Temsilcinin asgari aylık maaş beklentisi '+money(floor)+'.');
+  if(interest<52)reasons.push('Oyuncu sportif koşullardan veya toplam tekliften memnun değil.');
+  if(interest<52&&p.age<=23&&['backup','prospect','rotation'].includes(t.role))reasons.push('Daha düzenli forma şansı sunmayı değerlendirin.');
+  if(interest<52&&p.age>=30&&t.type!=='loan'&&t.years<3)reasons.push('Daha uzun sözleşme oyuncunun ilgisini artırabilir.');
+  return reasons.join(' ');
+ }
  return !S.fdShared&&typeof fdRaceOfferReason==='function'?fdRaceOfferReason(p,c,t):'';
 }
 function fdPreviewDeal(id){let p=playerById(id),c=me(),t=fdReadDeal(),reason=fdEvaluate(p,c,t);$('offerResult').textContent=reason||'Koşullar anlaşmaya uygun.'+(S.fdShared?' Tahmini maliyet '+money(t.fee+t.deferred+t.agent+t.wage*12*t.years)+'.':' Sabit maliyet ayrıntılarını maliyet stüdyosunda incele.');if(!S.fdShared)fdTransferCostRefresh();}
