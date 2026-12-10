@@ -60,7 +60,7 @@ function fdScoutAttributeAssessment(p,level){
 function fdScoutSnapshot(p,level,when){
  const uncertainty=Math.max(2,Math.round((100-Math.max(0,Math.min(100,level)))/8));
  const band=v=>[Math.max(0,Math.round(v)-uncertainty),Math.min(100,Math.round(v)+uncertainty)];
- return {when,level,ability:band(p.ability),potential:band(p.potential),value:p.value,wage:p.wage,age:p.age,pos:p.pos,club:p.club,injury:p.injury||0,assessment:fdScoutAttributeAssessment(p,level)};
+ return {when,level,marketCountry:club(p.club)?.country||'',ability:band(p.ability),potential:band(p.potential),value:p.value,wage:p.wage,age:p.age,pos:p.pos,club:p.club,injury:p.injury||0,assessment:fdScoutAttributeAssessment(p,level)};
 }
 function fdScoutTickReports(reports,when,find,clubFind,levelFor){
  for(const r of reports){
@@ -83,7 +83,8 @@ function fdScoutQueue(p,c,cap=Infinity){
  const d=fdContracts(),when=S.year*52+S.week,old=d.reports.find(x=>x.club===c.id&&x.player===p.id);
  if(old&&['pending','ready'].includes(fdScoutStatus(old,when)))return {ok:false,existing:true,reason:'Gözlem zaten mevcut.'};
  if(d.reports.filter(x=>x.club===c.id&&x.ready>when).length>=5)return {ok:false,reason:'En fazla beş eşzamanlı gözlem görevi verilebilir.'};
- const level=fdScoutLevel(c),budget=fdScoutBudget(c,level,d.reports.filter(x=>x.club===c.id&&x.ready>when).length,cap),cost=budget.cost;
+ const country=club(p.club)?.country||'',experience=country?fdScoutCountryExperience(d.reports,c.id,country,when):{bonus:0};
+ const level=Math.min(100,fdScoutLevel(c)+experience.bonus),budget=fdScoutBudget(c,level,d.reports.filter(x=>x.club===c.id&&x.ready>when).length,cap),cost=budget.cost;
  if(!budget.ok)return {ok:false,reason:'Gözlem bütçesi veya nakit rezervi yetersiz.'};
  if(d.reports.length>=120&&!old){
   const replaceable=d.reports.filter(r=>r.ready<=when).sort((a,b)=>a.ready-b.ready);
@@ -152,9 +153,13 @@ function fdScoutMarketCoverage(players,clubs,reports,clubId,when){
  for(const r of reports){if(r.club!==clubId||seen.has(r.player))continue;seen.add(r.player);const p=byPlayer.get(r.player),country=countries.get(p?.club);if(!country||p.club===clubId)continue;const row=get(country),status=fdScoutStatus(r,when);if(['ready','pending','stale'].includes(status))row[status]++}
  return [...rows.values()].sort((a,b)=>b.ready+b.pending-a.ready-a.pending||b.youth-a.youth||a.country.localeCompare(b.country,'tr'));
 }
+function fdScoutCountryExperience(reports,clubId,country,when){
+ const ids=new Set(reports.filter(r=>r.club===clubId&&r.snapshot&&r.snapshot.marketCountry===country&&r.snapshot.when<=when).map(r=>r.player));
+ return {observed:ids.size,bonus:Math.min(8,Math.floor(ids.size/3))};
+}
 function fdScoutCoveragePanel(c,d,when){
  const rows=fdScoutMarketCoverage(S.players,S.clubs,d.reports,c.id,when);
- return '<details class="card"><summary>Ülke bazında gözlem ağı kapsamı · '+rows.length+' pazar</summary><p class="muted">Aktif oyuncuların mevcut kulüp ülkesine göre rapor kapsamı; ülke uzmanlığı veya geçmiş gözlem deneyimi değildir.</p>'+table(['Ülke','Oyuncu','21 yaş ve altı','Hazır','Bekleyen','Eski','Hazır kapsamı'],rows.map(r=>({cells:[esc(r.country),r.players,r.youth,r.ready,r.pending,r.stale,r.players?(100*r.ready/r.players).toFixed(1)+'%':'—']})))+'</details>';
+ return '<details class="card"><summary>Ülke bazında gözlem ağı kapsamı · '+rows.length+' pazar</summary><p class="muted">Aktif oyuncuların mevcut kulüp ülkesine göre rapor kapsamı; kapsam mevcut kulüp ülkesini, deneyim katkısı ise tarihli raporların kayıtlı ülkesini esas alır. Her üç farklı tamamlanmış oyuncu raporu +1, en fazla +8 gözlem seviyesi sağlar.</p>'+table(['Ülke','Oyuncu','21 yaş ve altı','Hazır','Bekleyen','Eski','Hazır kapsamı','Deneyim katkısı'],rows.map(r=>({cells:[esc(r.country),r.players,r.youth,r.ready,r.pending,r.stale,r.players?(100*r.ready/r.players).toFixed(1)+'%':'—','+'+fdScoutCountryExperience(d.reports,c.id,r.country,when).bonus]})))+'</details>';
 }
 function fdScoutDiscoveryPanel(c,d){
  const q=fdScoutCriteria,players=fdScoutDiscover(S.players,c,{...q,countryFor:p=>club(p.club)?.country||''}),when=S.year*52+S.week,own=d.reports.filter(r=>r.club===c.id),pending=own.filter(r=>r.ready>when).length;
