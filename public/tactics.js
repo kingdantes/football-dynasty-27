@@ -21,6 +21,14 @@ function fdFitName(v){return v>=.99?'Doğal':v>=.74?'İyi':v>=.50?'Orta':'Düş�
 function fdStars(v){let n=clamp(Math.round(Number(v||0)/20*2)/2,0,5),full=Math.floor(n),half=n-full>=.5;return '<span class="fd-stars" title="'+n.toFixed(1)+'/5"><span aria-hidden="true">'+'★'.repeat(full)+(half?'◐':'')+'☆'.repeat(5-full-(half?1:0))+'</span><small>'+n.toFixed(1)+'</small></span>'}
 function fdReady(p){return !!p&&!p.injury}
 function fdNaturalScore(p,pos){const f=fit(pos,p);return p.pos===pos?22:f>=.88?12:f>=.74?3:f>=.5?-12:-45}
+// Season workload is normalized by appearances; missing minutes retain the legacy starts proxy.
+function fdRotationLoad(p){
+ const starts=Math.max(0,Number(p.starts)||0),apps=Math.max(0,Number(p.apps)||0);
+ const minutes=p.fdMinutes;
+ if(!Number.isFinite(minutes)||minutes<0||apps===0)return Math.min(12,starts)*1.3;
+ const average=Math.min(120,minutes/apps),exposure=Math.min(1,apps/8);
+ return Math.min(12,starts)*.65+average/90*8*exposure;
+}
 function fdGrade(p,pos,mode){
  const f=fit(pos,p);if(!f)return -100000;
  const a=p.ability,fitness=p.fitness??100,form=p.form??6.8,morale=p.morale??80;
@@ -29,7 +37,7 @@ function fdGrade(p,pos,mode){
  // Natural position dominates; trained alternatives are viable, weak out-of-role options are emergency only.
  const native=fdNaturalScore(p,pos),base=perf+native;
  if(['best','opponent'].includes(mode))return a*(.25+.75*f)+native+.055*(fitness-85)+1.2*(form-6.8)+.022*(morale-80)-(fitness<55?(55-fitness)*.8:0);
- if(mode==='rotation')return base+fitness*.38-Math.min(12,(p.starts||0))*1.3;
+ if(mode==='rotation')return base+fitness*.38-fdRotationLoad(p);
  if(mode==='cup')return base+fitness*.22+Math.max(-10,(24-p.age)*2.2)-Math.min(16,p.starts||0)*1.1;
  if(mode==='young')return base+Math.max(-16,(25-p.age)*3);
  if(mode==='potential')return base*.70+(p.potential||a)*.48+Math.max(0,25-p.age);
