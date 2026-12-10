@@ -294,6 +294,17 @@ function fdReceiverSpace(px,py,opponents){
  const nearest=opponents.reduce((d,p)=>Math.min(d,Math.hypot(px-p[0],py-p[1])),Infinity);
  return clamp(.65+nearest*.035,.65,1.25);
 }
+// Defenders near the interior of a passing segment discourage that passing option.
+function fdPassLaneWeight(x,y,px,py,opponents){
+ const dx=px-x,dy=py-y,len=dx*dx+dy*dy;if(len<1)return 1;
+ let risk=0;
+ for(const [ox,oy] of opponents){
+  const t=((ox-x)*dx+(oy-y)*dy)/len;if(t<=.12||t>=.88)continue;
+  const distance=Math.hypot(ox-x-t*dx,oy-y-t*dy);
+  risk=Math.max(risk,Math.max(0,1-distance/7));
+ }
+ return 1-.35*risk;
+}
 function fdTelemetryPass(m,s,passer,active,index){
  const t=fdTelemetryTeam(m,s);if(!t)return;
  t.completed++;
@@ -301,7 +312,7 @@ function fdTelemetryPass(m,s,passer,active,index){
  const rival=m.sides?.find(q=>q.id!==s.id),opponents=rival?fdActive(rival).map(p=>fdRoleMovement(rival,rival.line.indexOf(p.id),false,m.minute)):[];
  const candidates=active.filter(p=>p.id!==passer.id).map(p=>{
   const [px,py]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute),distance=Math.hypot(px-x,py-y),forward=(px-x)*(s.home?1:-1);
-  return {p,w:Math.max(1,(direct?18+forward*.35-distance*.08:28-distance*.32)*fdReceiverDecision(p,passer,forward)*(opponents.length?fdReceiverSpace(px,py,opponents):1))};
+  return {p,w:Math.max(1,(direct?18+forward*.35-distance*.08:28-distance*.32)*fdReceiverDecision(p,passer,forward)*(opponents.length?fdReceiverSpace(px,py,opponents)*fdPassLaneWeight(x,y,px,py,opponents):1))};
  });
  if(!candidates.length){t.unlinked++;return}
  // Recipient is a deterministic model allocation, not a physical ball trajectory.

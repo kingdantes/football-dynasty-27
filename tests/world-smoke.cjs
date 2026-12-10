@@ -32,6 +32,8 @@ console.log('Formation familiarity match impact regression passed');
 
 assert(run(`(()=>{const close=fdReceiverSpace(50,50,[[50,50]]),far=fdReceiverSpace(50,50,[[80,80]]);return close<far&&close>=.65&&far<=1.25})()`),'Receiver space weighting is bounded');
 
+assert(run(`(()=>{const blocked=fdPassLaneWeight(10,50,90,50,[[50,50]]),clear=fdPassLaneWeight(10,50,90,50,[[50,70]]);return Math.abs(blocked-.65)<1e-9&&clear===1&&fdPassLaneWeight(10,50,90,50,[[10,50],[90,50]])===1&&fdPassLaneWeight(10,50,10,50,[[10,50]])===1})()`),'Pass lane obstruction geometry and bounds');
+
 // Simulated archetypes must be deterministic, bounded and varied by position.
 assert(run(`(()=>{const seen=new Map();for(const p of S.players.slice(0,3000)){const c=club(p.club),a=fdInitialPlayerModel(p,c,p.fdPriorLeague),b=fdInitialPlayerModel(p,c,p.fdPriorLeague);if(JSON.stringify(a)!==JSON.stringify(b)||a.fdAttributeModel!==4||!a.fdArchetype||Object.values(a.attrs).some(v=>!Number.isInteger(v)||v<1||v>20))return false;const group=seen.get(p.pos)||new Set();group.add(a.fdArchetype);seen.set(p.pos,group)}return [...seen.values()].filter(v=>v.size>=2).length>=6})()`),'Deterministic and diverse positional archetypes');
 console.log('Player archetype determinism, bounds and positional diversity passed');
