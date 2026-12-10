@@ -305,9 +305,19 @@ function fdPassLaneWeight(x,y,px,py,opponents){
  }
  return 1-.35*risk;
 }
-function fdTelemetryPass(m,s,passer,active,index){
+function fdInterceptionChance(x,y,px,py,defenders){
+ const dx=px-x,dy=py-y,len=dx*dx+dy*dy;if(len<1)return 0;
+ let best=0;
+ for(const d of defenders){
+  const t=((d.x-x)*dx+(d.y-y)*dy)/len;if(t<=.12||t>=.88)continue;
+  const gap=Math.hypot(d.x-x-t*dx,d.y-y-t*dy);
+  const skill=(fdDecisionAttr(d.p,'anticipation')+fdDecisionAttr(d.p,'positioning')+fdDecisionAttr(d.p,'tackling'))/60;
+  best=Math.max(best,Math.max(0,1-gap/7)*(.04+.16*skill));
+ }
+ return clamp(best,0,.20);
+}
+function fdTelemetryPass(m,s,passer,active,index,random=null){
  const t=fdTelemetryTeam(m,s);if(!t)return;
- t.completed++;
  const origin=s.line.indexOf(passer.id),[x,y]=fdRoleMovement(s,origin,true,m.minute),direct=s.team?.build==='direct';
  const rival=m.sides?.find(q=>q.id!==s.id),opponents=rival?fdActive(rival).map(p=>fdRoleMovement(rival,rival.line.indexOf(p.id),false,m.minute)):[];
  const candidates=active.filter(p=>p.id!==passer.id).map(p=>{
@@ -320,6 +330,8 @@ function fdTelemetryPass(m,s,passer,active,index){
  hash=Math.imul(hash^(hash>>>16),0x45d9f3b);hash^=hash>>>16;
  let roll=(hash>>>0)/4294967296*candidates.reduce((n,q)=>n+q.w,0),receiver=candidates[candidates.length-1].p;
  for(const q of candidates){roll-=q.w;if(roll<0){receiver=q.p;break}}
+ if(random&&rival){const [px,py]=fdRoleMovement(s,s.line.indexOf(receiver.id),true,m.minute);const defenders=fdActive(rival).filter(p=>p.pos!=='GK').map(p=>{const [x,y]=fdRoleMovement(rival,rival.line.indexOf(p.id),false,m.minute);return {x,y,p}});if(random()<fdInterceptionChance(x,y,px,py,defenders)){rival.interceptions=(rival.interceptions||0)+1;return null}}
+ t.completed++;
  for(const p of [passer,receiver])if(!t.nodes[p.id])t.nodes[p.id]={name:p.name,pos:p.pos};
  const key=passer.id+':'+receiver.id;t.edges[key]=(t.edges[key]||0)+1;return receiver;
 }
@@ -332,7 +344,7 @@ function fdChainPasses(m,s,active,first,budget,random=Math.random){
   chain.attempts++;s.passes=(s.passes||0)+1;carrier.passes=(carrier.passes||0)+1;
   const accuracy=fdPassDecision(carrier,style);
   if(random()>=accuracy){chain.turnover=true;break}
-  const receiver=fdTelemetryPass(m,s,carrier,active,i);if(!receiver){chain.turnover=true;break}
+  const receiver=fdTelemetryPass(m,s,carrier,active,i,random);if(!receiver){chain.turnover=true;break}
   s.completed=(s.completed||0)+1;carrier.completed=(carrier.completed||0)+1;
   chain.completed++;chain.creator=carrier.id;chain.carrier=receiver.id;chain.links.push([carrier.id,receiver.id]);
   carrier=receiver;
