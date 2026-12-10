@@ -345,10 +345,23 @@ function fdPassOffside(ballX,receiverX,defenders,dir){
  const receiver=dir*receiverX;
  return receiver>dir*50&&receiver>dir*ballX+.15&&receiver>ordered[1]+.15;
 }
+// Coordinated pressure is limited to nearby outfield players and scaled by fatigue.
+function fdPressBlock(defenders,x,y,press='normal'){
+ const count=press==='high'?3:press==='low'?1:2,radius=press==='high'?23:press==='low'?9:16;
+ const nearest=defenders.filter(d=>d.p.pos!=='GK').map(d=>({d,dist:Math.hypot(d.x-x,d.y-y)})).filter(q=>q.dist<=radius).sort((a,b)=>a.dist-b.dist||a.d.p.id-b.d.p.id).slice(0,count);
+ const selected=new Set(nearest.map(q=>q.d.p.id));
+ return defenders.map(d=>{
+  if(!selected.has(d.p.id))return d;
+  const dx=x-d.x,dy=y-d.y,dist=Math.hypot(dx,dy);
+  const fitness=clamp((Number.isFinite(d.p.fitness)?d.p.fitness:85)/100,.2,1);
+  const step=Math.min(Math.max(0,dist-2), (press==='high'?5:press==='low'?2:3.5)*fitness*fdPressDecision(d.p));
+  return {...d,x:clamp(d.x+dx*step/Math.max(1,dist),3,97),y:clamp(d.y+dy*step/Math.max(1,dist),7,93)};
+ });
+}
 function fdTelemetryPass(m,s,passer,active,index,random=null){
  const t=fdTelemetryTeam(m,s);if(!t)return;
  const origin=s.line.indexOf(passer.id),[x,y]=fdRoleMovement(s,origin,true,m.minute),direct=s.team?.build==='direct';
- const rival=m.sides?.find(q=>q.id!==s.id),targets=active.map(p=>{const [x,y]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute);return {x,y,p}}),defenders=rival?fdMarkingTargets(fdDefensiveBlock(fdActive(rival).map(p=>{const [x,y]=fdRoleMovement(rival,rival.line.indexOf(p.id),false,m.minute);return {x,y,p}}),x,y,s.home?1:-1,rival.team?.line,rival.instructions?.press),targets,s.home?1:-1):[],opponents=defenders.map(d=>[d.x,d.y]);
+ const rival=m.sides?.find(q=>q.id!==s.id),targets=active.map(p=>{const [x,y]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute);return {x,y,p}}),defenders=rival?fdPressBlock(fdMarkingTargets(fdDefensiveBlock(fdActive(rival).map(p=>{const [x,y]=fdRoleMovement(rival,rival.line.indexOf(p.id),false,m.minute);return {x,y,p}}),x,y,s.home?1:-1,rival.team?.line,rival.instructions?.press),targets,s.home?1:-1),x,y,rival.instructions?.press):[],opponents=defenders.map(d=>[d.x,d.y]);
  const candidates=active.filter(p=>p.id!==passer.id).map(p=>{
   const [px,py]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute),distance=Math.hypot(px-x,py-y),forward=(px-x)*(s.home?1:-1);
   return {p,w:Math.max(1,(direct?18+forward*.35-distance*.08:28-distance*.32)*fdReceiverDecision(p,passer,forward)*(opponents.length?fdReceiverSpace(px,py,opponents)*fdPassLaneWeight(x,y,px,py,opponents):1))};
