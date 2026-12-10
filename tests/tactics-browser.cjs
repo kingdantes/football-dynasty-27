@@ -40,33 +40,23 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>go('home'));
  assert(await page.locator('#fdCareerAvailability').isVisible());assert(await page.evaluate(()=>{const raw=JSON.stringify(S),q=fdCareerAvailability(roster(me().id));return q.percent>=0&&q.percent<=100&&JSON.stringify(S)===raw&&!document.querySelector('#fdMatchViewer')}));
 
- assert.equal(await page.locator('.fd-workspace-tile').count(),6);
- assert(await page.evaluate(()=>{const before=JSON.stringify(S),html=fdWorkspaceTiles(me());return html.includes('fd-workspace-tile')&&JSON.stringify(S)===before&&fdWorkspaceModules(false).length===4}));
- await page.screenshot({path:'ui-previews/21-workspace-desktop.png',animations:'disabled'});
- await page.locator('.fd-workspace-tile[data-destination="roles"]').click();
- assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'tactics');
- await page.evaluate(()=>go('home'));
+ assert.equal(await page.locator('.fd-workspace-tile').count(),0);
+ assert.equal(await page.locator('.fd-cinematic-banner').count(),0);
  await page.setViewportSize({width:390,height:844});
- assert(await page.locator('.fd-workspace-grid').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
- await page.locator('.fd-workspace').scrollIntoViewIfNeeded();
- await page.screenshot({path:'ui-previews/21-workspace-mobile.png',animations:'disabled'});
  await page.getByRole('button',{name:'Tüm kariyer bölümleri',exact:true}).click();
  assert.equal(await page.locator('.fd-workspace-menu-link').count(),20);
  assert.equal(await page.locator('.fd-workspace-menu-link[aria-current="page"]').count(),1);
  await page.locator('.fd-workspace-menu-link').filter({hasText:'Transfer merkezi'}).click();
- assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'transfer');
+ await page.locator('.fd-primary-tabs').getByRole('button',{name:'Transfer işlemleri'}).click();
+ assert(await page.locator('.fd-primary-tabs button.primary').getByText('Transfer işlemleri').isVisible());
  await page.setViewportSize({width:1280,height:900});
- const menuArt=await page.evaluate(()=>nav.map(([key])=>({key,scene:fdCinematicSpec(key)[0]})));
- assert.equal(menuArt.length,20);assert(menuArt.every(x=>scenes.includes(x.scene)));
- for(const [key,scene] of [['market','transfer'],['finance','finance'],['training','academy'],['operations','manager'],['cups','trophy'],['staff','medical'],['board','press'],['records','heritage'],['personal','manager']]){
+ for(const key of ['market','finance','training','operations','cups','staff','board','records','personal']){
   await page.evaluate(key=>go(key),key);
-  const banner=page.locator('.fd-cinematic-banner');assert.equal(await banner.getAttribute('data-art'),scene);
-  assert((await banner.evaluate(n=>getComputedStyle(n).backgroundImage)).includes(scene+'.webp'));
-  await page.screenshot({path:'ui-previews/11-cinematic-'+key+'.png',animations:'disabled'});
+  assert.equal(await page.locator('.fd-cinematic-banner').count(),0);
+  assert(await page.locator('#fdMain').isVisible());
  }
- await page.evaluate(()=>{go('operations');fdFoundationSetTab('academy')});assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'academy');
  await page.evaluate(()=>{fdFoundationTab='overview';go('operations')});
- assert(await page.locator('#fdPreparation').isVisible());await page.evaluate(()=>{window.__megaBefore=JSON.stringify(S);go('finance')});assert(await page.locator('#fdFinanceScenario').isVisible());assert(await page.locator('#fdFinanceLedger').isVisible());assert(await page.locator('#fdSectionIndex').isVisible());await page.locator('#fdSectionIndex summary').click();await page.locator('#fdSectionQuery').fill('Bütçe senaryosu');assert.equal(await page.locator('#fdSectionResults button').count(),1);await page.locator('#fdSectionResults button').click();assert(await page.evaluate(()=>document.activeElement.id==='fdFinanceScenario'&&JSON.stringify(S)===__megaBefore));await page.locator('#fdSectionQuery').fill('zzzzzz');assert(await page.locator('#fdSectionResults').getByText('Bu aramada bölüm bulunamadı.',{exact:true}).isVisible());await page.locator('#fdSectionIndex summary').click();await page.locator('#fdNavTools button[aria-pressed]').click();assert(await page.locator('#fdNavTools button[aria-label^="Favori: "]').count()>0);await page.locator('#fdNavTools button[aria-pressed]').click();await page.locator('#fdFinanceScenario input[name=income]').fill('-10');assert(await page.evaluate(()=>JSON.stringify(S)===__megaBefore));await page.locator('#fdNavTools button[aria-label="Önceki bölüm"]').click();assert(await page.locator('#fdPreparation').isVisible());await page.locator('#fdNavTools button[aria-label="Sonraki bölüm"]').click();assert(await page.locator('#fdFinanceScenario').isVisible());await page.locator('#fdNavTools button[aria-label="Önceki bölüm"]').click();assert(await page.evaluate(()=>JSON.stringify(S)===__megaBefore));
+ assert(await page.locator('#fdPreparation').isVisible());await page.evaluate(()=>{window.__megaBefore=JSON.stringify(S);go('finance')});assert(await page.locator('#fdFinanceScenario').isVisible());assert(await page.locator('#fdFinanceLedger').isVisible());assert(await page.locator('#fdSectionIndex').isVisible());await page.locator('#fdSectionIndex summary').click();await page.locator('#fdSectionQuery').fill('Bütçe senaryosu');assert.equal(await page.locator('#fdSectionResults button').count(),1);await page.locator('#fdSectionResults button').click();assert(await page.evaluate(()=>document.activeElement.id==='fdFinanceScenario'&&JSON.stringify(S)===__megaBefore));await page.locator('#fdSectionQuery').fill('zzzzzz');assert(await page.locator('#fdSectionResults').getByText('Bu aramada bölüm bulunamadı.',{exact:true}).isVisible());await page.locator('#fdSectionIndex summary').click();assert.equal(await page.locator('#fdNavTools').count(),0);await page.locator('#fdFinanceScenario input[name=income]').fill('-10');assert(await page.evaluate(()=>JSON.stringify(S)===__megaBefore));await page.evaluate(()=>go('operations'));assert(await page.evaluate(()=>JSON.stringify(S)===__megaBefore));
 
  assert(await page.locator('.fd-selection-report').isVisible());
  assert(await page.evaluate(()=>document.querySelectorAll('.fd-selection-report tbody tr').length===roster(me().id).length));
@@ -152,9 +142,9 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
 
  assert(await page.evaluate(()=>{const c=me(),before=JSON.stringify(S),rows=fdLineupPreviews(c,choose(c,S.mode,S.formation,true));return rows.length===3&&rows.every(r=>r.line.length===11&&new Set(r.line.filter(Boolean)).size===r.line.filter(Boolean).length&&r.benchIds.every(id=>!r.line.includes(id))&&JSON.stringify(r.line)===JSON.stringify(choose(c,r.mode,S.formation,true,true)))&&JSON.stringify(S)===before}));
 
- assert.equal(await page.locator('.fd-cinematic-banner').getAttribute('data-art'),'locker');
+ assert.equal(await page.locator('.fd-cinematic-banner').count(),0);
  await page.setViewportSize({width:390,height:844});
- assert(await page.locator('.fd-cinematic-banner').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
+ assert(await page.locator('#fdMain').isVisible());
  await page.screenshot({path:'ui-previews/12-cinematic-squad-mobile.png',animations:'disabled'});
  await page.setViewportSize({width:1280,height:900});
  assert.equal(await page.locator('.fd-slot').count(),11);assert(await page.locator('.fd-roster-grid').isVisible());await page.evaluate(()=>fdRosterChoose('start'));assert.equal(await page.locator('.fd-roster-player').count(),11);await page.evaluate(()=>fdRosterChoose('bench'));assert(await page.evaluate(()=>document.querySelectorAll('.fd-roster-player').length===chooseBench(me(),choose(me(),S.mode,S.formation,true),S.mode).length));await page.getByRole('button',{name:'Kadro tablosu',exact:true}).click();assert(await page.locator('.fd-roster-desk table').isVisible());await page.evaluate(()=>{fdRosterViewSet('cards');fdRosterReset()});
