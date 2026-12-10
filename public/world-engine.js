@@ -296,10 +296,26 @@ function fdPlayerEvidencePanel(p){
  const history=(title,rows)=>rows?.length?'<h4>'+title+'</h4>'+table(['Dönem','Takım','Maç','Gol'],rows.map(r=>({cells:[esc(r.years||'—'),esc(r.name)+(r.loan?' (Kiralık)':''),r.apps??'—',r.goals??'—']}))):'<p class="muted">'+title+': kaynak kaydı yok.</p>';
  return '<section class="card fd-source-dossier" aria-label="Gerçek futbolcu kaynak bilgileri"><div class="fd-source-player-head">'+img+'<div><div class="fd-elite-eyebrow">KAYNAK PROFİLİ</div><h3>'+esc(q?.fullName||p.name)+'</h3><p>Veri tarihi: '+esc(sourceWorld?.asOf||'Bilinmiyor')+'</p><p class="muted">Tarihsel kaynak verileri, kariyer içi istatistiklerden ayrıdır. Wikipedia kayıtları bağımsız olarak doğrulanmış değildir.</p></div></div>'+history('Gerçek kulüp geçmişi',q?.clubs)+history('Milli takım geçmişi',q?.national)+'<p class="muted">Yetenek, potansiyel, maaş ve bonservis bu aşamada oyun tahminidir.</p></section>'
 }
+// Read-only comparison, limited to the current club plus explicitly selected market player.
+let fdCompareAnchor=null;
+function fdComparePlayer(id){
+ const p=playerById(id);if(!p)return;
+ fdCompareAnchor=id;
+ const pool=roster(me()?.id||p.club).filter(q=>q.id!==id).sort((a,b)=>Number(b.pos===p.pos)-Number(a.pos===p.pos)||b.ability-a.ability||a.id-b.id);
+ showModal('<section class="fd-player-compare"><h2>Futbolcu karşılaştırması</h2><p>'+esc(p.name)+' ile karşılaştırılacak oyuncuyu seç.</p><label for="fdCompareTarget">Futbolcu</label><select id="fdCompareTarget" onchange="fdCompareRender(Number(this.value))">'+pool.map(q=>'<option value="'+q.id+'">'+esc(q.name)+' · '+esc(q.pos)+'</option>').join('')+'</select><div id="fdCompareBody"></div><button onclick="playerProfile('+id+')">Profile dön</button></section>');
+ if(pool.length)fdCompareRender(pool[0].id);else $('fdCompareBody').textContent='Karşılaştırılabilir kadro oyuncusu yok.';
+}
+function fdCompareRender(id){
+ const a=playerById(fdCompareAnchor),b=playerById(id),el=$('fdCompareBody');if(!a||!b||!el||a.id===b.id)return;
+ const value=(p,k)=>Number.isFinite(p.attrs?.[k])?p.attrs[k]:null;
+ const rows=Object.entries(attrGroups).filter(([g])=>g!=='Kalecilik'||a.pos==='GK'||b.pos==='GK').map(([g,keys])=>'<h3>'+esc(g)+'</h3>'+table(['Özellik',esc(a.name),esc(b.name),'Fark'],keys.map(k=>{const av=value(a,k),bv=value(b,k),d=av===null||bv===null?null:av-bv;return {cells:[esc(k),av??'—',bv??'—',d===null?'—':(d>0?'+':'')+d]}}))).join('');
+ el.innerHTML=table(['Profil',esc(a.name),esc(b.name)],[{cells:['Mevki',esc(a.pos),esc(b.pos)]},{cells:['Yaş',a.age,b.age]},{cells:['Yetenek',a.ability,b.ability]},{cells:['Potansiyel',a.potential,b.potential]},{cells:['Piyasa değeri',money(a.value),money(b.value)]},{cells:['Aylık maaş',money(a.wage),money(b.wage)]},{cells:['Simülasyon tipi',esc(a.fdArchetype||'—'),esc(b.fdArchetype||'—')]}])+'<p class="muted">Fark ilk oyuncu eksi ikinci oyuncudur. Özellikler oyun içi puanlardır.</p>'+rows;
+}
 const oldPlayerProfile=playerProfile;
 playerProfile=function(id){
  oldPlayerProfile(id);let p=playerById(id);if(!p)return;
  const el=$('modalContent');fdUpgradeProfileAttributes(el,p);
+ el.insertAdjacentHTML('beforeend','<button type="button" onclick="fdComparePlayer('+p.id+')">Futbolcu karşılaştır</button>');
  if(fdMarketPricingActive(S))el.insertAdjacentHTML('beforeend',fdMarketQuotePanel(p));
  if(p.dataSource!=='real-source')return;
  const hero=el.querySelector('.fd-player-hero');if(hero)hero.insertAdjacentHTML('afterend',fdPlayerSourceSummary(p));else el.insertAdjacentHTML('beforeend',fdPlayerSourceSummary(p));
