@@ -358,10 +358,17 @@ function fdPressBlock(defenders,x,y,press='normal'){
   return {...d,x:clamp(d.x+dx*step/Math.max(1,dist),3,97),y:clamp(d.y+dy*step/Math.max(1,dist),7,93)};
  });
 }
+function fdDuelChance(carrier,defender){
+ const avg=(p,keys)=>keys.reduce((n,k)=>n+fdDecisionAttr(p,k),0)/keys.length;
+ const attack=avg(carrier,['dribbling','control','balance','strength','composure']);
+ const defense=avg(defender,['tackling','positioning','strength','anticipation','balance']);
+ return clamp(.5+(attack-defense)*.035,.15,.85);
+}
 function fdTelemetryPass(m,s,passer,active,index,random=null){
  const t=fdTelemetryTeam(m,s);if(!t)return;
  const origin=s.line.indexOf(passer.id),[x,y]=fdRoleMovement(s,origin,true,m.minute),direct=s.team?.build==='direct';
  const rival=m.sides?.find(q=>q.id!==s.id),targets=active.map(p=>{const [x,y]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute);return {x,y,p}}),defenders=rival?fdPressBlock(fdMarkingTargets(fdDefensiveBlock(fdActive(rival).map(p=>{const [x,y]=fdRoleMovement(rival,rival.line.indexOf(p.id),false,m.minute);return {x,y,p}}),x,y,s.home?1:-1,rival.team?.line,rival.instructions?.press),targets,s.home?1:-1),x,y,rival.instructions?.press):[],opponents=defenders.map(d=>[d.x,d.y]);
+ if(random&&rival){const close=defenders.filter(d=>d.p.pos!=='GK').map(d=>({d,gap:Math.hypot(d.x-x,d.y-y)})).sort((a,b)=>a.gap-b.gap||a.d.p.id-b.d.p.id)[0];if(close&&close.gap<5&&random()<.30*(1-close.gap/5)){s.duels=(s.duels||0)+1;rival.duels=(rival.duels||0)+1;if(random()>=fdDuelChance(passer,close.d.p)){rival.duelsWon=(rival.duelsWon||0)+1;rival.tackles=(rival.tackles||0)+1;close.d.p.tackles=(close.d.p.tackles||0)+1;return null}s.duelsWon=(s.duelsWon||0)+1}}
  const candidates=active.filter(p=>p.id!==passer.id).map(p=>{
   const [px,py]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute),distance=Math.hypot(px-x,py-y),forward=(px-x)*(s.home?1:-1);
   return {p,w:Math.max(1,(direct?18+forward*.35-distance*.08:28-distance*.32)*fdReceiverDecision(p,passer,forward)*(opponents.length?fdReceiverSpace(px,py,opponents)*fdPassLaneWeight(x,y,px,py,opponents):1))};
