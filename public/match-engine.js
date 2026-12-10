@@ -436,19 +436,21 @@ function fdApplyMatch(m,a,b){
  fdExactResult=m;
 }
 function fdLeagueFixtureNow(c){if(!c||S.deferForeign===S.year&&c.country!=='Türkiye')return null;let f=fixtures(c.tier,c.country),idx=matchIndex(S.week,f.length);return f[idx]?.find(x=>x.includes(c.id))||null}
-// Development-only session switch. Never serialized and never enabled by default.
-let fdSpatialCareerEnabled=false,fdSpatialCupContext=false,fdSpatialCupIdentity=null;
+// Development-only session switch. Browser preference stays outside the career save.
+function fdSpatialReadPreference(){try{return typeof localStorage!=='undefined'&&localStorage.getItem('fd-spatial-engine-v1')==='physical'}catch{return false}}
+function fdSpatialWritePreference(value){try{if(typeof localStorage!=='undefined')localStorage.setItem('fd-spatial-engine-v1',value?'physical':'classic')}catch{/* storage disabled */}}
+let fdSpatialCareerEnabled=fdSpatialReadPreference(),fdSpatialCupContext=false,fdSpatialCupIdentity=null;
 let fdSpatialStrict=false,fdSpatialAudit={attempts:0,successes:0,fallbacks:0};
 function fdSpatialCareerSetEnabled(value,strict=false){fdSpatialCareerEnabled=value===true;fdSpatialStrict=fdSpatialCareerEnabled&&strict===true;fdSpatialAudit={attempts:0,successes:0,fallbacks:0};return fdSpatialCareerEnabled}
 function fdSpatialCareerAudit(){return {...fdSpatialAudit}}
 function fdSpatialCareerSupported(){return !!S&&S.worldVersion===5&&!S.fdShared&&!S.manager.retired}
 function fdSpatialCareerToggle(){
  if(!fdSpatialCareerSupported()||fdLive||fdPendingMatch)return false;
- fdSpatialCareerSetEnabled(!fdSpatialCareerEnabled);render();return true
+ fdSpatialCareerSetEnabled(!fdSpatialCareerEnabled);fdSpatialWritePreference(fdSpatialCareerEnabled);render();return true
 }
 function fdSpatialCareerPanel(){
  if(!fdSpatialCareerSupported())return '';
- return '<section class="card" id="fdEngineChoice"><h3>Maç motoru</h3><p class="muted">'+(fdSpatialCareerEnabled?'Fiziksel motor (ön izleme) etkin. Uygun lig ve kupa maçlarında kullanılır.':'Klasik motor etkin. Fiziksel motoru bu oturum için deneyebilirsin.')+' Tercih kariyer dosyasına yazılmaz; sayfa yenilenince klasik motor açılır.</p><button type="button" aria-pressed="'+fdSpatialCareerEnabled+'" onclick="fdSpatialCareerToggle()">'+(fdSpatialCareerEnabled?'Klasik motora dön':'Fiziksel motoru dene')+'</button></section>'
+ return '<section class="card" id="fdEngineChoice"><h3>Maç motoru</h3><p class="muted">'+(fdSpatialCareerEnabled?'Fiziksel motor (ön izleme) etkin. Uygun lig ve kupa maçlarında kullanılır.':'Klasik motor etkin. Fiziksel motoru seçerek deneyebilirsin.')+' Tercih bu tarayıcıda hatırlanır; kariyer dosyasına yazılmaz.</p><button type="button" aria-pressed="'+fdSpatialCareerEnabled+'" onclick="fdSpatialCareerToggle()">'+(fdSpatialCareerEnabled?'Klasik motora dön':'Fiziksel motoru dene')+'</button></section>'
 }
 function fdSpatialLeagueResult(m){
  if(!fdSpatialCareerEnabled||S.fdShared||S.worldVersion!==5||(fdCompetitionContext!=='league'&&!fdSpatialCupContext)||m.interactive||m.minute!==0||m.finished||!m.sides.some(s=>s.mine) )return null;
