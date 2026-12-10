@@ -574,9 +574,11 @@ function fdStudioControls(m){
 const fdStudioRenderBefore=fdLiveRender;
 fdLiveRender=function(){
  const m=fdLive;if(!m)return;const el=$('modalContent'),same=fdStudioView.match===m;
+ const openDetails=same?Array.from(el.querySelectorAll('details.fd-optional-detail')).map(d=>d.open):[];
  const scroll=same?el.scrollTop||0:0,priorOut=same?$('fdSubOut')?.value:null,priorIn=same?$('fdSubIn')?.value:null;
  fdStudioSync(m);fdStopFlight();fdStudioRenderBefore();const pitch=el.querySelector('.fd-live-pitch');if(pitch)fdBroadcastSequence(pitch,m,false);
  if(same&&$('fdSubOut')&&priorOut!==null&&Array.from($('fdSubOut').options).some(o=>o.value===priorOut))$('fdSubOut').value=priorOut;
  fdLiveRefreshSub();if(same&&$('fdSubIn')&&priorIn!==null&&Array.from($('fdSubIn').options).some(o=>o.value===priorIn))$('fdSubIn').value=priorIn;
+ if(same&&!m.finished)el.querySelectorAll('details.fd-optional-detail').forEach((d,i)=>{if(i<openDetails.length)d.open=openDetails[i]});
  if(Number.isFinite(scroll))el.scrollTop=scroll;
 };
