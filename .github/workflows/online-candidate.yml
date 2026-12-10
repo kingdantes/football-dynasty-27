@@ -1,7 +1,7 @@
 name: Online league candidate
 on:
   push:
-    branches: [stadium-ui-v138, 'candidate-*']
+    branches: [stadium-ui-v138, 'candidate-*', player-archetypes-v220]
   workflow_dispatch:
 permissions:
   contents: read
