@@ -210,7 +210,9 @@ function fdTacticalProfile(s){
 }
 function fdTacticalEdge(a,b){
  const cap=(x,n)=>Math.max(-n,Math.min(n,x));
- let possession=0,chance=0,quality=0;\n // Familiarity rewards continuity modestly; it never overwhelms player quality or tactical matchups.\n const familiarity=clamp((a.familiarity-50)/50,-1,1);possession+=familiarity*.012;chance+=familiarity*.008;
+ let possession=0,chance=0,quality=0;
+ // Familiarity rewards continuity modestly; it never overwhelms player quality or tactical matchups.
+ const familiarity=clamp((a.familiarity-50)/50,-1,1);possession+=familiarity*.012;chance+=familiarity*.008;
  const fresh=cap((a.condition-65)/30,1);
  if(a.press==='high'){possession+=.012*fresh;if(b.build==='short')chance+=.012*fresh;}
  if(a.build==='short'){
