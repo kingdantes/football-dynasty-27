@@ -31,6 +31,9 @@ assert(stats.clubs>=50);assert(stats.players>=2000);assert(stats.leagues>=5);ass
 assert(run(`(()=>{const a={starts:8,apps:10,fdMinutes:900},b={starts:8,apps:10,fdMinutes:180};return fdRotationLoad(a)>fdRotationLoad(b)&&fdRotationLoad({starts:8})===8*1.3&&fdRotationLoad({starts:8,apps:0,fdMinutes:0})===8*1.3&&Number.isFinite(fdRotationLoad({starts:100,apps:1,fdMinutes:99999}))})()`),'Rotation workload and legacy save fallback');
 console.log('Rotation workload regression passed');
 
+assert(run(`(()=>{const a={age:19,ability:65,potential:95},b={age:19,ability:65,potential:70},c={age:29,ability:65,potential:95};return fdYouthSelectionBonus(a)>fdYouthSelectionBonus(b)&&fdYouthSelectionBonus(a)>fdYouthSelectionBonus(c)&&Number.isFinite(fdYouthSelectionBonus({age:19,ability:65}))&&fdYouthSelectionBonus({age:19,ability:65,potential:40})===fdYouthSelectionBonus({age:19,ability:65,potential:65})})()`),'Youth development runway and legacy fallback');
+console.log('Youth development selection regression passed');
+
 // Simulated archetypes must be deterministic, bounded and varied by position.
 assert(run(`(()=>{const seen=new Map();for(const p of S.players.slice(0,3000)){const c=club(p.club),a=fdInitialPlayerModel(p,c,p.fdPriorLeague),b=fdInitialPlayerModel(p,c,p.fdPriorLeague);if(JSON.stringify(a)!==JSON.stringify(b)||a.fdAttributeModel!==4||!a.fdArchetype||Object.values(a.attrs).some(v=>!Number.isInteger(v)||v<1||v>20))return false;const group=seen.get(p.pos)||new Set();group.add(a.fdArchetype);seen.set(p.pos,group)}return [...seen.values()].filter(v=>v.size>=2).length>=6})()`),'Deterministic and diverse positional archetypes');
 console.log('Player archetype determinism, bounds and positional diversity passed');

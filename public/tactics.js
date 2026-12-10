@@ -29,6 +29,14 @@ function fdRotationLoad(p){
  const average=Math.min(120,minutes/apps),exposure=Math.min(1,apps/8);
  return Math.min(12,starts)*.65+average/90*8*exposure;
 }
+// Prefer development opportunities without ignoring current ability or positional fit.
+function fdYouthSelectionBonus(p){
+ const age=Number.isFinite(p.age)?p.age:25,ability=Number.isFinite(p.ability)?p.ability:50;
+ const potential=Number.isFinite(p.potential)?p.potential:ability;
+ const youth=Math.max(-16,Math.min(24,(25-age)*3));
+ const runway=Math.max(0,Math.min(40,potential-ability));
+ return youth+Math.max(0,Math.min(1,(25-age)/7))*runway*.35;
+}
 function fdGrade(p,pos,mode){
  const f=fit(pos,p);if(!f)return -100000;
  const a=p.ability,fitness=p.fitness??100,form=p.form??6.8,morale=p.morale??80;
@@ -39,7 +47,7 @@ function fdGrade(p,pos,mode){
  if(['best','opponent'].includes(mode))return a*(.25+.75*f)+native+.055*(fitness-85)+1.2*(form-6.8)+.022*(morale-80)-(fitness<55?(55-fitness)*.8:0);
  if(mode==='rotation')return base+fitness*.38-fdRotationLoad(p);
  if(mode==='cup')return base+fitness*.22+Math.max(-10,(24-p.age)*2.2)-Math.min(16,p.starts||0)*1.1;
- if(mode==='young')return base+Math.max(-16,(25-p.age)*3);
+ if(mode==='young')return base+fdYouthSelectionBonus(p);
  if(mode==='potential')return base*.70+(p.potential||a)*.48+Math.max(0,25-p.age);
  if(mode==='value')return base+Math.log10(Math.max(1,p.value))*5;
  if(mode==='form')return base+(form-6.8)*9;
