@@ -383,7 +383,7 @@ function fdTelemetryPass(m,s,passer,active,index,random=null){
   const [px,py]=fdRoleMovement(s,s.line.indexOf(p.id),true,m.minute),distance=Math.hypot(px-x,py-y),forward=(px-x)*(s.home?1:-1);
   return {p,w:Math.max(1,(direct?18+forward*.35-distance*.08:28-distance*.32)*fdReceiverDecision(p,passer,forward)*(opponents.length?fdReceiverSpace(px,py,opponents)*fdPassLaneWeight(x,y,px,py,opponents):1))};
  });
- if(!candidates.length){t.unlinked++;return}
+ if(!candidates.length){if(!random){t.completed++;t.unlinked++}return}
  // Recipient is a deterministic model allocation, not a physical ball trajectory.
  let hash=Math.imul((m.minute||0)+1,16777619)^Math.imul(passer.id,31)^Math.imul(index+1,2654435761)^s.id;
  hash=Math.imul(hash^(hash>>>16),0x45d9f3b);hash^=hash>>>16;
