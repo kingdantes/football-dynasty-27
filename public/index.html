@@ -216,7 +216,7 @@ function fdSectionTop(){
 function fdSectionIndexMount(){
  if(!S||S.fdShared||typeof document.createElement!=='function')return;
  const main=$('fdMain'),rows=fdSectionRows(main);if(!main||rows.length<3)return;
- const place=$('fdNavTools');if(!place||typeof place.insertAdjacentHTML!=='function'||typeof main.append!=='function')return;
+ const place=main?.querySelector('.fd-page-context');if(!place||typeof place.insertAdjacentHTML!=='function'||typeof main.append!=='function')return;
  const html='<section class="fd-section-index" id="fdSectionIndex" aria-label="Sayfa içi bölüm rehberi"><div class="fd-section-index-head"><div><small>ÇALIŞMA ALANI</small><strong>'+rows.length+' bölüm</strong></div><button type="button" onclick="fdSectionTop()" aria-label="Sayfanın başına dön">↑ Yukarı</button></div><details><summary>Bu sayfada bir bölüme git</summary><label for="fdSectionQuery">Bölüm ara</label><input id="fdSectionQuery" type="search" maxlength="100" placeholder="Örn. kadro, sözleşme, xG" oninput="fdSectionIndexRefresh()"><div class="fd-section-results" id="fdSectionResults"></div></details></section>';
  place.insertAdjacentHTML('afterend',html);fdSectionIndexRefresh();
  const bottom=document.createElement('button');bottom.type='button';bottom.className='fd-section-bottom';bottom.textContent='↑ Sayfanın başına dön';bottom.onclick=fdSectionTop;main.append(bottom);
