@@ -374,6 +374,10 @@ const FDSpatial=(()=>{
   const b=s.ball,f=b.flight,a={x:b.x,y:b.y};if(!f)return;
   // Brake deliberate passes into their intended receiving area; a missed reception is still a loose ball.
   if(f.kind==='pass'&&f.controlledDelivery&&['ground','through','cutback'].includes(f.delivery)){const distance=Math.hypot(f.tx-b.x,f.ty-b.y),pace=Math.hypot(b.vx,b.vy),limit=Math.sqrt(2*6*distance+2.25);if(pace>limit){b.vx*=limit/pace;b.vy*=limit/pace}}
+  // Air resistance is applied continuously; ground shots and uncontrolled balls lose pace to turf.
+  const inAir=finite(b.z,0)>.01||finite(b.vz,0)>0;
+  if(inAir){const drag=Math.exp(-.045*DT);b.vx*=drag;b.vy*=drag}
+  else if(f.kind==='shot'||f.kind==='loose'){rollBall(b,DT)}
   const next={x:b.x+b.vx*DT,y:b.y+b.vy*DT};let arrived=false;
   if(f.kind==='pass'&&f.controlledDelivery){const dx=f.tx-b.x,dy=f.ty-b.y,travel=Math.hypot(next.x-b.x,next.y-b.y);if(Math.hypot(dx,dy)<=travel+1e-8&&dx*b.vx+dy*b.vy>=0){next.x=f.tx;next.y=f.ty;arrived=true}}
   const airborne=finite(b.z,0)>0||finite(b.vz,0)>0,atHeight=t=>airborne?ballHeight(b,t*DT):0;
@@ -417,7 +421,7 @@ const FDSpatial=(()=>{
   b.x=next.x;b.y=next.y;const vertical=verticalStep(b,DT);b.z=vertical.z;b.vz=vertical.vz;if(vertical.bounced){b.vx*=.76;b.vy*=.76;}f.remaining-=DT;
   if(arrived){const pace=Math.hypot(b.vx,b.vy);if(pace>1.5){b.vx*=1.5/pace;b.vy*=1.5/pace}f.remaining=0;b.flight={...f,originalKind:'pass',kind:'loose',remaining:0};}
   if(f.remaining<=0&&b.z<=.01&&b.vz<=0&&(f.kind!=='pass'||!f.controlledDelivery||arrived)){// Loose ball is recovered only by physical proximity.
-   rollBall(b,DT);f.remaining=0;
+   if(f.kind!=='loose'&&f.kind!=='shot')rollBall(b,DT);f.remaining=0;
    const nearest=s.players.filter(p=>p.key!==f.from||s.tick-(f.launchTick??-100)>=4).sort((p,q)=>dist(p,b)-dist(q,b)||p.id-q.id)[0];if(nearest&&dist(nearest,b)<=1.4){if((f.kind==='pass'||f.originalKind==='pass')&&nearest.team===f.team&&f.offsideKeys?.includes(nearest.key)){s.stats[nearest.team].offsides++;stop(s,'offside',1-nearest.team,nearest.x,nearest.y,nearest);return}if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&nearest.team===f.team&&nearest.key!==f.from){recordReception(s,nearest,f)}else if((f.kind==='pass'||f.kind==='loose'&&f.originalKind==='pass')&&nearest.team!==f.team){s.stats[nearest.team].interceptions++;emit(s,'interception',nearest,{from:f.from})}else{s.stats[nearest.team].recoveries++;emit(s,'recover',nearest)}take(s,nearest)}else{b.flight={...f,originalKind:f.originalKind||f.kind,kind:'loose',remaining:0};if(Math.hypot(b.vx,b.vy)<.15){b.vx=0;b.vy=0}}}
  }
  // Regulation and extra-time periods use independent clocks; shootout is not match time.
