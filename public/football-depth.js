@@ -95,7 +95,7 @@ function fdTacticalBalance(rows,team={},instructions={}){
 }
 function fdTacticalBalancePanel(c,slots){
  const rows=slots.map((pos,i)=>({pos,...fdSlotRole(c,S.formation,i,pos)})),a=fdTacticalBalance(rows,c.fdTacticalRoles?.team,S.fdInstructions);
- return '<section class="card" id="fdTacticalBalance"><h3>Taktik dengesi</h3><p>Hücum: '+a.counts.attack+' · Destek: '+a.counts.support+' · Savunma: '+a.counts.defend+'</p><p class="muted">Kaleci hariç görev dağılımı. Uyarılar yapısal öneridir; maç sonucu tahmini değildir.</p>'+(a.warnings.length?'<ul>'+a.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'<p>Tanımlı yapısal uyarı yok.</p>')+'</section>';
+ return '<section class="card" id="fdTacticalBalance"><h3>Taktik dengesi</h3><p>Hücum: '+a.counts.attack+' · Destek: '+a.counts.support+' · Savunma: '+a.counts.defend+'</p><div class="fd-duty-meter" aria-hidden="true">'+['attack','support','defend'].map(k=>'<span class="fd-duty-'+k+'" style="flex:'+a.counts[k]+'"></span>').join('')+'</div><p class="muted">Kaleci hariç görev dağılımı. Uyarılar yapısal öneridir; maç sonucu tahmini değildir.</p>'+(a.warnings.length?'<ul>'+a.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'<p>Tanımlı yapısal uyarı yok.</p>')+'</section>';
 }
 // Club-specific formation practice, recorded once per simulated training week.
 function fdFamiliarityWeek(c,formation,when){
@@ -133,7 +133,7 @@ function fdTacticArchiveAction(action,index){
 }
 function fdTacticArchivePanel(c){
  if(S.fdShared)return '';const rows=c.fdTacticArchive||[];
- return '<section class="card" id="fdTacticArchive"><h3>Taktik arşivi · '+rows.length+'/8</h3><p class="muted">Diziliş, anlayış, roller, görevler ve takım talimatları kaydedilir. Oyuncu kimlikleri ve duran top tercihleri kaydedilmez.</p><button onclick="fdTacticArchiveAction(\'save\')">Mevcut taktiği kaydet</button>'+rows.map((x,i)=>'<p><b>'+esc(x.name)+'</b> · '+esc(x.plan.formation)+' <button onclick="fdTacticArchiveAction(\'apply\','+i+')">Uygula</button> <button onclick="fdTacticArchiveAction(\'delete\','+i+')">Sil</button></p>').join('')+'</section>';
+ return '<section class="card" id="fdTacticArchive"><h3>Taktik arşivi · '+rows.length+'/8</h3><p class="muted">Diziliş, anlayış, roller, görevler ve takım talimatları kaydedilir. Oyuncu kimlikleri ve duran top tercihleri kaydedilmez.</p><button onclick="fdTacticArchiveAction(\'save\')">Mevcut taktiği kaydet</button>'+rows.map((x,i)=>'<div class="fd-archive-entry"><div><b>'+esc(x.name)+'</b><small>'+esc(x.plan.formation)+' · '+esc(({attack:'Hücum',defense:'Savunma',balanced:'Dengeli'})[x.plan.tactic]||'Dengeli')+'</small></div><div class="fd-archive-actions"><button onclick="fdTacticArchiveAction(\'apply\','+i+')">Uygula</button> <button onclick="fdTacticArchiveAction(\'delete\','+i+')">Sil</button></div></div>').join('')+'</section>';
 }
 function fdRolesPage(){
  let c=me();if(!c)return '<h2>Roller ve talimatlar</h2><p>Bir kulübe katıl.</p>';autoLineup();let conf=fdRoleConfig(c),slots=formationMap[S.formation],players=roster(c.id).sort((a,b)=>b.ability-a.ability);
