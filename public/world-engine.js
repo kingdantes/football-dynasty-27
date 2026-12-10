@@ -325,6 +325,17 @@ function fdPlayerAnalysis(p){
  const gaps=[...relevant].sort((a,b)=>a[1]-b[1]||a[0].localeCompare(b[0],'tr')).slice(0,3);
  return {best,gaps,fit:relevant.length?Math.round(relevant.reduce((n,r)=>n+r[1],0)/relevant.length*5):null};
 }
+function fdTacticalRecruitmentPanel(p){
+ const c=me();if(!c||!S?.formation)return '';
+ const options=fdMarketRoleOptions(p,c,S.formation).slice(0,3);
+ const team=roster(c.id).filter(q=>q.id!==p.id);
+ const rows=options.map(o=>{
+  const peers=team.map(q=>({q,option:fdMarketRoleOptions(q,c,S.formation).find(r=>r.slot===o.slot)})).filter(r=>r.option).sort((a,b)=>b.option.score-a.option.score||a.q.id-b.q.id);
+  const top=peers[0],delta=top?o.score-top.option.score:null;
+  return {cells:[esc(o.pos+' · '+o.name),o.score+'/100',top?esc(top.q.name)+' · '+top.option.score:'—',delta===null?'—':(delta>0?'+':'')+delta]};
+ });
+ return '<section class="card"><h3>Mevcut taktiğe transfer uyumu</h3><p>'+esc(S.formation)+' · mevcut rol talimatları</p>'+(rows.length?table(['Mevki / rol','Uyum','En iyi kadro alternatifi','Fark'],rows):'<p>Uygun taktik mevkii bulunamadı.</p>')+'<p class="muted">Rol puanı karşılaştırmasıdır; transfer önerisi veya ilk 11 garantisi değildir. Bütçe, sakatlık, form ve sözleşme ayrıca değerlendirilmelidir.</p></section>';
+}
 function fdPlayerAnalysisPanel(p){
  const r=fdPlayerAnalysis(p),list=rows=>rows.length?rows.map(([k,v])=>'<div class="fd-attribute-row"><span>'+esc(k)+'</span><div class="fd-attribute-track"><span style="width:'+v*5+'%"></span></div><b>'+v+'/20</b></div>').join(''):'<p class="muted">Yeterli veri yok.</p>';
  return '<section class="card fd-player-analysis"><h3>Oyuncu analiz raporu</h3><p class="muted">Mevcut oyun puanlarından otomatik hesaplanır; gözlemci tarafından doğrulanmış rapor değildir.</p><div class="cards">'+metric('Mevki özellik ortalaması',r.fit===null?'—':r.fit+'/100')+metric('Gelişim payı',Number.isFinite(p.potential)&&Number.isFinite(p.ability)?Math.max(0,p.potential-p.ability):'—')+'</div><h4>En güçlü özellikler</h4>'+list(r.best)+'<h4>Mevki için görece zayıf özellikler</h4>'+list(r.gaps)+'<p class="muted">Görece zayıf özellik, mutlak yetersizlik anlamına gelmez. Gelişim payı garanti değildir.</p></section>';
@@ -333,7 +344,7 @@ const oldPlayerProfile=playerProfile;
 playerProfile=function(id){
  oldPlayerProfile(id);let p=playerById(id);if(!p)return;
  const el=$('modalContent');fdUpgradeProfileAttributes(el,p);
- el.insertAdjacentHTML('beforeend',fdPlayerAnalysisPanel(p));
+ el.insertAdjacentHTML('beforeend',fdPlayerAnalysisPanel(p)+fdTacticalRecruitmentPanel(p));
  el.insertAdjacentHTML('beforeend','<button type="button" onclick="fdComparePlayer('+p.id+')">Futbolcu karşılaştır</button>');
  if(fdMarketPricingActive(S))el.insertAdjacentHTML('beforeend',fdMarketQuotePanel(p));
  if(p.dataSource!=='real-source')return;
