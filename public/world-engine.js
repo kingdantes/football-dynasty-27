@@ -305,10 +305,15 @@ function fdComparePlayer(id){
  showModal('<section class="fd-player-compare"><h2>Futbolcu karşılaştırması</h2><p>'+esc(p.name)+' ile karşılaştırılacak oyuncuyu seç.</p><label for="fdCompareTarget">Futbolcu</label><select id="fdCompareTarget" onchange="fdCompareRender(Number(this.value))">'+pool.map(q=>'<option value="'+q.id+'">'+esc(q.name)+' · '+esc(q.pos)+'</option>').join('')+'</select><div id="fdCompareBody"></div><button onclick="playerProfile('+id+')">Profile dön</button></section>');
  if(pool.length)fdCompareRender(pool[0].id);else $('fdCompareBody').textContent='Karşılaştırılabilir kadro oyuncusu yok.';
 }
+function fdCompareBar(v,side,leading){
+ if(v===null)return '—';
+ const n=Math.max(0,Math.min(20,v));
+ return '<div class="fd-compare-cell '+(leading?'fd-compare-leading':'')+'"><b>'+n+'</b><span class="fd-compare-track" aria-hidden="true"><i class="fd-compare-'+side+'" style="width:'+(n*5)+'%"></i></span></div>';
+}
 function fdCompareRender(id){
  const a=playerById(fdCompareAnchor),b=playerById(id),el=$('fdCompareBody');if(!a||!b||!el||a.id===b.id)return;
  const value=(p,k)=>Number.isFinite(p.attrs?.[k])?p.attrs[k]:null;
- const rows=Object.entries(attrGroups).filter(([g])=>g!=='Kalecilik'||a.pos==='GK'||b.pos==='GK').map(([g,keys])=>'<h3>'+esc(g)+'</h3>'+table(['Özellik',esc(a.name),esc(b.name),'Fark'],keys.map(k=>{const av=value(a,k),bv=value(b,k),d=av===null||bv===null?null:av-bv;return {cells:[esc(k),av??'—',bv??'—',d===null?'—':(d>0?'+':'')+d]}}))).join('');
+ const rows=Object.entries(attrGroups).filter(([g])=>g!=='Kalecilik'||a.pos==='GK'||b.pos==='GK').map(([g,keys])=>'<h3>'+esc(g)+'</h3>'+table(['Özellik',esc(a.name),esc(b.name),'Fark'],keys.map(k=>{const av=value(a,k),bv=value(b,k),d=av===null||bv===null?null:av-bv;return {cells:[esc(k),fdCompareBar(av,'a',d>0),fdCompareBar(bv,'b',d<0),d===null?'—':(d>0?'+':'')+d]}}))).join('');
  el.innerHTML=table(['Profil',esc(a.name),esc(b.name)],[{cells:['Mevki',esc(a.pos),esc(b.pos)]},{cells:['Yaş',a.age,b.age]},{cells:['Yetenek',a.ability,b.ability]},{cells:['Potansiyel',a.potential,b.potential]},{cells:['Piyasa değeri',money(a.value),money(b.value)]},{cells:['Aylık maaş',money(a.wage),money(b.wage)]},{cells:['Simülasyon tipi',esc(a.fdArchetype||'—'),esc(b.fdArchetype||'—')]}])+'<p class="muted">Fark ilk oyuncu eksi ikinci oyuncudur. Özellikler oyun içi puanlardır.</p>'+rows;
 }
 const oldPlayerProfile=playerProfile;
