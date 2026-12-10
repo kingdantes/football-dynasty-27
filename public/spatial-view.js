@@ -4,11 +4,18 @@ const FDSpatialView=(()=>{
  let lab=null;
  const escText=s=>String(s??'');
  const copy=s=>({ball:{x:s.ball.x,y:s.ball.y,z:s.ball.z||0},players:s.players.map(p=>({key:p.key,id:p.id,team:p.team,pos:p.pos,x:p.x,y:p.y,vx:p.vx,vy:p.vy})),score:s.score.slice(),tick:s.tick,half:s.half,owner:s.ball.owner,stopped:!!s.restart});
+ // Velocity-aware interpolation, bounded to the recorded segment to prevent overshoot.
+ const smoothAxis=(a,b,va,vb,t,dt)=>{
+  const t2=t*t,t3=t2*t,linear=a+(b-a)*t;
+  if(!Number.isFinite(va)||!Number.isFinite(vb)||!Number.isFinite(dt)||dt<=0)return linear;
+  const value=(2*t3-3*t2+1)*a+(t3-2*t2+t)*va*dt+(-2*t3+3*t2)*b+(t3-t2)*vb*dt;
+  return Math.max(Math.min(a,b),Math.min(Math.max(a,b),value));
+ };
  const interpolate=(a,b,f)=>{
   const t=Math.max(0,Math.min(1,f));if(t<=0)return a;if(t>=1)return b;
-  const next=new Map(b.players.map(p=>[p.key,p]));
+  const next=new Map(b.players.map(p=>[p.key,p])),dt=(b.tick-a.tick)*.2;
   // Discrete events remain at their recorded tick; only continuous coordinates interpolate.
-  return {...a,ball:{x:a.ball.x+(b.ball.x-a.ball.x)*t,y:a.ball.y+(b.ball.y-a.ball.y)*t,z:(a.ball.z||0)+((b.ball.z||0)-(a.ball.z||0))*t},players:a.players.map(p=>{const q=next.get(p.key)||p;return {...p,x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t,vx:p.vx+(q.vx-p.vx)*t,vy:p.vy+(q.vy-p.vy)*t}})};
+  return {...a,ball:{x:a.ball.x+(b.ball.x-a.ball.x)*t,y:a.ball.y+(b.ball.y-a.ball.y)*t,z:(a.ball.z||0)+((b.ball.z||0)-(a.ball.z||0))*t},players:a.players.map(p=>{const q=next.get(p.key)||p;return {...p,x:smoothAxis(p.x,q.x,p.vx,q.vx,t,dt),y:smoothAxis(p.y,q.y,p.vy,q.vy,t,dt),vx:p.vx+(q.vx-p.vx)*t,vy:p.vy+(q.vy-p.vy)*t}})};
  };
  // Hard cap per display frame; discard excess wall time rather than consuming hidden match time.
  function advance(s,acc,dt,multiplier,onStep){
@@ -91,9 +98,8 @@ const FDSpatialView=(()=>{
   if(l.pitch)ctx.drawImage(l.pitch,0,0,105,68);else paintPitch(ctx);
   for(const p of f.players){
    ctx.fillStyle='#0006';ctx.beginPath();ctx.ellipse(p.x,p.y+.65,1.48,.75,0,0,2*Math.PI);ctx.fill();
-   if(p.key===f.owner){ctx.strokeStyle='#fff2a5';ctx.lineWidth=.22;ctx.beginPath();ctx.arc(p.x,p.y,1.85,0,2*Math.PI);ctx.stroke()}
    ctx.fillStyle=l.colors[p.team];ctx.strokeStyle=p.team===0?'#ffffff':'#172732';ctx.lineWidth=.25;ctx.beginPath();ctx.arc(p.x,p.y,1.32,0,2*Math.PI);ctx.fill();ctx.stroke();
-   const pace=Math.hypot(p.vx,p.vy);if(pace>.3){const dx=p.vx/pace,dy=p.vy/pace;ctx.strokeStyle='#f4f7e7bb';ctx.lineWidth=.19;ctx.beginPath();ctx.moveTo(p.x+dx*.95,p.y+dy*.95);ctx.lineTo(p.x+dx*1.64,p.y+dy*1.64);ctx.stroke()}
+
    ctx.fillStyle=p.pos==='GK'?'#ffe9a6':'#eef5ef';ctx.font='bold 1.35px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(l.numbers.get(p.key)||p.pos,p.x,p.y);
    if(l.names==='all'||l.names==='carrier'&&p.key===f.owner){ctx.font='1.25px system-ui';ctx.fillStyle='#f2f5ee';ctx.fillText(l.labels.get(p.key)||p.pos,p.x,p.y+2.35)}
   }
