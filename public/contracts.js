@@ -107,7 +107,7 @@ function fdScoutReliability(q,when){
  if(!q||!Number.isFinite(q.level)||!Number.isFinite(q.when)||!Number.isFinite(when))return null;
  const age=Math.max(0,when-q.when),level=Math.max(0,Math.min(100,q.level));
  const width=Array.isArray(q.ability)&&q.ability.length===2?q.ability[1]-q.ability[0]:null;
- return {precision:level>=80?'Yüksek':level>=55?'Orta':'Düşük',freshness:age<=4?'Güncel':age<=12?'Yaşlanıyor':'Eski',age,width};
+ return {precision:level>=80?'Yüksek':level>=55?'Orta':'Düşük',freshness:age<=4?'Güncel':age<8?'Yaşlanıyor':'Eski',age,width};
 }
 function fdScoutText(r,p,c){
  const when=S.year*52+S.week,status=fdScoutStatus(r,when);
