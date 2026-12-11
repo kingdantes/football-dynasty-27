@@ -43,6 +43,11 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),{chromium}=requ
  await page.evaluate(()=>go('home'));
  await page.locator('details.fd-optional-detail').filter({has:page.locator('#fdCareerAvailability')}).locator('summary').first().click();assert(await page.locator('#fdCareerAvailability').isVisible());assert(await page.evaluate(()=>{const raw=JSON.stringify(S),q=fdCareerAvailability(roster(me().id));return q.percent>=0&&q.percent<=100&&JSON.stringify(S)===raw&&!document.querySelector('#fdMatchViewer')}));
 
+ const otherNav=page.locator('nav details.fd-nav-group').filter({has:page.getByText('DİĞER',{exact:true})});
+ await otherNav.locator('summary').click();assert(await otherNav.evaluate(d=>d.open));
+ await page.evaluate(()=>{window.__panelPreserveBefore=JSON.stringify(S);render()});
+ assert(await otherNav.evaluate(d=>d.open));assert(await page.locator('#fdCareerAvailability').isVisible());assert(await page.evaluate(()=>JSON.stringify(S)===__panelPreserveBefore));
+ await otherNav.locator('summary').click();await page.evaluate(()=>render());assert(!(await otherNav.evaluate(d=>d.open)));
  assert.equal(await page.locator('.fd-workspace-tile').count(),0);
  assert.equal(await page.locator('.fd-cinematic-banner').count(),0);
  await page.setViewportSize({width:390,height:844});
