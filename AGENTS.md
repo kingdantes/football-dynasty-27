@@ -1,0 +1,26 @@
+# Football Dynasty 27 — Oyun tasarımı, sadeleştirme ve oynanabilirlik talimatı
+
+Bu belge kullanıcının ana geliştirme promptunu tamamlayan bağlayıcı kullanıcı deneyimi standardıdır; temel gereksinimleri geçersiz kılmaz. Ana promptun tamamı ayrı kaynaktan okunmalıdır; bu belge onun yerine geçmez.
+
+## Tasarım ilkeleri
+- Mekanik açıdan derin, görsel açıdan kaliteli, anlaşılır, akıcı ve uzun süre keyifle oynanan profesyonel bir menajerlik oyunu oluştur. Mekanik derinliği arayüz karmaşıklığıyla, basitliği içerik yetersizliğiyle karıştırma.
+- Her öğenin oyuncuya değeri kullanım maliyetinden büyük olmalı. Temel işlemler sezgisel olmalı; gereksiz bilgi, istatistik, buton, açıklama, dekorasyon, onay ve ekran geçişlerini azalt.
+- Tekrarlanan sistemleri önce birleştir, otomatikleştir veya ayrıntıları aynı ekranda isteğe bağlı göster. Sırf sadeleştirme adına işlev silme.
+- Eski ve yeni motorları oyuncuya alternatifler olarak sunma; teknik uyumluluk arka planda kalmalı. Laboratuvar, deneysel modül, prototip ve test bölümü oyuncuya gösterilmemeli.
+- Maç işlemleri maç ekranında, kadro işlemleri kadro ekranında, transfer işlemleri transfer ekranında yapılmalı. Yeni özellikler mevcut sistemlerle gerçek ve işlevsel biçimde bütünleşmeli.
+- Oyuncu özellikleri, kişilik, potansiyel, taktik, rol, maç motoru, transfer, sözleşme, ekonomi, antrenman, gelişim, altyapı, rakip yapay zekâsı ve uzun kariyer derinliği korunmalı ve geliştirilmeli. Hesaplamalar arka planda çalışabilir.
+- Profesyonel, modern, tutarlı, okunabilir ve akıcı arayüz; telefon, tablet ve bilgisayarda kullanılabilir olmalı. İleri ayrıntılar ihtiyaç anında erişilebilir kalmalı.
+- Her değişiklik eğlence, anlamlı karar, gerçekçilik, kolay kullanım, kariyer derinliği, zaman tasarrufu veya görsel/teknik kalite açısından belirgin katkı sağlamalı. Sırf özellik eklemek veya değişiklik yapmak için değişiklik yapma.
+
+## Sadeleştirme döngüsünün durma koşulu
+Önce geliştirme günlüğünü ve mevcut uygulamayı incele. Önceden tamamlanmış sadeleştirmeyi somut yeni gerekçe olmadan tekrar açma; sistemi kaldırıp yeniden yaratma veya kaliteli sistemi sırf başka tasarım denemek için değiştirme.
+Temel akışlar sezgisel ve kolay, bilgiler düzenli ve erişilebilir, tekrarlar giderilmiş ve mekanik derinlik korunmuşsa; daha ileri sadeleştirme fayda sağlamayacak veya zarar verecekse aktif sadeleştirmeyi durdur. Bu kararı ve gerekçesini günlüğe yaz. Sonraki oturumlarda ana geliştirme promptundaki eksik gereksinimlere öncelik ver; bu belge yalnızca kalite standardı olarak kalır.
+Sadece yeni özellik belirgin karmaşıklık yaratırsa, gerçek kullanım testi bir sorun gösterirse veya kullanıcı geri bildirim verirse ilgili sadeleştirmeyi yeniden başlat.
+Değişiklikleri test et; çalışan işlevleri, kayıt uyumluluğunu ve oyun bütünlüğünü koru. Test edilmemiş veya yayımlanmamış bir şeyi tamamlanmış sayma.
+
+**Temel ilke: Öğrenmesi kolay, ustalaşması zor, oynaması keyifli.**
+
+## Sadeleştirme günlüğü
+- 2026-12-13: Ayrı fiziksel maç laboratuvarı ve kullanıcıya gösterilen motor seçimi kaldırıldı; uyumlu tek kişilik kariyerde normal maç akışı fiziksel motoru açıyor. Ortak kariyer için uyumluluk yolu korunuyor.
+- 2026-12-13: Maç görüntüsü ve tekrar seçenekleri aynı ekranda isteğe bağlı hale getirildi; hız ve oynatma kontrolleri görünür, canlı istatistik ve maç olayı öncelikli. Taktik ekranının laboratuvar/stüdyo adlandırması düzenlendi.
+- Durum: Bu aşamada başka arayüz öğelerini varsayıma dayanarak kaldırma. Ana geliştirme promptuna geçmeden önce canlı maç ve temel kariyer akışının masaüstü/mobil tarayıcı testlerini kontrol et. Genel oynanabilirlik yeterliliği henüz gerçek kullanıcı testiyle doğrulanmadı; yalnızca somut sorun tespit edilen akışlarda sadeleştirmeyi sürdür.

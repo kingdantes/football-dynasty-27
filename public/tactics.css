@@ -685,3 +685,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .fd-primary-tabs button{min-height:40px}
 .fd-transfer-command{background:var(--panel,#182130);box-shadow:none;border-radius:6px;padding:12px}
 @media(max-width:768px){#fdMain .card,#modalContent .card{padding:10px}#fdMain .tablewrap th,#fdMain .tablewrap td{padding:7px 6px}.fd-primary-tabs button{flex:1;min-height:44px}.fd-optional-detail>summary,.fd-nav-group>summary{min-height:44px;box-sizing:border-box}}
+
+/* Integrated match: optional viewing tools stay in the match, not a separate module. */
+.fd-spatial-lab [hidden]{display:none!important}.fd-spatial-lab .fd-match-view-options{margin:8px 0}.fd-spatial-lab .fd-match-view-options summary{cursor:pointer;color:inherit;padding:8px 0}.fd-spatial-lab [data-stats],.fd-spatial-lab [data-event]{margin:8px 0;overflow-wrap:anywhere}
