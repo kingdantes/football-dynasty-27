@@ -119,19 +119,30 @@ function fdOpponentAdvicePanel(c){
  const context=fdOpponentSelectionContext(c,'opponent',true);
  if(!context)return '';
  const advice=fdOpponentAdvice(context.threat);
- return '<section class="card" id="fdOpponentAdvice"><h3>Rakip analiz raporu · '+esc(context.name)+'</h3><p class="muted">Hazır rakip oyuncularının özellik ortalamalarına dayalı öneriler; gerçek maç gözlemi veya sonuç tahmini değildir.</p>'+ (advice.length?advice.map(a=>'<p><b>'+esc(a.label)+' · '+a.value+'/20</b><br>'+esc(a.advice)+'</p>').join(''):'<p>Belirgin yüksek özellik sinyali yok.</p>')+'</section>';
+ return '<section class="card" id="fdOpponentAdvice"><h3>Rakip analiz raporu · '+esc(context.name)+' · '+esc(context.competition==='league'?'Lig':context.competition)+'</h3><p class="muted">Hazır rakip oyuncularının özellik ortalamalarına dayalı öneriler; gerçek maç gözlemi veya sonuç tahmini değildir.</p>'+ (advice.length?advice.map(a=>'<p><b>'+esc(a.label)+' · '+a.value+'/20</b><br>'+esc(a.advice)+'</p>').join(''):'<p>Belirgin yüksek özellik sinyali yok.</p>')+'</section>';
 }
-function fdOpponentSelectionContext(c,mode,honor){
- if(mode!=='opponent'||!honor||!S||S.fdShared||c.id!==S.manager.club||typeof fdLeagueFixtureNow!=='function'||typeof fdCompetitionContext==='string'&&fdCompetitionContext!=='league')return null;
- const pair=fdLeagueFixtureNow(c),rival=pair&&club(pair.find(id=>id!==c.id));
- return rival?{name:rival.name,threat:fdOpponentThreat(roster(rival.id),p=>fdReady(p)&&!p.fdBan)}:null;
+// Preview follows the actual weekly order: league first, then scheduled cup rounds.
+function fdOpponentFixture(c){
+ if(!c||!S||typeof fdLeagueFixtureNow!=='function')return null;
+ const league=fdLeagueFixtureNow(c);
+ if(league)return {pair:league,name:'Lig'};
+ const cups=S.fdCups;
+ if(cups?.year===S.year&&typeof fdCupNextWeek==='function'&&typeof fdCupDraw==='function'){
+  for(const comp of cups.competitions||[]){if(fdCupNextWeek(comp,S.week)!==S.week)continue;const pair=fdCupDraw(comp).pairs.find(q=>q.includes(c.id));if(pair)return {pair,name:comp.name}}
+ }
+ return null;
 }
-choose=function(c,mode='best',formation='4-3-3',honor=false,ignoreManual=false){
+function fdOpponentSelectionContext(c,mode,honor,actualRival=null){
+ if(mode!=='opponent'||!honor||!S||S.fdShared||c.id!==S.manager.club)return null;
+ const fixture=actualRival?null:fdOpponentFixture(c),rival=actualRival||(fixture&&club(fixture.pair.find(id=>id!==c.id)));
+ return rival&&rival.id!==c.id?{name:rival.name,competition:actualRival?(typeof fdCompetitionContext==='string'?fdCompetitionContext:'league'):fixture.name,threat:fdOpponentThreat(roster(rival.id),p=>fdReady(p)&&!p.fdBan)}:null;
+}
+choose=function(c,mode='best',formation='4-3-3',honor=false,ignoreManual=false,actualRival=null){
  const slots=formationMap[formation]||POS, basePool=roster(c.id).filter(p=>fdReady(p)&&(typeof fdMegaEligible!=='function'||fdMegaEligible(c,p,honor))),pool=typeof fdDevSeniorPool==='function'?fdDevSeniorPool(c,basePool,honor):basePool, manual=ignoreManual?null:fdManual(c,honor,formation);
  const selected=Array(slots.length).fill(null), used=new Set();
  if(manual)for(let i=0;i<slots.length;i++){const p=playerById(manual[i]);if(fdReady(p)&&pool.some(q=>q.id===p.id)&&p.club===c.id&&!used.has(p.id)&&fit(slots[i],p)>0){selected[i]=p.id;used.add(p.id)}}
  const vacant=slots.map((_,i)=>i).filter(i=>selected[i]===null), remaining=pool.filter(p=>!used.has(p.id));
- const context=fdOpponentSelectionContext(c,mode,honor);
+ const context=fdOpponentSelectionContext(c,mode,honor,actualRival);
  const w=vacant.map(i=>remaining.map(p=>(typeof fdRoleGrade==='function'?fdRoleGrade(c,p,slots[i],i,formation,mode):fdGrade(p,slots[i],mode))+(honor&&p.locked&&fit(slots[i],p)>=.74?500:0)+fdOpponentSelectionBonus(p,slots[i],context?.threat)).concat(Array(vacant.length).fill(-500)));
  const assignment=fdAssignment(w);
  vacant.forEach((i,k)=>{const j=assignment[k];if(j>=0&&j<remaining.length&&w[k][j]>-500)selected[i]=remaining[j].id});
@@ -167,9 +178,10 @@ function fdBenchOptimize(sorted,slots,keeper,compatible){
  return better(best,score(baseline))?chosen.sort((a,b)=>rank.get(b.id)-rank.get(a.id)):baseline;
 }
 
-chooseBench=function(c,line,mode='best',formation=S.formation,previewPolicy=null){
+chooseBench=function(c,line,mode='best',formation=S.formation,previewPolicy=null,actualRival=null){
  const available=roster(c.id).filter(p=>fdReady(p)&&(typeof fdMegaEligible!=='function'||fdMegaEligible(c,p,true))),pool=typeof fdDevSeniorPool==='function'?fdDevSeniorPool(c,available,true):available,candidates=pool.filter(p=>!line.includes(p.id)&&(c.id!==S.manager.club||S.benchGK!==false||p.pos!=='GK'));
- const sorted=candidates.sort((a,b)=>fdGrade(b,b.pos,mode)-fdGrade(a,a.pos,mode)||b.ability-a.ability||b.value-a.value||a.id-b.id);
+ const context=fdOpponentSelectionContext(c,mode,true,actualRival),grade=p=>fdGrade(p,p.pos,mode)+fdOpponentSelectionBonus(p,p.pos,context?.threat);
+ const sorted=candidates.sort((a,b)=>grade(b)-grade(a)||b.ability-a.ability||b.value-a.value||a.id-b.id);
  const keeper=c.id!==S.manager.club||S.benchGK!==false,policy=!S.fdShared&&c.id===S.manager.club?(previewPolicy??(typeof fdMegaClub==='function'?fdMegaClub(S,c.id)?.benchPolicy:null)):null;
  return (policy==='coverage'?fdBenchOptimize(sorted,formationMap[formation]||POS,keeper,fit):fdBenchLegacy(sorted,keeper)).map(p=>p.id);
 };
