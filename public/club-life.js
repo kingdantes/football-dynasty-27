@@ -148,15 +148,24 @@ function fdSetIndividual(id,v){let c=me(),p=playerById(id);if(!c||p?.club!==c.id
 function fdTrainingSelect(id,value){return '<select onchange="fdSetIndividual('+id+',this.value)">'+Object.entries(fdTrainingFocus).map(([k,v])=>'<option value="'+k+'" '+(value===k?'selected':'')+'>'+v+'</option>').join('')+'</select>'}
 function fdTrainingPage(){let c=me();if(!c)return '<h2>Antrenman</h2><p>Bir kulübe katıl.</p>';let t=fdTraining(c),players=roster(c.id).sort((a,b)=>b.potential-a.potential),coach=fdStaff(c).find(x=>x.role==='coach');
  return '<h2>Antrenman merkezi</h2><p class="muted">Takım programı ve bireysel odak haftalık gelişimi, kondisyonu ve sakatlık riskini etkiler. Puanlar simülasyondur.</p><div class="cards">'+metric('Tesis',c.facilities.training+'/20')+metric('Antrenör',coach?fdStars(coach.rating):'Boş')+metric('Son rapor',t.last?t.last.improved+' gelişim':'—')+'</div><div class="card"><label>Takım odağı</label><select onchange="fdSetTraining(\'focus\',this.value)">'+Object.entries(fdTrainingFocus).map(([k,v])=>'<option value="'+k+'" '+(t.focus===k?'selected':'')+'>'+v+'</option>').join('')+'</select><label>Yoğunluk</label><select onchange="fdSetTraining(\'intensity\',this.value)">'+[['low','Hafif'],['normal','Normal'],['high','Yüksek']].map(([k,v])=>'<option value="'+k+'" '+(t.intensity===k?'selected':'')+'>'+v+'</option>').join('')+'</select>'+(t.last?'<p>Son rapor: '+t.last.improved+' özellik gelişimi, '+t.last.injuries+' antrenman sakatlığı; ortalama kondisyon %'+t.last.fitness+'.</p>':'')+'</div>'+fdDelegationPanel(c)+fdMentorPanel(c)+'<h3>Bireysel planlar</h3>'+table(['Oyuncu','Yaş','Yetenek','Potansiyel','Kondisyon','Risk','Odak'],players.map(p=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',p.age,fdStars(p.ability),fdStars(p.potential),p.fitness+'%',fdInjuryRisk(p,c),fdTrainingSelect(p.id,t.individual[p.id]||'balanced')]})))}
+// Bounded weekly training risk; solo careers use medical facilities and staff, without changing shared-save rules.
+function fdTrainingInjuryChance(fitness,medical,staff,intensity){
+ const fit=Math.max(0,Math.min(100,Number.isFinite(fitness)?fitness:100)),facility=Math.max(1,Math.min(20,Number.isFinite(medical)?medical:10)),quality=Math.max(0,Math.min(100,Number.isFinite(staff)?staff:50));
+ const load=intensity==='high'?1:intensity==='normal'?.25:0;
+ return Math.min(.045,Math.max(0,(.006+(100-fit)*.00022)*load*(1.2-facility*.02)*(1.15-quality*.003)));
+}
 function fdTrainWeek(){
  let c=me();if(!c)return;let t=fdTraining(c),team=roster(c.id),coach=fdStaff(c).find(x=>x.role==='coach'),quality=(c.facilities?.training||10)/20*.55+(coach?.rating||40)/100*.45,improved=0,injuries=0;
  const delegated=!S.fdShared&&['balanced','development'].includes(t.delegation)?fdDelegatedTraining(team,coach?.rating||0,t.delegation):null;
  const when=S.year*52+S.week,changes=[];let rested=0;
+ const medicalStaff=(c.fdStaff||[]).filter(x=>['physio','doctor','medical'].includes(x.role)&&Number.isFinite(x.rating)),medicalRating=medicalStaff.length?medicalStaff.reduce((n,x)=>n+x.rating,0)/medicalStaff.length:50;
  for(let p of team){
   if(!S.fdShared&&p.fdRecoveryPlan&&(p.fdRecoveryPlan.club!==c.id||p.fdRecoveryPlan.until<when))delete p.fdRecoveryPlan;
   if(p.injury)continue;const rest=!S.fdShared&&fdRecoveryActive(p,c.id,when);let focus=rest||delegated?.focus==='recovery'?'recovery':t.individual[p.id]||(delegated?.focus||t.focus),intensity=rest?'low':delegated?.intensity||t.intensity;
   if(focus==='recovery'||intensity==='low'){p.fitness=clamp(p.fitness+5,0,100);if(focus==='recovery'){rested++;continue}}
-  if(intensity==='high'){p.fitness=clamp(p.fitness-6,20,100);if(Math.random()<.006+(100-p.fitness)*.00022){p.injury=rnd(1,3);p.fdInjury={type:'Antrenman sakatlığı (simülasyon)',year:S.year,week:S.week,original:p.injury};injuries++;log(p.name+' antrenmanda sakatlandı.');continue}}
+  if(intensity==='high')p.fitness=clamp(p.fitness-6,20,100);
+  const risk=S.fdShared?(intensity==='high'?.006+(100-p.fitness)*.00022:0):fdTrainingInjuryChance(p.fitness,c.facilities?.medical,medicalRating,intensity);
+  if(risk>0&&Math.random()<risk){p.injury=rnd(1,3);p.fdInjury={type:'Antrenman sakatlığı (simülasyon)',year:S.year,week:S.week,original:p.injury};injuries++;log(p.name+' antrenmanda sakatlandı.');continue}
   if(p.age>32||!p.attrs)continue;let chance=(p.age<24?.11:.045)*quality*(intensity==='high'?1.45:intensity==='low'?.65:1)*(p.professionalism||10)/12;
   let keys=(fdFocusAttrs[focus]||fdFocusAttrs.balanced).filter(k=>Number.isFinite(p.attrs[k])&&p.attrs[k]<20);
   if(keys.length&&Math.random()<chance){let key=pick(keys),before=p.attrs[key];p.attrs[key]++;improved++;if(!S.fdShared)changes.push({id:p.id,name:p.name,attr:key,before,after:p.attrs[key]});if(p.ability<p.potential&&Math.random()<.18){p.ability++;updateValue(p)}}

@@ -109,7 +109,7 @@ function fdFamiliarityWeek(c,formation,when){
 }
 function fdFamiliarityPanel(c){
  const v=c.fdTacticalFamiliarity?.formations||{};
- return '<section class="card" id="fdTacticalFamiliarity"><h3>Diziliş aşinalığı</h3><p>Mevcut diziliş: '+esc(S.formation)+' · '+(v[S.formation]||0)+'/100</p><p class="muted">Haftalık takım çalışması mevcut dizilişi geliştirir; kullanılmayan dizilişler yavaşça geriler. Şimdilik bilgilendirme amaçlıdır, maç sonucuna etki etmez.</p>'+table(['Diziliş','Aşinalık'],Object.entries(v).sort((a,b)=>b[1]-a[1]).map(([k,n])=>({cells:[esc(k),n+'/100']})))+'</section>';
+ return '<section class="card" id="fdTacticalFamiliarity"><h3>Diziliş aşinalığı</h3><p>Mevcut diziliş: '+esc(S.formation)+' · '+(v[S.formation]||0)+'/100</p><p class="muted">Haftalık takım çalışması mevcut dizilişi geliştirir; kullanılmayan dizilişler yavaşça geriler. Aşinalık maçta pas isabetini ve takım uyumunu sınırlı ölçüde etkiler.</p>'+table(['Diziliş','Aşinalık'],Object.entries(v).sort((a,b)=>b[1]-a[1]).map(([k,n])=>({cells:[esc(k),n+'/100']})))+'</section>';
 }
 function fdTacticSnapshot(c,state){
  const formation=state.formation,positions=formationMap[formation];if(!positions)return null;

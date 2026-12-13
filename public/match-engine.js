@@ -519,7 +519,7 @@ function fdApplyMatch(m,a,b){
    p.fdYellow=(p.fdYellow||0)+x.yellow;p.fdRed=(p.fdRed||0)+x.red;
    if(x.red)p.fdBan=Math.max(p.fdBan||0,x.yellow>=2?1:2);
    else if(x.yellow&&p.fdYellow%4===0)p.fdBan=Math.max(p.fdBan||0,1);
-   if(x.injury)p.injury=Math.max(p.injury||0,x.injury);
+   if(x.injury){if(!S.fdShared&&m.engineModel==='spatial-v1'&&x.injury>=(p.injury||0))p.fdInjury={type:x.injury>=3?'Ağır maç sakatlığı (simülasyon)':'Hafif maç sakatlığı (simülasyon)',year:S.year,week:S.week,original:x.injury};p.injury=Math.max(p.injury||0,x.injury);}
   }
  }
  let [x,y]=m.sides;const r={a:a.id,b:b.id,g1:x.goals,g2:y.goals,week:S.week};S.last.unshift(r);S.last=S.last.slice(0,100);if([a.id,b.id].includes(S.manager.club))log(a.name+' '+x.goals+'–'+y.goals+' '+b.name);
