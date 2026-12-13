@@ -420,14 +420,17 @@ const fdDealWillingness=willingness;
 willingness=function(p,c,w){if(S?.fdDeals&&(S.fdDeals.loans.some(x=>x.player===p.id)||S.fdDeals.pre.some(x=>x.player===p.id)))return 0;return fdDealWillingness(p,c,w)};
 const fdDealFin=clubFinances;
 clubFinances=function(){fdDealFin();let d=fdContracts();for(let x of d.loans){let parent=club(x.parent),p=playerById(x.player);if(parent&&p&&p.club===x.buyer){let cost=Math.max(0,x.wage-p.wage)*12/52;record(parent,'Kiralık oyuncu maaş payı',-cost);if(parent.cash<0){let n=-parent.cash;parent.debt+=n;record(parent,'Acil borçlanma',n)}}}for(let x of d.installments){let buyer=club(x.buyer),seller=club(x.seller);if(!buyer||!seller)continue;let n=Math.min(x.remaining,x.weekly);if(x.weeks<=1)n=x.remaining;record(buyer,'Bonservis taksitleri',-n);record(seller,'Bonservis taksit gelirleri',n);seller.budget+=n*.7;x.remaining-=n;x.weeks--;if(buyer.cash<0){let need=-buyer.cash;buyer.debt+=need;record(buyer,'Acil borçlanma',need)}}d.installments=d.installments.filter(x=>x.weeks>0&&x.remaining>.01)};
+// Transient loan context exists only during the synchronous season rollover.
+let fdSeasonLoanReturns=null;
+function fdLoanSeasonContext(p,playingClub){return {name:playingClub?.name||'Serbest',training:playingClub?.facilities?.training||10,exposure:fdMarketExposure(p,playingClub?.stats?.p||0)}}
 const fdDealSeason=endSeason;
 endSeason=function(){
- let d=fdContracts(),pre=d.pre.slice();for(let x of d.loans){let p=playerById(x.player),parent=club(x.parent);if(p&&parent&&p.club===x.buyer){fdRosterMove(p,parent.id);p.wage=x.wage;p.contract=x.contract;if(x.term)p.fdTerm=x.term;else delete p.fdTerm;p.locked=false;if(x.buyer===S.manager.club)log(p.name+' kiralık sözleşmesini tamamladı.')}}d.loans=[];
+ let d=fdContracts(),pre=d.pre.slice(),validPre=!S.fdShared?fdPrecontractProtection(d,S.year,playerById,club):null,returns=new Map();for(let x of d.loans){let p=playerById(x.player),parent=club(x.parent);if(p&&parent&&p.club===x.buyer){if(!S.fdShared)returns.set(p.id,fdLoanSeasonContext(p,club(p.club)));fdRosterMove(p,parent.id);p.wage=x.wage;p.contract=x.contract;if(x.term)p.fdTerm=x.term;else delete p.fdTerm;p.locked=false;if(x.buyer===S.manager.club)log(p.name+' kiralık sözleşmesini tamamladı.')}}d.loans=[];
  // Reserve pre-signed footballers from automatic extension before expiry.
- let old=[];for(let x of pre){let p=playerById(x.player);if(p&&p.club===x.seller&&p.contract===1){old.push([p,p.morale]);p.morale=0}}
- fdDealSeason();
+ let old=[];for(let x of pre){let p=playerById(x.player);if(S.fdShared&&p&&p.club===x.seller&&p.contract===1){old.push([p,p.morale]);p.morale=0}}
+ fdSeasonLoanReturns=returns;try{fdDealSeason()}finally{fdSeasonLoanReturns=null}
  for(let [p,m] of old){if(playerById(p.id))p.morale=m}
- for(let x of pre){let p=playerById(x.player),c=club(x.buyer);if(p&&c&&!p.club){move(p,c,0,x.terms.wage,x.terms.years);p.fdTerm={role:x.terms.role,bonus:x.terms.bonus,release:x.terms.release,agent:0,appearanceBonus:x.terms.appearanceBonus||0,assistBonus:x.terms.assistBonus||0,cleanBonus:x.terms.cleanBonus||0};if(c.id===S.manager.club)log(p.name+' ön sözleşmeyle katıldı.')}else if(c?.id===S.manager.club)log('Ön sözleşme tamamlanamadı: oyuncu artık uygun değil.')}
+ for(let x of pre){let p=playerById(x.player),c=club(x.buyer);if(p&&c&&!p.club&&(!validPre||validPre.has(p.id))){move(p,c,0,x.terms.wage,x.terms.years);if(!S.fdShared)p.fdFreeSeasons=0;p.fdTerm={role:x.terms.role,bonus:x.terms.bonus,release:x.terms.release,agent:0,appearanceBonus:x.terms.appearanceBonus||0,assistBonus:x.terms.assistBonus||0,cleanBonus:x.terms.cleanBonus||0};if(c.id===S.manager.club)log(p.name+' ön sözleşmeyle katıldı.')}else if(c?.id===S.manager.club)log('Ön sözleşme tamamlanamadı: oyuncu artık uygun değil.')}
  d.pre=[];d.shortlist=d.shortlist.filter(id=>playerById(id));d.reports=d.reports.filter(r=>playerById(r.player)).slice(-120);autoLineup();
 };
 function fdRenewEvaluation(p,c,w,y,payroll,reserved,encumbered){
