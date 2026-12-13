@@ -348,34 +348,32 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  assert(await page.locator('.fd-prep-lines').evaluate(n=>n.scrollWidth<=n.clientWidth+1));
  await page.locator('.fd-opposition').scrollIntoViewIfNeeded();await page.screenshot({path:'ui-previews/17-opposition-mobile.png',animations:'disabled'});
  await page.setViewportSize({width:1280,height:900});
- // Exercise the actual opt-in live career route and cancellation, not the standalone lab.
- await page.evaluate(()=>{window.__physicalCareerBefore=JSON.stringify(S)});await page.getByRole('button',{name:'Fiziksel motoru dene',exact:true}).click();assert(await page.getByRole('button',{name:'Klasik motora dön',exact:true}).isVisible());assert(await page.evaluate(()=>fdSpatialCareerEnabled&&JSON.stringify(S)===__physicalCareerBefore));await page.evaluate(()=>fdSpatialCareerSetEnabled(true,true));
+ // The regular match action must open the real career match, never an independent lab.
+ assert.equal(await page.locator('#fdEngineChoice').count(),0);
+ assert.equal(await page.getByRole('button',{name:'Fiziksel motoru dene',exact:true}).count(),0);
+ await page.evaluate(()=>{window.__physicalCareerBefore=JSON.stringify(S)});
  await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
- const physical=page.getByRole('dialog',{name:'Fiziksel canlı kariyer maçı'});assert(await physical.isVisible());assert.equal(await physical.locator('[data-career-save]').isVisible(),false);
- await physical.locator('.fd-lab-tactics summary').click();await physical.getByLabel('Deneme Oyun anlayışı',{exact:true}).selectOption('attack');
- assert(await page.evaluate(()=>FDSpatialView.status().tactics.some(t=>t.mentality==='attack')));
+ const physical=page.getByRole('dialog',{name:'Canlı maç',exact:true});assert(await physical.isVisible());assert.equal(await physical.locator('[data-career-save]').isVisible(),false);
+ assert.equal(await page.getByRole('button',{name:'Fiziksel maç laboratuvarı (deneysel)',exact:true}).count(),0);
+ assert(await physical.locator('canvas').first().isVisible());assert.equal(await physical.getByLabel('Maç türü').isVisible(),false);
+ await physical.locator('[data-performance] summary').click();await physical.locator('[data-performance] tbody tr').nth(10).waitFor({state:'visible',timeout:5000});assert.equal(await physical.locator('[data-performance] tbody tr').count(),11);
+ await physical.locator('[data-analysis] summary').click();await physical.locator('[data-heat]').waitFor({state:'visible',timeout:5000});
+ await physical.locator('summary').filter({hasText:'Oyuncu değişikliği'}).click();assert(await physical.getByLabel('Maç çıkan oyuncu').isVisible());assert(await physical.getByLabel('Maç giren oyuncu').isVisible());
+ await physical.locator('.fd-lab-tactics summary').click();await physical.getByLabel('Maç Oyun anlayışı',{exact:true}).selectOption('attack');assert(await page.evaluate(()=>FDSpatialView.status().tactics.some(t=>t.mentality==='attack')));
  await physical.getByRole('button',{name:'Oynat',exact:true}).click();await page.waitForFunction(()=>FDSpatialView.status()?.tick>=3);await physical.getByRole('button',{name:'Duraklat',exact:true}).click();
- page.once('dialog',d=>d.dismiss());await physical.getByRole('button',{name:'Denemeyi kapat',exact:true}).click();assert(await physical.isVisible());
- page.once('dialog',d=>d.accept());await physical.getByRole('button',{name:'Denemeyi kapat',exact:true}).click();
- assert(await page.evaluate(()=>FDSpatialView.status()===null));assert(await page.evaluate(()=>fdLive===null));const cancelDiff=await page.evaluate(()=>{const before=JSON.parse(__physicalCareerBefore);return [...new Set([...Object.keys(before),...Object.keys(S)])].filter(k=>JSON.stringify(before[k])!==JSON.stringify(S[k]))});assert.deepEqual(cancelDiff,[],'Career fields changed after cancel');await page.getByRole('button',{name:'Klasik motora dön',exact:true}).click();assert(await page.getByRole('button',{name:'Fiziksel motoru dene',exact:true}).isVisible());
+ await physical.getByLabel('Maç kamerası').selectOption('follow');await physical.getByLabel('Maç yayın modu').selectOption('highlights');assert.equal(await page.evaluate(()=>FDSpatialView.status().mode),'highlights');assert.equal(await page.evaluate(()=>FDSpatialView.status().camera),'follow');
+ await page.setViewportSize({width:390,height:844});
+ const raster=await physical.locator('canvas').first().evaluate(c=>({width:c.width,height:c.height,css:c.getBoundingClientRect().width,overflow:c.closest('dialog').scrollWidth>c.closest('dialog').clientWidth+2}));assert(raster.width<=1260&&raster.width>=315&&raster.css<=390&&!raster.overflow);
+ await page.screenshot({path:'ui-previews/physical-match-mobile.png',animations:'disabled'});
+ page.once('dialog',d=>d.dismiss());await physical.getByRole('button',{name:'Maçı kapat',exact:true}).click();assert(await physical.isVisible());
+ page.once('dialog',d=>d.accept());await physical.getByRole('button',{name:'Maçı kapat',exact:true}).click();
+ assert(await page.evaluate(()=>FDSpatialView.status()===null&&fdLive===null));const cancelDiff=await page.evaluate(()=>{const before=JSON.parse(__physicalCareerBefore);return [...new Set([...Object.keys(before),...Object.keys(S)])].filter(k=>JSON.stringify(before[k])!==JSON.stringify(S[k]))});assert.deepEqual(cancelDiff,[],'Career fields changed after cancel');
+ await page.setViewportSize({width:1280,height:900});
+ // Keep the existing compatibility engine regression tests, without exposing any engine choice in the UI.
+ await page.evaluate(()=>fdSpatialCareerSetEnabled(false));
  await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
  assert(await page.locator('.fd-live-pitch').isVisible());assert(await page.locator('.fd-live-pitch circle').count()>10);assert(await page.locator('.fd-live-pitch .fd-chain-trail').evaluate(n=>getComputedStyle(n).display==='none'));
- await page.evaluate(()=>window.__labCareer=JSON.stringify(fdLive));await page.getByRole('button',{name:'Fiziksel maç laboratuvarı (deneysel)',exact:true}).click();
- const lab=page.getByRole('dialog',{name:'Deneysel fiziksel maç laboratuvarı'});assert(await lab.isVisible());await lab.getByLabel('Deneme maç türü').selectOption('knockout');assert(await page.evaluate(()=>FDSpatialView.status().knockout));await lab.getByLabel('Deneme maç türü').selectOption('league');assert(await lab.locator('canvas').first().isVisible());await lab.locator('[data-performance] summary').click();await lab.locator('[data-performance] tbody tr').nth(10).waitFor({state:'visible',timeout:5000});assert.equal(await lab.locator('[data-performance] tbody tr').count(),11);await lab.locator('[data-analysis] summary').click();await lab.locator('[data-heat]').waitFor({state:'visible',timeout:5000});await page.waitForFunction(()=>document.querySelector('.fd-spatial-lab [data-possession]')?.textContent.includes('xG:'),{},{timeout:5000});
- await lab.locator('summary').filter({hasText:'Oyuncu değişikliği'}).click();assert(await lab.getByLabel('Deneme çıkan oyuncu').isVisible());assert(await lab.getByLabel('Deneme giren oyuncu').isVisible());
-
- await lab.getByRole('button',{name:'Oynat',exact:true}).click();await page.waitForFunction(()=>FDSpatialView.status()?.tick>=3);await lab.getByRole('button',{name:'Duraklat',exact:true}).click();
- await lab.getByLabel('Deneme kamerası').selectOption('follow');await lab.locator('details.fd-lab-tactics summary').click();await lab.getByLabel('Deneme Pres',{exact:true}).selectOption('high');assert(await page.evaluate(()=>FDSpatialView.status().tactics.some(t=>t.press==='high')&&JSON.stringify(fdLive)===__labCareer));await lab.getByLabel('Deneme yayın modu').selectOption('highlights');assert.equal(await page.evaluate(()=>FDSpatialView.status().mode),'highlights');assert.equal(await page.evaluate(()=>FDSpatialView.status().camera),'follow');const paused=await page.evaluate(()=>FDSpatialView.status().tick);assert(await page.evaluate(()=>JSON.stringify(fdLive)===__labCareer&&!FDSpatialView.status().playing));await page.waitForTimeout(120);assert.equal(await page.evaluate(()=>FDSpatialView.status().tick),paused);
- await lab.getByRole('button',{name:'Denemeyi kapat',exact:true}).click();assert(await page.evaluate(()=>FDSpatialView.status()===null&&JSON.stringify(fdLive)===__labCareer));assert(await page.locator('.fd-live-pitch').isVisible());
-
- // Verify the physical dialog on a phone viewport without touching the career.
- await page.setViewportSize({width:390,height:844});
- await page.evaluate(()=>FDSpatialView.open(fdLive));assert(await lab.isVisible());
- const raster=await lab.locator('canvas').first().evaluate(c=>({width:c.width,height:c.height,css:c.getBoundingClientRect().width,overflow:c.closest('dialog').scrollWidth>c.closest('dialog').clientWidth+2}));
- assert(raster.width<=1260&&raster.width>=315&&raster.css<=390&&!raster.overflow);
- await page.screenshot({path:'ui-previews/physical-match-mobile.png',animations:'disabled'});
- await lab.getByRole('button',{name:'Denemeyi kapat',exact:true}).click();assert(await page.evaluate(()=>JSON.stringify(fdLive)===__labCareer));
- await page.setViewportSize({width:1280,height:900});
+ assert.equal(await page.getByRole('button',{name:'Fiziksel maç laboratuvarı (deneysel)',exact:true}).count(),0);
 
  assert(await page.evaluate(()=>{const raw=JSON.stringify(fdLive),s=FDSpatial.fromMatch(fdLive,42);for(let i=0;i<50;i++)FDSpatial.step(s);return s.players.length===fdLive.sides.reduce((n,q)=>n+q.line.filter(id=>q.players[id]&&!q.players[id].red&&!q.players[id].injury).length,0)&&s.tick===50&&JSON.stringify(fdLive)===raw}));
 
@@ -505,7 +503,7 @@ assert(await page.locator('select[onchange^="fdSetRole"]').count()>=22);
  // End-to-end live physical result commit, with no external cloud account.
  await page.evaluate(()=>{for(let i=0;i<6&&!fdLeagueFixtureNow(me());i++)advance(1);if(!fdLeagueFixtureNow(me()))throw Error('No eligible league fixture');go('matches');fdSpatialCareerSetEnabled(true,true);window.__livePhysicalExpected={year:S.year,week:S.week,pair:fdLeagueFixtureNow(me()).slice(),played:me().stats.p};window.__livePhysicalRaw=JSON.stringify(S)});
  await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
- const realLive=page.getByRole('dialog',{name:'Fiziksel canlı kariyer maçı'});assert(await realLive.isVisible());
+ const realLive=page.getByRole('dialog',{name:'Canlı maç'});assert(await realLive.isVisible());
  await realLive.getByRole('button',{name:'Devre / maç sonuna simüle et',exact:true}).click();
  await page.waitForFunction(()=>FDSpatialView.status()?.halfTime===true,{},{timeout:120000});
  assert(await page.evaluate(()=>FDSpatialView.status().half===1&&JSON.stringify(S)===__livePhysicalRaw));
