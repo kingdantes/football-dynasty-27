@@ -587,9 +587,9 @@ const FDSpatial=(()=>{
  function autoSubstitute(s,team){
   let made=0;for(let i=0;i<2;i++){const q=substitutionAdvice(s,team);if(!q||!substitute(s,team,q.out,q.in))break;made++}return made
  }
- // Experimental, explainable rating: minimum ten played minutes; no reputation or score bonus.
- function playerRating(p){
-  if(!p||p.seconds<600)return null;
+ // One rating model for live performance and the final career report. Brief appearances are rated only at full time.
+ function playerRating(p,final=false){
+  if(!p||(!final&&p.seconds<600))return null;
   const defensive=['CB','LB','RB','DM'].includes(p.pos),attacking=['ST','LW','RW','AM'].includes(p.pos);
   const attempts=p.passes||0,completed=p.completed||0;
   const passing=attempts>=5?clamp((completed/attempts-.72)*1.8,-.85,.55):0;
@@ -614,7 +614,7 @@ const FDSpatial=(()=>{
   if(minute>=30&&own.passes>=35&&own.completed/own.passes<.58&&s.teams[team].build!=='short')out.push({kind:'tactic',key:'build',value:'short',reason:'Pas isabeti düşük; kısa pasla top kaybını azaltmayı değerlendir.'});
   return out
  }
- function performanceReport(s,team){return Object.entries(s.performance).filter(([,p])=>p.team===team).map(([key,p])=>({...p,heat:p.heat.slice(),rating:playerRating(p),key,active:s.players.some(q=>q.key===key),minutes:Math.floor((p.seconds+1e-6)/60),distanceKm:Math.round(p.distance/10)/100,passRate:p.passes?Math.round(100*p.completed/p.passes):null})).sort((a,b)=>Number(b.active)-Number(a.active)||b.seconds-a.seconds||a.id-b.id)}
+ function performanceReport(s,team){return Object.entries(s.performance).filter(([,p])=>p.team===team).map(([key,p])=>({...p,heat:p.heat.slice(),rating:playerRating(p,s.finished),key,active:s.players.some(q=>q.key===key),minutes:Math.floor((p.seconds+1e-6)/60),distanceKm:Math.round(p.distance/10)/100,passRate:p.passes?Math.round(100*p.completed/p.passes):null})).sort((a,b)=>Number(b.active)-Number(a.active)||b.seconds-a.seconds||a.id-b.id)}
  function fromMatch(m,seed=1,options={}){
   if(!m||!Array.isArray(m.sides)||m.sides.length!==2)throw Error('Invalid match snapshot');
   return create(m.sides.map(s=>({id:s.id,mentality:s.tactic,autoSubs:!s.mine||options.autoManager===true,autoTactics:!s.mine,priorities:Object.fromEntries(['penalty','freekick','corner'].map(k=>[k,s.priorities?.[k]?.length?s.priorities[k]:[s.setpieces?.[k]].filter(Number.isInteger)])),press:s.instructions?.press,width:s.instructions?.width,tempo:s.instructions?.tempo,line:s.team?.line==='deep'?'low':s.team?.line,build:s.team?.build,marking:s.team?.marking,tackle:s.team?.tackle,bench:(s.bench||[]).flatMap(id=>{const p=s.players[id];if(!p||p.injury||p.red||s.line.includes(id))return [];const positionFits=Object.fromEntries([...new Set(s.slots)].map(pos=>[pos,typeof fit==='function'?fit(pos,p):Number(pos===p.pos)]));return [{...p,positionFits,eligiblePositions:Object.keys(positionFits).filter(pos=>positionFits[pos]>0)}]}),players:s.line.flatMap((id,i)=>{

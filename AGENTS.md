@@ -27,3 +27,6 @@ Değişiklikleri test et; çalışan işlevleri, kayıt uyumluluğunu ve oyun b�
 
 - 2026-12-13: Önceki sadeleştirme paketi Firebase Hosting #100 üzerinden başarıyla yayımlandı; motor, Chromium masaüstü/mobil, canlı maç sonucu ve kayıt, 10 sezon geçişi testleri geçti. Aktif genel sadeleştirme durduruldu; bundan sonra yalnızca somut kullanım sorunları giderilecek.
 - 2026-12-13: Canlı maç değişiklik emri ilk uygun duruşta uygulanacak şekilde geliştirildi; iptal ve mevcut 5 değişiklik/3 duruş kuralları korunuyor. Asistanın değişiklik önerisi uygulanabilir hale getirildi, canlı performans puanına asist ve kilit pas katkısı eklendi. Yeni paket için otomatik yayın doğrulaması gerekli.
+
+- 2026-12-13: Firebase Hosting #101 tamamlandı; önceki oyuncu değişikliği ve asistan paketi canlıya alındı.
+- 2026-12-13: Fiziksel canlı maç ve kariyer raporu aynı final oyuncu puanını kullanıyor; kısa süreli oyuncuların puanı maç sonunda hesaplanıyor. Hafif ve ağır sakatlıklar kariyere sırasıyla 1 ve 3 haftalık simülasyon süreleriyle aktarılıyor. Seri penaltı sınırı açıkça korunuyor, hızlandırılmış maçta arayüz güncellemesi en fazla yaklaşık 10 Hz (sonuç/duruş/tekrar istisnaları). Yeni menü yok. Tarayıcı regresyonuna final puan–kayıt eşitliği eklendi; yayın doğrulaması bekleniyor.

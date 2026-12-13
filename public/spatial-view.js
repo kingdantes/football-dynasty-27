@@ -1,5 +1,5 @@
 'use strict';
-// Experimental broadcast, isolated from the career match. One RAF loop, fixed-step engine.
+// Integrated career broadcast. One RAF loop, fixed-step engine.
 const FDSpatialView=(()=>{
  let lab=null;
  const escText=s=>String(s??'');
@@ -20,7 +20,7 @@ const FDSpatialView=(()=>{
  // Hard cap per display frame; discard excess wall time rather than consuming hidden match time.
  function advance(s,acc,dt,multiplier,onStep){
   acc+=Math.max(0,Math.min(.1,dt))*multiplier;let n=0,prev=null,next=null;
-  while(acc+1e-9>=FDSpatial.DT&&n<12&&!s.halfTime&&!s.finished){prev=next||copy(s);FDSpatial.step(s);next=copy(s);if(onStep)onStep(next,s);if(next.stopped!==prev.stopped||s.events.at(-1)?.type==='kickoff'&&Math.abs(s.events.at(-1).second-s.tick*FDSpatial.DT)<1e-8)prev=next;acc=Math.max(0,acc-FDSpatial.DT);n++}
+  while(acc+1e-9>=FDSpatial.DT&&n<12&&!s.halfTime&&!s.finished&&!s.shootout){prev=next||copy(s);FDSpatial.step(s);next=copy(s);if(onStep)onStep(next,s);if(next.stopped!==prev.stopped||s.events.at(-1)?.type==='kickoff'&&Math.abs(s.events.at(-1).second-s.tick*FDSpatial.DT)<1e-8)prev=next;acc=Math.max(0,acc-FDSpatial.DT);n++}
   return {acc:Math.min(acc,FDSpatial.DT),n,prev,next}
  }
  // Damped camera centre and scale. Coordinates remain in pitch metres.
@@ -48,11 +48,11 @@ const FDSpatialView=(()=>{
  function flush(r){for(const p of r.pending)if(p.frames.length>1)r.clips.push({id:r.nextId++,event:p.event,frames:p.frames});r.pending=[];if(r.clips.length>12)r.clips.splice(0,r.clips.length-12)}
  function searchHighlight(s,r,maxSteps=60){
   const limit=Math.max(1,Math.min(120,Math.floor(maxSteps)||60)),last=r.clips.at(-1)?.id??0;let n=0;
-  while(n<limit&&!s.finished&&!s.halfTime){
+  while(n<limit&&!s.finished&&!s.halfTime&&!s.shootout){
    FDSpatial.step(s);record(r,copy(s),s);n++;
    if((r.clips.at(-1)?.id??0)>last)break
   }
-  if(s.finished||s.halfTime)flush(r);
+  if(s.finished||s.halfTime||s.shootout)flush(r);
   return {n,clip:r.clips.find(c=>c.id>last)||null}
  }
  // Fast-forward still executes every fixed physics step; it stops at the next period boundary.
@@ -128,7 +128,7 @@ const FDSpatialView=(()=>{
  }
  function syncPerformance(l){
   if(!l.performance||!l.performance.open)return;
-  const key=Math.floor(l.state.tick/25)+'|'+l.state.replaced.length+'|'+l.state.dismissed.length;if(l.performanceKey===key)return;l.performanceKey=key;
+  const key=Math.floor(l.state.tick/25)+'|'+l.state.replaced.length+'|'+l.state.dismissed.length+'|'+l.state.finished;if(l.performanceKey===key)return;l.performanceKey=key;
   const body=l.performance.querySelector('tbody');body.replaceChildren();for(const p of FDSpatial.performanceReport(l.state,l.team)){const tr=document.createElement('tr');for(const value of [l.labels.get(p.key)||p.pos,p.pos,p.active?(p.injuryLevel===2?'Sakat · değişim önerilir':p.injuryLevel===1?'Hafif sakat':'Sahada'):'Çıktı',p.minutes,p.rating===null?'—':p.rating.toFixed(1),Math.round(p.fitness)+'%',p.distanceKm.toFixed(2),p.completed+'/'+p.passes,p.tackles,p.shots,p.xg.toFixed(2),p.goals,p.assists,p.keyPasses,p.xa.toFixed(2)]){const td=document.createElement('td');td.textContent=String(value);tr.append(td)}body.append(tr)}
  }
  function syncAnalysis(l){
@@ -170,21 +170,21 @@ const FDSpatialView=(()=>{
   if(l!==lab||!l.dialog.isConnected||!l.dialog.open||document.hidden){pause(l);return}
   if(!l.replay)return;const r=l.replay;if(r.start===null)r.start=now;const result=replayFrame(r.clip,(now-r.start)/1000);if(!result){pause(l);return}
   draw(l,result.frame,.016);l.status.textContent='TEKRAR · '+(labels[r.clip.event.type]||r.clip.event.type);l.time.textContent='Tekrar '+Math.floor(result.frame.tick*FDSpatial.DT/60)+"′";renderScore(l,result.frame.score);
-  if(result.done){const resume=r.auto&&l.mode==='highlights'&&!l.state.finished&&!l.state.halfTime;l.replay=null;l.raf=null;draw(l,copy(l.state),.1);if(resume){l.playing=true;l.last=null;l.raf=requestAnimationFrame(ts=>frame(l,ts))}update(l);return}
+  if(result.done){const resume=r.auto&&l.mode==='highlights'&&!l.state.finished&&!l.state.halfTime&&!l.state.shootout;l.replay=null;l.raf=null;draw(l,copy(l.state),.1);if(resume){l.playing=true;l.last=null;l.raf=requestAnimationFrame(ts=>frame(l,ts))}update(l);return}
   l.raf=requestAnimationFrame(ts=>playReplay(l,ts));
  }
  function startReplay(l,clip=null,auto=false){clip=clip||l.rec.clips.find(c=>String(c.id)===l.archive.value)||l.rec.clips.at(-1);if(!clip)return;pause(l);l.replay={clip,start:null,auto};syncSubs(l);l.replayButton.disabled=true;l.status.textContent='TEKRAR';l.toggle.textContent='Tekrarı kapat';l.toggle.disabled=false;l.raf=requestAnimationFrame(ts=>playReplay(l,ts))}
  function frame(l,now){
   if(l!==lab||!l.dialog.isConnected||!l.dialog.open||document.hidden){pause(l);return}
   if(!l.playing)return;
-  if(l.fastForward){advancePeriod(l.state);l.prev=l.next=copy(l.state);l.acc=0;draw(l,l.next,.05);update(l);if(l.state.halfTime||l.state.finished){record(l.rec,l.next,l.state);pause(l);return}l.status.textContent='Devre sonuna hızlı simülasyon';l.raf=requestAnimationFrame(ts=>frame(l,ts));return}
-  if(l.mode==='highlights'){const found=searchHighlight(l.state,l.rec,60);l.prev=l.next=copy(l.state);l.acc=0;draw(l,l.next,.05);update(l);if(found.clip){startReplay(l,found.clip,true);return}if(l.state.halfTime||l.state.finished){pause(l);return}l.status.textContent='Önemli an aranıyor · maç simüle ediliyor';l.raf=requestAnimationFrame(ts=>frame(l,ts));return}
+  if(l.fastForward){advancePeriod(l.state);l.prev=l.next=copy(l.state);l.acc=0;draw(l,l.next,.05);if(l.lastUiUpdate===undefined||now-l.lastUiUpdate>=100||l.state.halfTime||l.state.finished||l.state.shootout){l.lastUiUpdate=now;update(l)}if(l.state.halfTime||l.state.finished||l.state.shootout){record(l.rec,l.next,l.state);pause(l);return}l.status.textContent='Devre sonuna hızlı simülasyon';l.raf=requestAnimationFrame(ts=>frame(l,ts));return}
+  if(l.mode==='highlights'){const found=searchHighlight(l.state,l.rec,60);l.prev=l.next=copy(l.state);l.acc=0;draw(l,l.next,.05);if(l.lastUiUpdate===undefined||now-l.lastUiUpdate>=100||found.clip||l.state.halfTime||l.state.finished||l.state.shootout){l.lastUiUpdate=now;update(l)}if(found.clip){startReplay(l,found.clip,true);return}if(l.state.halfTime||l.state.finished||l.state.shootout){pause(l);return}l.status.textContent='Önemli an aranıyor · maç simüle ediliyor';l.raf=requestAnimationFrame(ts=>frame(l,ts));return}
   const dt=l.last===null?0:(now-l.last)/1000;l.last=now;
   const r=advance(l.state,l.acc,dt,l.speed,(snap,state)=>record(l.rec,snap,state));l.acc=r.acc;if(r.n){l.prev=r.prev;l.next=r.next}
   draw(l,interpolate(l.prev,l.next,l.acc/FDSpatial.DT),dt);
   if(r.n&&(l.lastUiUpdate===undefined||now-l.lastUiUpdate>=100||l.state.halfTime||l.state.finished)){l.lastUiUpdate=now;update(l)}
   if(l.fpsStart===null)l.fpsStart=now;l.fpsCount++;if(now-l.fpsStart>=1000){l.fps.textContent=Math.round(l.fpsCount*1000/(now-l.fpsStart))+' FPS (çizim döngüsü)';l.fpsStart=now;l.fpsCount=0}
-  if(l.state.halfTime||l.state.finished){flush(l.rec);draw(l,copy(l.state));pause(l);return}
+  if(l.state.halfTime||l.state.finished||l.state.shootout){flush(l.rec);draw(l,copy(l.state));pause(l);return}
   l.raf=requestAnimationFrame(ts=>frame(l,ts));
  }
  function detach(l){pause(l);l.resizeObserver?.disconnect();lab=null;if(l.dialog.open)l.dialog.close();l.dialog.remove();l.opener?.focus?.()}
