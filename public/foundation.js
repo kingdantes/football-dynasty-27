@@ -987,7 +987,7 @@ function fdFinanceScenario(base,c,scenario){
  const {incomePct,wagePct,fee}=scenario;
  if(!base||!c||![base.total,base.costs,base.installments,base.payroll,c.cash,c.revenue,c.budget,base.reserve,incomePct,wagePct,fee].every(Number.isFinite)||incomePct< -50||incomePct>50||wagePct< -30||wagePct>50||fee<0||fee>1e9)return null;
  const income=base.total*(1+incomePct/100),payroll=base.payroll*(1+wagePct/100),costs=base.costs-base.payroll+payroll,net=income-costs-base.installments-fee,endCash=c.cash+net,reserve=Math.max(c.revenue*.12,(costs+base.installments)/52*6);
- return {income,payroll,costs,net,endCash,reserve,headroom:endCash-reserve,immediate:fee<=c.budget&&fee<=c.cash&&c.cash-fee>=base.reserve,wageRatio:payroll/Math.max(1,c.revenue)};
+ return {income,payroll,costs,net,endCash,reserve,headroom:endCash-reserve,immediate:fee<=c.budget&&fee<=c.cash&&c.cash-fee>=base.reserve,wageRatio:(payroll+(base.loan||0))/Math.max(1,c.revenue)};
 }
 function fdFinanceScenarioBase(c){const o=fdEconomyObligations(c,S.fdDeals,playerById);return fdEconomyForecast(c,salaryTotal(c),(c.fdStaff||[]).reduce((n,p)=>n+p.wage*12,0),o.loan,o.installments)}
 function fdFinanceScenarioHTML(q){return q?'<div class="cards">'+metric('12 ay net',money(q.net),q.net<0?'bad':'good')+metric('Tahmini dönem sonu nakit',money(q.endCash))+metric('Rezerv üzeri',money(q.headroom),q.headroom<0?'bad':'good')+metric('Maaş / temel gelir',Math.round(q.wageRatio*100)+'%',q.wageRatio>.7?'bad':'good')+'</div><p>'+(q.immediate?'Peşin bedel mevcut bütçe ve rezerv sınırına uygun.':'Peşin bedel mevcut bütçe veya nakit rezervini aşıyor.')+'</p>':'<p>Geçerli senaryo değerleri gir.</p>'}
@@ -1572,7 +1572,7 @@ function fdV19LoanCheck(p,c,l,reserved,annual){
 function fdV19Exercise(id){
  const c=me(),p=playerById(id),d=S.fdDeals,l=d?.loans.find(z=>z.player===id&&z.buyer===c?.id);
  if(!c||!p||S.fdShared||S.manager.retired||!isWindow()||!l||l.year!==S.year)return;
- const parent=club(l.parent),q=l.option,reason=fdV19LoanCheck(p,c,l,fdReserve(c)+fdEconomyObligations(c,d,playerById).loan,salaryTotal(c));
+ const parent=club(l.parent),q=l.option,reason=fdV19LoanCheck(p,c,l,fdCommittedWageReserve(c),salaryTotal(c));
  if(!parent||reason){message=reason||'Ana kulüp bulunamadı.';render();return}
  if(!confirm(p.name+' · '+money(q.fee)+' satın alma ve '+money(q.wage)+'/ay maaş onaylansın mı?'))return;
  record(c,'Kiralık satın alma opsiyonu',-q.fee);c.budget-=q.fee;record(parent,'Oyuncu satışları',q.fee);parent.budget+=q.fee*.7;
@@ -1770,7 +1770,7 @@ function fdCompletionPlanPanel(c){
   const wage=Math.max(800,Math.round(p.wage*1.2/100)*100);
   return {id:p.id,club:p.club,fee:asking(p),wage,interest:willingness(p,c,wage),sellerSize:sizes.get(p.club),encumbered:(deals.loans||[]).some(q=>q.player===p.id)||(deals.pre||[]).some(q=>q.player===p.id)};
  });
- const plan=fdCompletionTransferPlan(rows,c,salaryTotal(c),fdReserve(c),isWindow());
+ const plan=fdCompletionTransferPlan(rows,c,salaryTotal(c),fdCommittedWageReserve(c),isWindow());
  if(!plan)return '<section class="card fd-transfer-plan"><h3>Toplu transfer planı</h3><p>Mevcut verilerle hesaplanamadı.</p></section>';
  const result=plan.issues.length?plan.issues.map(esc).join(' · '):plan.ok?'Bu varsayımlarda toplu mali sınırlar ve temel kontroller uygun.':'Mali sınırlar uygun; aşağıdaki oyuncu koşullarını kontrol et.';
  return '<section class="card fd-transfer-plan" id="fdPortfolioPlan"><div class="fd-kicker">SPORTİF PLANLAMA</div><h3>Toplu transfer planı · '+rows.length+' futbolcu</h3><p class="muted">Kalıcı transfer, tahmini peşin bonservis, varsayılan %20 maaş artışı (yuvarlanmış), 3 yıl, prim ve komisyon hariç. Bu bir senaryodur; teklifler gönderilmez. Gerçek teklif ayrıca doğrulanır.</p><div class="cards">'+metric('Peşin bonservis',money(plan.fee))+metric('Yıllık ek maaş',money(plan.annual))+metric('3 yıl toplam maliyet',money(plan.threeYear))+metric('Kalan bütçe',money(plan.budgetLeft))+metric('Kalan nakit',money(plan.cashLeft))+metric('Yıllık maaş kapasitesi',money(plan.payrollRoom))+'</div><p class="notice" role="status">'+result+'</p>'+table(['Futbolcu','Bonservis','Aylık maaş','Temel kontrol','İşlem'],rows.map((r,i)=>({cells:[esc(picks[i].name),money(r.fee),money(r.wage),plan.checks[i].issues.length?plan.checks[i].issues.map(esc).join(' · '):'Görüşülebilir','<button onclick="offerDialog('+r.id+')">Görüşmeyi aç</button>']})))+'<small>Satıcı kadro ve maaş sınırları toplu olarak kontrol edilir. Diğer kulüplerin eşzamanlı kararları ve pazarlık sonucunu öngörmez.</small></section>';

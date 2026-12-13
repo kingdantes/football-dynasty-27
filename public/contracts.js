@@ -39,9 +39,15 @@ function fdSquadMoodPanel(c){
 function fdContractMonths(p){return Math.max(0,(p.contract||0)*12-Math.floor((S.week-1)*12/52))}
 function fdCanPre(p,c){return !!p&&p.club>0&&p.club!==c.id&&p.age>=18&&fdContractMonths(p)<=6&&p.contract===1&&club(p.club)?.country!==c.country&&!(S.fdDeals?.pre||[]).some(x=>x.player===p.id)&&!(S.fdDeals?.loans||[]).some(x=>x.player===p.id)}
 function fdReserve(c){return (S.fdDeals?.pre||[]).filter(x=>x.buyer===c.id).reduce((s,x)=>s+x.terms.wage*12,0)}
-function fdDealCheck(c,fee,wage,extras=0){return [fee,wage,extras].every(Number.isFinite)&&fee>=0&&wage>=800&&extras>=0&&!c.ban&&fee+extras<=c.budget&&fee+extras<=c.cash&&(salaryTotal(c)+fdReserve(c)+wage*12)<=c.revenue*.70}
+function fdLoanWageCommitment(c,deals,find){
+ return (deals?.loans||[]).reduce((n,x)=>{if(x.parent!==c.id)return n;const p=find(x.player);return n+(p&&p.club===x.buyer&&Number.isFinite(x.wage)&&Number.isFinite(p.wage)?Math.max(0,x.wage-p.wage)*12:0)},0);
+}
+function fdCommittedWageReserve(c){
+ return fdReserve(c)+(!S.fdShared?fdLoanWageCommitment(c,S.fdDeals,playerById):0);
+}
+function fdDealCheck(c,fee,wage,extras=0){return [fee,wage,extras].every(Number.isFinite)&&fee>=0&&wage>=800&&extras>=0&&!c.ban&&fee+extras<=c.budget&&fee+extras<=c.cash&&(salaryTotal(c)+fdCommittedWageReserve(c)+wage*12)<=c.revenue*.70}
 const fdOldAffordable=affordable;
-affordable=function(c,fee,wage){return fdOldAffordable(c,fee,wage)&&salaryTotal(c)+fdReserve(c)+wage*12<=c.revenue*.70};
+affordable=function(c,fee,wage){return fdOldAffordable(c,fee,wage)&&salaryTotal(c)+fdCommittedWageReserve(c)+wage*12<=c.revenue*.70};
 function fdScoutLevel(c){return c.fdStaff?.find(x=>x.role==='scout')?.rating||Math.min(75,(c.facilities?.scouting||10)*5)}
 function fdShortlist(id){const p=playerById(id);if(!p)return;let d=fdContracts();if(d.shortlist.includes(id))d.shortlist=d.shortlist.filter(x=>x!==id);else d.shortlist.push(id);closeModal();commit('Transfer takip listesi güncellendi.')}
 // Scouting reports are dated snapshots, not live reads disguised as historical assessments.
@@ -217,11 +223,11 @@ function fdTransferBonusQuote(t,events){
 function fdTransferCostHTML(q,t){
  if(!q)return '<p class="warn">Geçerli ücret ve süre bilgileri gir.</p>';
  const label=t.type==='loan'?'Kalan '+q.remainingWeeks+' hafta için yaklaşık maaş':t.type==='pre'?'Sezon sonunda başlayacak sözleşme maaşı':'Sözleşme boyunca sabit maaş';
- return '<div class="cards">'+metric('Şimdi ödenecek',money(q.upfront))+metric('Toplam sabit maliyet',money(q.totalFixed))+metric('Haftalık yeni taksit',money(q.weekly))+metric('Kalan transfer bütçesi',money(q.budgetLeft),q.budgetLeft<0?'bad':'good')+'</div>'+table(['Mali kalem','Tutar'],[{cells:['Peşin ödeme sonrası nakit',money(q.cashLeft)]},{cells:[label,money(q.fixedWages)]},{cells:['Ön sözleşmeler dahil yıllık maaş yükü',money(q.after)]},{cells:['Yıllık maaş sınırı',money(q.limit)]},{cells:['Maaş sınırına kalan pay',money(q.wageRoom)]},{cells:['Taksit sınırına kalan pay',money(q.debtRoom)]}])+(q.issues.length?'<p class="warn">'+q.issues.map(esc).join(' · ')+'</p>':'<p class="good">Bu mali kalemler oyun sınırları içinde.</p>')+'<p class="muted">Primler, satın alma opsiyonu ve serbest kalma bedeli sabit toplamda yoktur. Bu hesap transfer kabul garantisi değildir; oyuncu, kulüp ve rekabet koşulları ayrıca değerlendirilir.</p>';
+ return '<div class="cards">'+metric('Şimdi ödenecek',money(q.upfront))+metric('Toplam sabit maliyet',money(q.totalFixed))+metric('Haftalık yeni taksit',money(q.weekly))+metric('Kalan transfer bütçesi',money(q.budgetLeft),q.budgetLeft<0?'bad':'good')+'</div>'+table(['Mali kalem','Tutar'],[{cells:['Peşin ödeme sonrası nakit',money(q.cashLeft)]},{cells:[label,money(q.fixedWages)]},{cells:['Taahhütler dahil yıllık maaş yükü',money(q.after)]},{cells:['Yıllık maaş sınırı',money(q.limit)]},{cells:['Maaş sınırına kalan pay',money(q.wageRoom)]},{cells:['Taksit sınırına kalan pay',money(q.debtRoom)]}])+(q.issues.length?'<p class="warn">'+q.issues.map(esc).join(' · ')+'</p>':'<p class="good">Bu mali kalemler oyun sınırları içinde.</p>')+'<p class="muted">Primler, satın alma opsiyonu ve serbest kalma bedeli sabit toplamda yoktur. Bu hesap transfer kabul garantisi değildir; oyuncu, kulüp ve rekabet koşulları ayrıca değerlendirilir.</p>';
 }
 function fdTransferCostRefresh(){
  const c=me(),out=$('fdTransferCostResult');if(!c||S.fdShared||!out||!$('fdDealType'))return;
- const t=fdReadDeal(),debt=(S.fdDeals?.installments||[]).filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0),q=fdTransferCostQuote(t,c,salaryTotal(c),fdReserve(c),debt,S.week);
+ const t=fdReadDeal(),debt=(S.fdDeals?.installments||[]).filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0),q=fdTransferCostQuote(t,c,salaryTotal(c),fdCommittedWageReserve(c),debt,S.week);
  out.innerHTML=fdTransferCostHTML(q,t);
  const bonus=$('fdTransferBonusResult'),form=$('fdTransferBonusForm');if(!bonus||!form)return;
  const events=Object.fromEntries(['matches','goals','assists','clean'].map(k=>[k,Number(form.elements.namedItem(k)?.value)])),value=fdTransferBonusQuote(t,events);
@@ -285,7 +291,7 @@ function fdOfferDraftAction(action,index){
 }
 function fdOfferDraftRefresh(){
  const x=fdOfferDraftContext(),out=$('fdNegotiationRows'),variants=$('fdNegotiationVariants');if(!x||!out||!variants)return;
- const {node,c,p}=x,debt=(S.fdDeals?.installments||[]).filter(r=>r.buyer===c.id).reduce((n,r)=>n+r.remaining,0),payroll=salaryTotal(c),reserved=fdReserve(c);
+ const {node,c,p}=x,debt=(S.fdDeals?.installments||[]).filter(r=>r.buyer===c.id).reduce((n,r)=>n+r.remaining,0),payroll=salaryTotal(c),reserved=fdCommittedWageReserve(c);
  const calc=t=>fdTransferCostQuote(t,c,payroll,reserved,debt,S.week),types={permanent:'Kalıcı',pre:'Ön sözleşme',loan:'Kiralık'};
  const result=t=>{const reason=fdEvaluate(p,c,t);return reason?'<span class="warn">'+esc(reason)+'</span>':'<span class="good">Mevcut koşullar uygun</span>'};
  out.innerHTML='<div class="fd-negotiation-grid">'+node.fdSlots.map((t,i)=>{const q=t&&calc(t);return '<article class="fd-negotiation-slot"><h4>Taslak '+(i+1)+'</h4>'+(t&&q?'<p>'+types[t.type]+' · '+esc(fdRolesContract[t.role])+' · '+(t.type==='loan'?'Sezon sonuna kadar':t.years+' yıl')+'</p><strong>'+money(q.totalFixed)+'</strong><small>Peşin '+money(q.upfront)+' · Taksit '+money(t.deferred)+'</small><small>Aylık maaş '+money(t.wage)+'</small><p>'+result(t)+'</p>':'<p class="muted">Henüz taslak yok.</p>')+'<div class="toolbar"><button type="button" onclick="fdOfferDraftAction(\'save\','+i+')">Forma göre kaydet</button>'+(t?'<button type="button" onclick="fdOfferDraftAction(\'apply\','+i+')">Taslağı uygula</button><button type="button" onclick="fdOfferDraftAction(\'clear\','+i+')">Sil</button>':'')+'</div></article>'}).join('')+'</div>';
@@ -354,7 +360,7 @@ function fdEvaluate(p,c,t){
   if(t.type==='permanent'&&!seller&&(t.fee||t.deferred))return 'Serbest oyuncuya bonservis ödenmez.';
  }
  const debt=d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0);
- const quote=fdTransferCostQuote(t,c,salaryTotal(c),fdReserve(c),debt,S.week);
+ const quote=fdTransferCostQuote(t,c,salaryTotal(c),fdCommittedWageReserve(c),debt,S.week);
  if(!quote||quote.issues.length)return 'Mali sınırlar: '+(quote?quote.issues.join(' · '):'geçersiz teklif tutarları')+'.';
  let demand=t.type==='loan'?p.value*.04:asking(p);if(t.type!=='pre'&&seller){demand*=1-fdSportingDirectorPriceFactor(c);if(t.fee+t.deferred*.92<demand*.95&&!(t.type==='permanent'&&fdTerm(p).release>0&&t.fee>=fdTerm(p).release)){const q=fdNegotiationCounter(demand,t.fee,t.deferred);return 'Kulüp karşı teklif istiyor: yaklaşık '+money(demand)+' toplam bedel. '+(!S.fdShared?(q.close?'Anlaşmaya yakınsınız. ':'')+'Peşin eşdeğer asgari fark: '+money(q.gap)+'.':'');}}
  const agent=!S.fdShared&&t.type!=='loan'?fdAgentPreference(p):null,wageFloor=t.type==='loan'?.35:agent?.wageFloor??.9;
@@ -417,7 +423,7 @@ function fdRenewEvaluation(p,c,w,y,payroll,reserved,encumbered){
 }
 function fdRenewCurrent(p,c,w,y){
  const d=S.fdDeals||{},encumbered=(d.loans||[]).some(x=>x.player===p.id)||(d.pre||[]).some(x=>x.player===p.id);
- return fdRenewEvaluation(p,c,w,y,salaryTotal(c),fdReserve(c),encumbered);
+ return fdRenewEvaluation(p,c,w,y,salaryTotal(c),fdCommittedWageReserve(c),encumbered);
 }
 function fdRenewRoleChange(p,role){
  if(!p)return false;
@@ -466,7 +472,7 @@ function fdRenewBatchCandidates(team){
 function fdRenewBatchCurrent(form,c){
  const requests=Array.from(form.querySelectorAll('[data-renew-player]')).filter(row=>row.querySelector('input[type=checkbox]')?.checked).map(row=>({id:Number(row.dataset.renewPlayer),wage:Number(row.querySelector('input[type=number]').value),years:Number(row.querySelector('select').value)}));
  const d=S.fdDeals||{},locked=new Set([...(d.loans||[]),...(d.pre||[])].map(q=>q.player));
- return fdRenewBatchPlan(roster(c.id),c,requests,salaryTotal(c),fdReserve(c),locked);
+ return fdRenewBatchPlan(roster(c.id),c,requests,salaryTotal(c),fdCommittedWageReserve(c),locked);
 }
 function fdRenewBatchPreview(form){
  const c=me(),out=$('fdRenewBatchPreview'),button=$('fdRenewBatchSubmit');if(!c||!out||!button||S.fdShared||fdEliteBlocked())return;
