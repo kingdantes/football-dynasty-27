@@ -1470,8 +1470,14 @@ function fdDevPool(team,ids,when){
  const allowed=ids?new Set(ids):null;
  return team.filter(p=>fdDevYouth(p)&&(!allowed||allowed.has(p.id))&&!p.injury&&p.fitness>=65&&p.fdDevSeniorWeek!==when&&!(p.fdBan>0)).sort((a,b)=>b.ability-a.ability||a.id-b.id);
 }
-function fdDevSide(team){
- const keeper=team.find(p=>p.pos==='GK'),selected=keeper?[keeper,...team.filter(p=>p.pos!=='GK').slice(0,6)]:team.filter(p=>p.pos!=='GK').slice(0,7);
+function fdDevSide(team,history=null){
+ // Reserve football gives comparable prospects a fairer share of minutes, with positional balance.
+ const rank=p=>p.ability+Math.min(10,Math.max(0,(p.potential??p.ability)-p.ability)*.2)-Math.min(14,(history?.[p.id]?.minutes||0)/60*2);
+ const pool=history?team.slice().sort((a,b)=>rank(b)-rank(a)||a.id-b.id):team;
+ const keeper=pool.find(p=>p.pos==='GK'),limit=keeper?6:7,field=pool.filter(p=>p.pos!=='GK'),out=[];
+ if(history){for(const group of [['LB','CB','RB'],['DM','CM','AM','LM','RM'],['LW','ST','RW']])out.push(...field.filter(p=>group.includes(p.pos)).slice(0,2))}
+ for(const p of field){if(out.length>=limit)break;if(!out.includes(p))out.push(p)}
+ const selected=keeper?[keeper,...out]:out;
  return {selected,power:selected.reduce((n,p)=>n+p.ability*(.65+.0035*p.fitness),0)/7*(keeper?1:.9)};
 }
 function fdDevRandom(seed){let x=(seed>>>0)||1;return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296}}
@@ -1522,6 +1528,7 @@ function fdDevSubmit(form){
 }
 function fdDevArchive(s){
  const x=fdDevData(s),l=x?.league;if(!l)return;
+ if(l.year===s.year){for(const p of s.players){const minutes=l.players?.[p.id]?.minutes;if(p.club===l.club&&fdDevYouth(p)&&Number.isFinite(minutes)&&minutes>0)p.fdDevSeasonMinutes=Math.min(1800,minutes)}}
  const ranks=fdDevRanking(l);x.history=x.history.filter(q=>q.year!==l.year).concat({year:l.year,club:l.club,round:l.round,total:l.schedule.length,rank:ranks.findIndex(r=>r.id===l.club)+1,champion:l.round===l.schedule.length?ranks[0]?.id||0:0}).slice(-20);x.league=null;
 }
 function fdDevWeek(){
@@ -1529,7 +1536,7 @@ function fdDevWeek(){
  const when=S.year*52+S.week,owner=club(l.club);if(!owner)return;
  l.assigned=l.assigned.filter(id=>{const p=playerById(id);return p?.club===l.club&&fdDevYouth(p)});
  for(const [a,b] of l.schedule[l.round]){
-  const first=fdDevSide(fdDevPool(roster(a),a===l.club?l.assigned:null,when)),second=fdDevSide(fdDevPool(roster(b),b===l.club?l.assigned:null,when));
+  const first=fdDevSide(fdDevPool(roster(a),a===l.club?l.assigned:null,when),a===l.club?l.players:null),second=fdDevSide(fdDevPool(roster(b),b===l.club?l.assigned:null,when),b===l.club?l.players:null);
   const result=fdDevScore(first,second,(S.year*997+S.week*133+a*19+b*31)>>>0);
   fdDevTableUpdate(l.rows,a,b,result);l.results.push({a,b,...result,week:S.week});
   if(!result.forfeit&&(a===l.club||b===l.club)){
@@ -1545,7 +1552,7 @@ function fdDevWeek(){
 function fdDevPage(c){
  if(!c||S.fdShared)return '';
  const x=fdDevData(S),l=x?.league,own=l?.club===c.id&&l.year===S.year,active=own&&l.round<l.schedule.length,young=roster(c.id).filter(fdDevYouth).sort((a,b)=>b.potential-a.potential||a.id-b.id);
- return '<section class="card"><div class="fd-v19-heading"><div><small>OYUNCU GELİŞİMİ / U23</small><h3>Gelişim ligi ve rezerv kadro</h3></div><span class="fd-v19-tag">'+(active?'Devam ediyor':own?'Tamamlandı':'İsteğe bağlı')+'</span></div><p>7 kişilik U23 bölgesel gelişim ligi; 4–8 kulüp, çift devre, iki haftada bir 60 dakikalık maç. En az beş hazır oyuncu gerekir. A takımda aynı hafta süre alanlar kullanılmaz. Resmi 11 kişilik rezerv ligi değildir.</p>'+
+ return '<section class="card"><div class="fd-v19-heading"><div><small>OYUNCU GELİŞİMİ / U23</small><h3>Gelişim ligi ve rezerv kadro</h3></div><span class="fd-v19-tag">'+(active?'Devam ediyor':own?'Tamamlandı':'İsteğe bağlı')+'</span></div><p>7 kişilik U23 bölgesel gelişim ligi; 4–8 kulüp, çift devre, iki haftada bir 60 dakikalık maç. En az beş hazır oyuncu gerekir. A takımda aynı hafta süre alanlar kullanılmaz. Gelişim kadrosunda mevki dengesi ve önceki forma süreleri dikkate alınır; rezerv dakikaları A takım istatistiklerini değiştirmeden gençlerin sezonluk gelişimine katkı sağlar. Resmi 11 kişilik rezerv ligi değildir.</p>'+
  ((!l||l.year!==S.year||active)?'<form onsubmit="event.preventDefault();fdDevSubmit(this)"><h4>Rezerv oyuncularını seç (7–12)</h4>'+table(['Seç','Oyuncu','Mevki','Yaş','Yetenek','Potansiyel','Hazır'],young.map(p=>({cells:['<input type="checkbox" name="youth" value="'+p.id+'" '+(own&&l.assigned.includes(p.id)?'checked':'')+' aria-label="'+esc(p.name)+'">',esc(p.name),p.pos,p.age,p.ability,p.potential,p.fitness+'%']})))+'<button type="submit" class="primary">'+(active?'Kadroyu güncelle':'Gelişim ligine katıl')+'</button></form>':'')+
  (own?'<h4>Puan durumu · '+l.round+'/'+l.schedule.length+' tur</h4>'+table(['Kulüp','O','G','B','M','AV','P'],fdDevRanking(l).map(r=>({cells:[esc(club(r.id)?.name||'—'),r.p,r.w,r.d,r.l,r.gf-r.ga,r.pts]})))+'<h4>Fikstür ve sonuçlar</h4>'+table(['Hafta','Ev sahibi','Skor','Deplasman'],l.schedule.flatMap((pairs,i)=>pairs.filter(([a,b])=>a===c.id||b===c.id).map(([a,b])=>{const r=l.results.find(z=>z.a===a&&z.b===b);return {cells:[l.start+i*2,esc(club(a)?.name||'—'),r?r.g1+'–'+r.g2+(r.forfeit?' (H)':''):'—',esc(club(b)?.name||'—')]}})))+'<h4>Ayrı gençlik istatistikleri</h4>'+table(['Oyuncu','Maç','Dakika'],Object.entries(l.players).map(([id,r])=>({cells:[esc(playerById(Number(id))?.name||'Eski oyuncu'),r.apps,r.minutes]}))):l&&l.year===S.year?'<p>Bu sezon başka bir kulüpte başlayan organizasyon mevcut.</p>':'')+
  '<h4>Geçmiş sezonlar</h4>'+table(['Sezon','Kulüp','Tur','Sıra','Şampiyon'],(x?.history||[]).slice().reverse().map(q=>({cells:[q.year,esc(club(q.club)?.name||'—'),q.round+'/'+q.total,q.rank,esc(club(q.champion)?.name||'Tamamlanmadı')]})))+'</section>';

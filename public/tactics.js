@@ -21,8 +21,22 @@ function fdFitName(v){return v>=.99?'Doğal':v>=.74?'İyi':v>=.50?'Orta':'Düş�
 function fdStars(v){let n=clamp(Math.round(Number(v||0)/20*2)/2,0,5),full=Math.floor(n),half=n-full>=.5;return '<span class="fd-stars" title="'+n.toFixed(1)+'/5"><span aria-hidden="true">'+'★'.repeat(full)+(half?'◐':'')+'☆'.repeat(5-full-(half?1:0))+'</span><small>'+n.toFixed(1)+'</small></span>'}
 function fdReady(p){return !!p&&!p.injury}
 function fdNaturalScore(p,pos){const f=fit(pos,p);return p.pos===pos?22:f>=.88?12:f>=.74?3:f>=.5?-12:-45}
-// Season workload is normalized by appearances; missing minutes retain the legacy starts proxy.
+// Store only four recent weeks for the managed solo squad, independently of lifetime starts.
+function fdRecentLoadRecord(p,clubId,when,minutes){
+ if(!p||p.club!==clubId||!Number.isSafeInteger(when)||!Number.isFinite(minutes)||minutes<0)return false;
+ const old=p.fdRecentLoad,rows=old?.club===clubId&&Array.isArray(old.rows)?old.rows.filter(q=>Array.isArray(q)&&Number.isSafeInteger(q[0])&&q[0]>=when-3&&q[0]<=when&&Number.isFinite(q[1])):[];
+ const prior=rows.find(q=>q[0]===when)?.[1]||0;
+ p.fdRecentLoad={club:clubId,rows:rows.filter(q=>q[0]!==when).concat([[when,Math.min(360,prior+Math.min(120,minutes))]]).sort((a,b)=>a[0]-b[0]).slice(-4)};
+ return true;
+}
+function fdRecentLoadScore(p,when){
+ const q=p?.fdRecentLoad;if(q?.club!==p?.club||!Array.isArray(q?.rows)||!Number.isSafeInteger(when))return null;
+ const weights=[1,.9,.65,.4];
+ return Math.min(22,q.rows.reduce((n,row)=>{const age=when-row?.[0];return n+(Number.isInteger(age)&&age>=0&&age<4&&Number.isFinite(row[1])?Math.max(0,Math.min(360,row[1]))/90*6*weights[age]:0)},0));
+}
+// Older careers fall back to the season workload until actual recent match minutes exist.
 function fdRotationLoad(p){
+ if(typeof S!=='undefined'&&S&&!S.fdShared&&p.club===S.manager.club){const recent=fdRecentLoadScore(p,S.year*52+S.week);if(recent!==null)return recent;}
  const starts=Math.max(0,Number(p.starts)||0),apps=Math.max(0,Number(p.apps)||0);
  const minutes=p.fdMinutes;
  if(!Number.isFinite(minutes)||minutes<0||apps===0)return Math.min(12,starts)*1.3;
