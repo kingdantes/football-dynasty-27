@@ -42,6 +42,22 @@ function fdReserve(c){return (S.fdDeals?.pre||[]).filter(x=>x.buyer===c.id).redu
 function fdLoanWageCommitment(c,deals,find){
  return (deals?.loans||[]).reduce((n,x)=>{if(x.parent!==c.id)return n;const p=find(x.player);return n+(p&&p.club===x.buyer&&Number.isFinite(x.wage)&&Number.isFinite(p.wage)?Math.max(0,x.wage-p.wage)*12:0)},0);
 }
+// Valid signed deals survive generic free-agent processing, but not actual age-related retirement.
+function fdPrecontractProtection(deals,year,find,findClub){
+ const ids=new Set();
+ for(const x of deals?.pre||[]){const p=find(x.player);if(x.year===year&&p&&p.club===x.seller&&p.contract===1&&x.seller!==x.buyer&&findClub(x.buyer)&&Number.isFinite(x.terms?.wage)&&x.terms.wage>=800)ids.add(p.id)}
+ return ids;
+}
+// Annualized run-rate after known season-end changes, before uncertain renewals.
+function fdWageRolloverProjection(c,payroll,deals,year,find,findClub){
+ const current=payroll+fdLoanWageCommitment(c,deals,find);let returning=0,departing=0,pre=0,preOut=0;
+ const seen=new Set();
+ for(const x of deals?.loans||[]){const p=find(x.player);if(x.year!==year||!p||p.club!==x.buyer||seen.has(p.id)||!Number.isFinite(p.wage)||!Number.isFinite(x.wage)||x.wage<0||p.wage<0||!findClub(x.parent))continue;seen.add(p.id);if(x.parent===c.id)returning+=Math.min(x.wage,p.wage)*12;else if(x.buyer===c.id)departing+=p.wage*12}
+ const valid=fdPrecontractProtection(deals,year,find,findClub),counted=new Set();
+ for(const x of deals?.pre||[]){if(!valid.has(x.player)||counted.has(x.player))continue;counted.add(x.player);if(x.buyer===c.id)pre+=x.terms.wage*12;else if(x.seller===c.id)preOut+=Math.max(0,find(x.player).wage||0)*12}
+ const next=Math.max(0,current+returning-departing+pre-preOut);
+ return {current,returning,departing,pre,preOut,next,room:c.revenue*.70-next};
+}
 function fdCommittedWageReserve(c){
  return fdReserve(c)+(!S.fdShared?fdLoanWageCommitment(c,S.fdDeals,playerById):0);
 }
