@@ -43,6 +43,16 @@ function fdClubSeasonRecord(p,clubId,year,x,managed){
  row[1]++;row[2]+=Number(!!x.started);row[3]+=Math.min(120,x.minutes);row[4]+=Math.max(0,Number.isFinite(x.goals)?x.goals:0);row[5]+=Math.max(0,Number.isFinite(x.assists)?x.assists:0);
  p.fdClubSeason=q;return true
 }
+// Read-only club-specific evidence; no attribution of historical season totals.
+function fdClubRecordedRow(p,clubId,year){
+ const q=p?.fdClubSeason;if(q?.year!==year||!Array.isArray(q.rows))return null;
+ return q.rows.find(row=>Array.isArray(row)&&row.length===6&&row[0]===clubId&&row.slice(1).every(v=>Number.isFinite(v)&&v>=0))||null;
+}
+function fdClubRecordedSummary(players,clubId,year){
+ let minutes=0,youth=0,count=0,apps=0;
+ for(const p of players){const row=fdClubRecordedRow(p,clubId,year);if(!row)continue;count++;apps+=row[1];minutes+=row[3];if(p.age<=21)youth+=row[3]}
+ return {minutes,youth,count,apps,share:minutes?Math.round(youth/minutes*100):null};
+}
 function fdClubSeasonArchive(p,year){
  const q=p.fdClubSeason;delete p.fdClubSeason;
  if(q?.year!==year||!Array.isArray(q.rows)||!q.rows.length)return null;

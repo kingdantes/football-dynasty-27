@@ -347,18 +347,19 @@ squad=function(){return fdMegaSquadBefore()+(typeof fdMegaSquadPanel==='function
 
 /* Preview the same optimizer used by setMode, without changing saved strategy or manual pins. */
 // Read-only bench coverage: each slot is assessed independently, not a promise of simultaneous replacements.
-function fdMinutesRows(team,line,bench){
+function fdMinutesRows(team,line,bench,clubId=null,year=null){
  const first=new Set(line),subs=new Set(bench);
  return team.map(p=>{
-  const played=Number.isFinite(p.fdMinutes)&&p.fdMinutes>=0?p.fdMinutes:null,starts=Number.isFinite(p.starts)&&p.starts>=0?p.starts:null,apps=Number.isFinite(p.apps)&&p.apps>=0?p.apps:null;
+  const scoped=clubId!==null&&Number.isInteger(year)&&typeof fdClubRecordedRow==='function',row=scoped?fdClubRecordedRow(p,clubId,year):null;
+  const played=scoped?row?.[3]??null:Number.isFinite(p.fdMinutes)&&p.fdMinutes>=0?p.fdMinutes:null,starts=scoped?row?.[2]??null:Number.isFinite(p.starts)&&p.starts>=0?p.starts:null,apps=scoped?row?.[1]??null:Number.isFinite(p.apps)&&p.apps>=0?p.apps:null;
   return {id:p.id,name:p.name,pos:p.pos,age:p.age,played,starts,apps,perApp:played!==null&&apps>0?Math.round(played/apps):null,fitness:p.fitness,role:p.fdTerm?.role||'',status:first.has(p.id)?'start':subs.has(p.id)?'bench':'reserve'};
  }).sort((a,b)=>(b.played??-1)-(a.played??-1)||a.id-b.id);
 }
 function fdMinutesPanel(c,team,line,bench){
  if(!c||S.fdShared)return '';
- const rows=fdMinutesRows(team,line,bench),played=rows.filter(p=>p.played!==null),total=played.reduce((a,p)=>a+p.played,0),youth=played.filter(p=>p.age<=21).reduce((a,p)=>a+p.played,0);
+ const scoped=typeof fdClubRecordedRow==='function',rows=fdMinutesRows(team,line,bench,scoped?c.id:null,S.year),played=rows.filter(p=>p.played!==null),total=played.reduce((a,p)=>a+p.played,0),youth=played.filter(p=>p.age<=21).reduce((a,p)=>a+p.played,0);
  const states={start:'İlk 11',bench:'Yedek',reserve:'Diğer'};
- return '<details class="card fd-minutes-panel" id="fdMinutesPanel"><summary><b>Forma süresi ve rotasyon raporu</b></summary><p class="muted">Bu sezon kaydedilmiş kulüp maçı dakikaları; başka kulüpte oynanan süreler de oyuncunun sezon toplamında bulunabilir. Kayıt yoksa sıfır varsayılmaz.</p><div class="cards">'+metric('Kayıtlı toplam dakika',total)+metric('U21 dakika payı',total?Math.round(youth/total*100)+'%':'—')+metric('Dakika verisi olan',played.length+'/'+rows.length)+'</div>'+table(['Oyuncu','Yaş','Maç','İlk 11','Dakika','Dakika/maç','Kondisyon','Güncel seçim'],rows.map(p=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',p.age,p.apps??'—',p.starts??'—',p.played??'—',p.perApp??'—',Number.isFinite(p.fitness)?Math.round(p.fitness)+'%':'—',states[p.status]]})))+'</details>';
+ return '<details class="card fd-minutes-panel" id="fdMinutesPanel"><summary><b>Forma süresi ve rotasyon raporu</b></summary><p class="muted">Mevcut kadronun bu kulüp için kaydedilmiş sezon maçları. Başka kulüpteki süreler dahil edilmez. Kayıt başlangıcından önceki maçlar bilinmez; boş hücre sıfır anlamına gelmez.</p><div class="cards">'+metric('Kayıtlı toplam dakika',played.length?total:'—')+metric('U21 dakika payı',total?Math.round(youth/total*100)+'%':'—')+metric('Dakika verisi olan',played.length+'/'+rows.length)+'</div>'+table(['Oyuncu','Yaş','Maç','İlk 11','Dakika','Dakika/maç','Kondisyon','Güncel seçim'],rows.map(p=>({cells:['<button onclick="playerProfile('+p.id+')">'+esc(p.name)+'</button>',p.age,p.apps??'—',p.starts??'—',p.played??'—',p.perApp??'—',Number.isFinite(p.fitness)?Math.round(p.fitness)+'%':'—',states[p.status]]})))+'</details>';
 }
 function fdBenchCoverage(slots,bench,find,compatible){
  const players=[...new Set(bench)].map(find).filter(Boolean);
