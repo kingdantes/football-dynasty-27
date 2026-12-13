@@ -1878,7 +1878,7 @@ function fdRaceOfferReason(p,c,t){
  if(p.club&&!(release>0&&t.fee>=release)&&t.fee+t.deferred*.92<highest)return 'Rakip kulübün geçerli bonservis teklifini karşılamalısın: '+money(highest)+'.';
  // The player compares current interest, not wages in isolation.
  const rivalInterest=Math.max(...rivals.map(q=>willingness(p,club(q.buyer),q.wage)));
- const own=fdDealWillingness(p,c,t.wage)+({star:8,starter:4,rotation:0,prospect:-2,backup:-6}[t.role]||0)+Math.min(6,t.agent/Math.max(1,p.wage*12)*5);
+ const own=fdOfferInterest(p,c,t);
  return own<rivalInterest?'Oyuncu rakip kulübün şartlarını daha çekici buluyor. Maaş ve rol teklifini değerlendir.':'';
 }
 function fdRaceToggle(id){

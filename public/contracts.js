@@ -198,6 +198,11 @@ function fdTransferCostQuote(t,c,payroll,reserved,debt,week){
  if(after>limit)issues.push('Yıllık maaş sınırı aşılıyor');
  if(debt+t.deferred>installmentLimit)issues.push('Taksit borcu sınırı aşılıyor');
  if(t.bonus>t.wage*2)issues.push('Gol primi sınırı aşılıyor');
+ const extra=[t.appearanceBonus??0,t.assistBonus??0,t.cleanBonus??0];
+ if(!extra.every(x=>Number.isFinite(x)&&x>=0)||extra.reduce((n,x)=>n+x,0)>t.wage)issues.push('Ek performans primleri aylık maaşı aşıyor veya geçersiz');
+ if(t.type==='loan'&&(t.deferred||t.agent||t.bonus||t.release||extra.some(Boolean)))issues.push('Kiralama teklifinde taksit, imza ücreti veya performans primi kullanılamaz');
+ if(t.type==='pre'&&(t.fee||t.deferred))issues.push('Ön sözleşmede bonservis sıfır olmalı');
+ if(t.type!=='loan'&&(t.loanOption||t.earlyReturn))issues.push('Kiralama maddeleri yalnız kiralık teklifinde kullanılabilir');
  return {upfront,feeTotal,annual,after,limit,remainingWeeks,fixedWages,totalFixed:feeTotal+fixedWages,weekly:t.deferred/52,cashLeft:c.cash-upfront,budgetLeft:c.budget-feeTotal,wageRoom:limit-after,debtRoom:installmentLimit-debt-t.deferred,issues};
 }
 function fdTransferBonusQuote(t,events){
@@ -325,6 +330,16 @@ function fdNegotiationCounter(demand,fee,deferred){
  const effective=fee+deferred*.92,minimum=Math.ceil(demand*.95);
  return {effective,minimum,gap:Math.max(0,Math.ceil(minimum-effective)),close:effective>=minimum*.85};
 }
+// Reuse identical personal and sporting factors in the offer gate and transfer competition.
+function fdOfferInterestScore(base,p,t,stronger,solo=true){
+ const roleBoost={star:8,starter:4,rotation:0,prospect:-2,backup:-6}[t.role]??0;
+ const agent=solo&&t.type!=='loan'?fdAgentPreference(p):null;
+ return base+roleBoost+Math.min(6,(t.agent||0)/Math.max(1,p.wage*12)*(agent?.feeWeight??5))+(solo?fdCareerOfferAdjustment(p,t,stronger):0);
+}
+function fdOfferInterest(p,c,t){
+ const solo=!S.fdShared,stronger=solo?roster(c.id).filter(q=>q.pos===p.pos&&q.ability>p.ability).length:0;
+ return fdOfferInterestScore(fdDealWillingness(p,c,t.type==='loan'?p.wage:t.wage),p,t,stronger,solo);
+}
 function fdEvaluate(p,c,t){
  if(!p||!c||p.club===c.id||!['permanent','pre','loan'].includes(t.type)||!Object.hasOwn(fdRolesContract,t.role)||!Number.isInteger(t.years)||t.years<1||t.years>5||![t.fee,t.deferred,t.agent,t.bonus,t.release,t.wage].every(x=>Number.isFinite(x)&&x>=0&&x<=1e10)||t.wage<800)return 'Geçersiz teklif.';
  const extraBonuses=[t.appearanceBonus??0,t.assistBonus??0,t.cleanBonus??0];if(!extraBonuses.every(x=>Number.isFinite(x)&&x>=0)||extraBonuses.reduce((n,x)=>n+x,0)>t.wage||t.type==='loan'&&extraBonuses.some(Boolean)||t.type!=='loan'&&(t.loanOption||t.earlyReturn))return 'Ek sözleşme maddeleri geçersiz.';
@@ -339,12 +354,11 @@ function fdEvaluate(p,c,t){
   if(t.type==='permanent'&&!seller&&(t.fee||t.deferred))return 'Serbest oyuncuya bonservis ödenmez.';
  }
  const debt=d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0);
- if(!fdDealCheck(c,t.fee,t.wage,t.agent)||t.fee+t.deferred+t.agent>c.budget||debt+t.deferred>c.revenue*.25||t.bonus>t.wage*2)return 'Mali sınırlar: nakit, bütçe, maaş yükü, taksit borcu veya prim fazla.';
+ const quote=fdTransferCostQuote(t,c,salaryTotal(c),fdReserve(c),debt,S.week);
+ if(!quote||quote.issues.length)return 'Mali sınırlar: '+(quote?quote.issues.join(' · '):'geçersiz teklif tutarları')+'.';
  let demand=t.type==='loan'?p.value*.04:asking(p);if(t.type!=='pre'&&seller){demand*=1-fdSportingDirectorPriceFactor(c);if(t.fee+t.deferred*.92<demand*.95&&!(t.type==='permanent'&&fdTerm(p).release>0&&t.fee>=fdTerm(p).release)){const q=fdNegotiationCounter(demand,t.fee,t.deferred);return 'Kulüp karşı teklif istiyor: yaklaşık '+money(demand)+' toplam bedel. '+(!S.fdShared?(q.close?'Anlaşmaya yakınsınız. ':'')+'Peşin eşdeğer asgari fark: '+money(q.gap)+'.':'');}}
- let roleBoost={star:8,starter:4,rotation:0,prospect:-2,backup:-6}[t.role];
  const agent=!S.fdShared&&t.type!=='loan'?fdAgentPreference(p):null,wageFloor=t.type==='loan'?.35:agent?.wageFloor??.9;
- let interest=fdDealWillingness(p,c,t.type==='loan'?p.wage:t.wage)+roleBoost+Math.min(6,t.agent/Math.max(1,p.wage*12)*(agent?.feeWeight??5));
- if(!S.fdShared){const stronger=roster(c.id).filter(q=>q.pos===p.pos&&q.ability>p.ability).length;interest+=fdCareerOfferAdjustment(p,t,stronger)}
+ const interest=fdOfferInterest(p,c,t);
  if(interest<52||t.wage<p.wage*wageFloor){
   if(S.fdShared)return 'Oyuncu veya temsilcisi sportif rolü ve maaş teklifini yetersiz buldu.';
   const floor=Math.ceil(p.wage*wageFloor),reasons=[];
