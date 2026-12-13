@@ -359,7 +359,16 @@ assert.equal(await page.locator('#fdContractCalendar tbody tr').count(),await pa
  await physical.locator('[data-performance] summary').click();await physical.locator('[data-performance] tbody tr').nth(10).waitFor({state:'visible',timeout:5000});assert.equal(await physical.locator('[data-performance] tbody tr').count(),11);
  await physical.locator('[data-analysis] summary').click();await physical.locator('[data-heat]').waitFor({state:'visible',timeout:5000});
  await physical.locator('summary').filter({hasText:'Oyuncu değişikliği'}).click();assert(await physical.getByLabel('Maç çıkan oyuncu').isVisible());assert(await physical.getByLabel('Maç giren oyuncu').isVisible());
+ assert(await physical.locator('[data-sub-apply]').isVisible());
  await physical.locator('.fd-lab-tactics summary').click();await physical.getByLabel('Maç Oyun anlayışı',{exact:true}).selectOption('attack');assert(await page.evaluate(()=>FDSpatialView.status().tactics.some(t=>t.mentality==='attack')));
+ assert(await page.evaluate(()=>{
+  const state=FDSpatial.create([{id:1,players:[{id:1,pos:'ST',x:40,y:34}],bench:[{id:3,pos:'ST',fitness:95}]},{id:2,players:[{id:2,pos:'GK',x:100,y:34}]}],42);
+  state.tick=10;state.restart=null;
+  if(!FDSpatial.requestSubstitution(state,0,1,3)||!state.substitutions[0].pending||state.substitutions[0].count!==0)return false;
+  if(!FDSpatial.cancelSubstitution(state,0)||!FDSpatial.requestSubstitution(state,0,1,3))return false;
+  FDSpatial.stop(state,'throw',0,40,0);FDSpatial.step(state);
+  return !state.substitutions[0].pending&&state.substitutions[0].count===1&&state.substitutions[0].windows===1&&state.players.some(p=>p.id===3)&&!state.players.some(p=>p.id===1)&&state.careerEvents.filter(x=>x.type==='substitution').length===1;
+ }));
  await physical.getByRole('button',{name:'Oynat',exact:true}).click();await page.waitForFunction(()=>FDSpatialView.status()?.tick>=3);await physical.getByRole('button',{name:'Duraklat',exact:true}).click();
  assert.equal(await physical.getByLabel('Maç kamerası').isVisible(),false);assert(await physical.getByLabel('Maç hızı').isVisible());await physical.locator('.fd-match-view-options summary').click();await physical.getByLabel('Maç kamerası').selectOption('follow');await physical.getByLabel('Maç yayın modu').selectOption('highlights');assert.equal(await page.evaluate(()=>FDSpatialView.status().mode),'highlights');assert.equal(await page.evaluate(()=>FDSpatialView.status().camera),'follow');
  await physical.locator('.fd-match-view-options summary').click();await physical.locator('details[open]').evaluateAll(nodes=>nodes.forEach(n=>n.open=false));await page.setViewportSize({width:390,height:844});
