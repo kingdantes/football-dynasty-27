@@ -16,7 +16,9 @@ console.log('Spatial career projection: three complete matches, immutable input,
 
 const fs=require('node:fs'),vm=require('node:vm'),matchSource=fs.readFileSync('public/match-engine.js','utf8');
 const slice=(s,a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i+1);assert(i>=0&&j>i);return s.slice(i,j)};
+const recentSource=slice(fs.readFileSync('public/tactics.js','utf8'),'function fdRecentLoadRecord(','// Older careers fall back');
 const context=vm.createContext({console:{warn(){},log(){}},fixture,FDSpatialCareer:C});
+vm.runInContext(recentSource,context);
 vm.runInContext("function fit(pos,p){return pos===p.pos?1:0} function fdPitchXY(s,i){const x=[6,23,20,20,23,35,43,54,62,62,70][i]/105*100,y=[34,10,24,44,58,34,22,42,8,60,34][i]/68*100;return [s.home?x:100-x,y]}"+fs.readFileSync('public/spatial-engine.js','utf8'),context);
 vm.runInContext(`
  let S,fdExactResult,fdPendingMatch=null,fdCompetitionContext='league',legacyCalls=0;
@@ -35,6 +37,8 @@ assert.equal(run('legacyCalls'),0);assert.equal(run('S.last.length'),1);assert.e
 assert.equal(run('S.clubs[0].stats.gf===S.clubs[1].stats.ga&&S.clubs[1].stats.gf===S.clubs[0].stats.ga'),true);
 assert.equal(run('S.clubs.reduce((n,c)=>n+c.stats.pts,0)===(S.last[0].g1===S.last[0].g2?2:3)'),true);
 assert.equal(run('S.players.every(p=>Number.isFinite(p.form)&&p.apps===1&&p.fdMinutes<=90)'),true);
+assert.equal(run('S.players.filter(p=>p.club===1).every(p=>p.fdRecentLoad?.club===1&&p.fdRecentLoad.rows.length===1&&p.fdRecentLoad.rows[0][1]===p.fdMinutes)'),true);
+assert.equal(run('S.players.filter(p=>p.club===2).every(p=>!p.fdRecentLoad)'),true);
 assert.equal(run('S.players.reduce((n,p)=>n+(p.fdShots||0),0)'),run('fdExactResult.sides.reduce((n,s)=>n+s.shots,0)'));
 assert.equal(run('S.players.reduce((n,p)=>n+(p.fdOnTarget||0),0)'),run('fdExactResult.sides.reduce((n,s)=>n+s.onTarget,0)'));
 assert.equal(run('S.players.reduce((n,p)=>n+(p.fdAssists||0),0)'),run('fdExactResult.sides.reduce((n,s)=>n+s.assists,0)'));
@@ -132,7 +136,7 @@ console.log('Spatial live cup: knockout session, pending identity and earlier fi
  function fdRunMatch(){legacyCalls++;throw Error('Unexpected fallback')}
  function fdShootout(){throw Error('Unexpected second shootout')}
  const m=fixture();S={year:2027,week:1,worldVersion:5,fdShared:false,manager:{club:1},last:[],clubs:m.sides.map(s=>({id:s.id,name:'Club '+s.id,quality:65,stats:blank()})),players:m.sides.flatMap(s=>Object.values(s.players).map(p=>({...p,club:s.id,apps:0,starts:0,goals:0,form:7,morale:70,injury:0})))};
- `+fs.readFileSync('public/spatial-engine.js','utf8')+'\n'+fs.readFileSync('public/spatial-career.js','utf8')+'\n'+slice(fs.readFileSync('public/save-codec.js','utf8'),'function fdEncodeSave(','const fdSaveBaseValid=')+'\n'+slice(matchSource,'function fdMatchRating(','function fdScoreResponse(')+slice(matchSource,'function fdApplyMatch(','function fdLeagueFixtureNow(')+slice(matchSource,'// Development-only session switch.','function fdSpatialLiveCurrent(')+`
+ `+recentSource+'\n'+fs.readFileSync('public/spatial-engine.js','utf8')+'\n'+fs.readFileSync('public/spatial-career.js','utf8')+'\n'+slice(fs.readFileSync('public/save-codec.js','utf8'),'function fdEncodeSave(','const fdSaveBaseValid=')+'\n'+slice(matchSource,'function fdMatchRating(','function fdScoreResponse(')+slice(matchSource,'function fdApplyMatch(','function fdLeagueFixtureNow(')+slice(matchSource,'// Development-only session switch.','function fdSpatialLiveCurrent(')+`
  function play(a,b){fdMatchBase(a,b)}
  `+slice(cupSource,'function fdCupMatch(','// Single source of truth')+`
  fdSpatialCareerSetEnabled(true);const results=[];
@@ -147,6 +151,7 @@ console.log('Spatial live cup: knockout session, pending identity and earlier fi
   assert(S.clubs.every(c=>c.stats.p===6&&c.stats.pts===3*c.stats.w+c.stats.d&&c.stats.w+c.stats.d+c.stats.l===6));
   assert.equal(club(1).stats.gf,club(2).stats.ga);assert.equal(club(2).stats.gf,club(1).stats.ga);
   assert(S.players.every((p,i)=>p.apps>=initial[i].apps&&p.goals>=initial[i].goals&&(p.fdMinutes||0)>=initial[i].minutes&&Number.isFinite(p.form)&&p.fitness>=0&&p.fitness<=100&&(p.fdCompleted||0)<=(p.fdPasses||0)&&(p.fdOnTarget||0)<=(p.fdShots||0)));
+  assert(S.players.filter(p=>p.club===1).every(p=>p.fdRecentLoad?.rows.length===4&&p.fdRecentLoad.rows.at(-1)[0]===S.year*52+S.week-1));
   const raw=JSON.stringify(S);S=JSON.parse(fdDecodeSave(fdEncodeSave(raw)));assert.deepEqual(S,JSON.parse(raw));
   results.push({year:S.year,league:6,cups:2,goals,points:club(1).stats.pts,extraTime,shootouts});S.year++;S.week=1;for(const c of S.clubs)c.stats=blank();
  }
