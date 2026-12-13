@@ -14,7 +14,7 @@ jobs:
       - name: Download open data release
         run: |
           mkdir -p source
-          curl --fail --location --retry 2 --max-time 180 'https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.40.0/openfootballbase-data.tar.gz' -o source/release.tar.gz
+          curl --fail --location --retry 2 --max-time 180 'https://github.com/florentfougeres/OpenFootballBase-Data/releases/download/data-1.45.3/openfootballbase-data.tar.gz' -o source/release.tar.gz
           tar -xzf source/release.tar.gz -C source
           python -m pip install --quiet duckdb==1.4.4
       - name: Measure 2026-27 coverage (no publication)
@@ -56,7 +56,7 @@ jobs:
           for code,rows in sorted(leagues.items()):
               report.append(dict(code=code, country=rows[0]['country'], league=rows[0]['league'], level=rows[0]['level'], clubs=len(rows), players=sum(r['players'] for r in rows), with_18_players=sum(r['players']>=18 for r in rows), with_logo=sum(r['logo'] for r in rows), with_stadium=sum(r['stadium'] for r in rows), with_single_coach_candidate=sum(r['coach_candidates']==1 for r in rows), details=rows))
           if not report: raise RuntimeError('No domestic league records found')
-          result=dict(source='OpenFootballBase Data 1.40.0',as_of=str(today),season='2026/27',countries=len({r['country'] for r in report if r['country']}),leagues=len(report),clubs=sum(r['clubs'] for r in report),player_records=sum(r['players'] for r in report),notes=['Counts are source records, not independently verified squads.','18 players is a screening threshold, not proof of completeness.','One coach candidate is not proof of current appointment.','No live data or career saves are modified.'],coverage=report)
+          result=dict(source='OpenFootballBase Data 1.45.3',as_of=str(today),season='2026/27',countries=len({r['country'] for r in report if r['country']}),leagues=len(report),clubs=sum(r['clubs'] for r in report),player_records=sum(r['players'] for r in report),notes=['Counts are source records, not independently verified squads.','18 players is a screening threshold, not proof of completeness.','One coach candidate is not proof of current appointment.','No live data or career saves are modified.'],coverage=report)
           pathlib.Path('coverage.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
           lines=['# Football data coverage: 2026/27',f"Countries: {result['countries']} | Leagues: {result['leagues']} | Club memberships: {result['clubs']} | Player records: {result['player_records']}",'', '|League|Clubs|Players|18+ players|Crest|Stadium|Single coach candidate|','|---|---:|---:|---:|---:|---:|---:|']
           for r in report: lines.append(f"|{r['code']}|{r['clubs']}|{r['players']}|{r['with_18_players']}|{r['with_logo']}|{r['with_stadium']}|{r['with_single_coach_candidate']}|")

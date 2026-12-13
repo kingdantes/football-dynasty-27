@@ -270,6 +270,11 @@ function fdTransferCostMount(){
 }
 function fdTransferCostClick(e){if(e.target?.closest('button')&&$('fdTransferCostResult'))fdTransferCostRefresh()}
 
+function fdSportingDirectorPriceFactor(c){
+ if(!c||S?.fdShared)return 0;
+ const rating=c.fdStaff?.find(x=>x.role==='sporting')?.rating;
+ return Number.isFinite(rating)?clamp((rating-50)*.0006,-.015,.03):0;
+}
 function fdEvaluate(p,c,t){
  if(!p||!c||p.club===c.id||!['permanent','pre','loan'].includes(t.type)||!Object.hasOwn(fdRolesContract,t.role)||!Number.isInteger(t.years)||t.years<1||t.years>5||![t.fee,t.deferred,t.agent,t.bonus,t.release,t.wage].every(x=>Number.isFinite(x)&&x>=0&&x<=1e10)||t.wage<800)return 'Geçersiz teklif.';
  const extraBonuses=[t.appearanceBonus??0,t.assistBonus??0,t.cleanBonus??0];if(!extraBonuses.every(x=>Number.isFinite(x)&&x>=0)||extraBonuses.reduce((n,x)=>n+x,0)>t.wage||t.type==='loan'&&extraBonuses.some(Boolean)||t.type!=='loan'&&(t.loanOption||t.earlyReturn))return 'Ek sözleşme maddeleri geçersiz.';
@@ -285,7 +290,7 @@ function fdEvaluate(p,c,t){
  }
  const debt=d.installments.filter(x=>x.buyer===c.id).reduce((n,x)=>n+x.remaining,0);
  if(!fdDealCheck(c,t.fee,t.wage,t.agent)||t.fee+t.deferred+t.agent>c.budget||debt+t.deferred>c.revenue*.25||t.bonus>t.wage*2)return 'Mali sınırlar: nakit, bütçe, maaş yükü, taksit borcu veya prim fazla.';
- let demand=t.type==='loan'?p.value*.04:asking(p);if(t.type!=='pre'&&seller&&t.fee+t.deferred*.92<demand*.95&&!(t.type==='permanent'&&fdTerm(p).release>0&&t.fee>=fdTerm(p).release))return 'Kulüp karşı teklif istiyor: yaklaşık '+money(demand)+' toplam bedel.';
+ let demand=t.type==='loan'?p.value*.04:asking(p);if(t.type!=='pre'&&seller){demand*=1-fdSportingDirectorPriceFactor(c);if(t.fee+t.deferred*.92<demand*.95&&!(t.type==='permanent'&&fdTerm(p).release>0&&t.fee>=fdTerm(p).release))return 'Kulüp karşı teklif istiyor: sportif direktör etkisi dahil yaklaşık '+money(demand)+' toplam bedel.';}
  let roleBoost={star:8,starter:4,rotation:0,prospect:-2,backup:-6}[t.role];
  let interest=fdDealWillingness(p,c,t.type==='loan'?p.wage:t.wage)+roleBoost+Math.min(6,t.agent/Math.max(1,p.wage*12)*5);
  if(interest<52||t.type!=='loan'&&t.wage<p.wage*.9||t.type==='loan'&&t.wage<p.wage*.35)return 'Oyuncu veya temsilcisi sportif rolü ve maaş teklifini yetersiz buldu.';
