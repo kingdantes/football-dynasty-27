@@ -1218,7 +1218,7 @@ function fdSportPositionPanel(c){
  if(!c||S.fdShared)return '';
  const team=roster(c.id).filter(p=>p.pos!=='GK'),rows=team.map(p=>{const active=p.fdPositionCourse?.club===c.id?p.fdPositionCourse.pos:'',options=fdPositions.filter(pos=>fdSportPositionAllowed(p,pos)&&fdSportPositionFit(p,pos,fdNear[p.pos]?.[pos]||.25)<.92);
  return {cells:[esc(p.name),p.pos,Object.entries(p.fdSecondary||{}).map(([k,v])=>esc(k)+' %'+Math.round(v*100)).join(' · ')||'—',active?esc(active)+' %'+Math.round(fit(active,p)*100):'—','<select aria-label="Mevki eğitimi" onchange="fdSportSetPosition('+p.id+',this.value)"><option value="">Eğitim yok / durdur</option>'+[...new Set([...options,...(active?[active]:[])])].map(pos=>'<option value="'+pos+'" '+(active===pos?'selected':'')+'>'+esc(fdPosNames[pos])+'</option>').join('')+'</select>']}});
- return '<section class="card"><h3>Yeni mevki eğitimi</h3><p>Yakın saha mevkileri haftalık antrenmanla en fazla %92 uyuma ulaşır. Sakat veya %65 altı kondisyonlu oyuncu ilerlemez; çalışma haftada 2 kondisyon puanı tüketir. Öğrenilen mevki ilk 11, rol puanı ve maç gücüne bağlanır.</p>'+table(['Oyuncu','Doğal mevki','Öğrenilen','Aktif eğitim','Plan'],rows)+'</section>';
+ return '<section class="card"><h3>Yeni mevki eğitimi</h3><p>Yakın saha mevkileri haftalık antrenmanla en fazla %92 uyuma ulaşır. Sakat, dinlenme programındaki veya %65 altı kondisyonlu oyuncu ilerlemez; çalışma haftada 2 kondisyon puanı tüketir. Öğrenilen mevki ilk 11, rol puanı ve maç gücüne bağlanır.</p>'+table(['Oyuncu','Doğal mevki','Öğrenilen','Aktif eğitim','Plan'],rows)+'</section>';
 }
 function fdSportSample(p,year,week){return {year,week,ability:p.ability,potential:p.potential,value:p.value,fitness:p.fitness,minutes:p.fdMinutes||0,goals:p.goals||0,assists:p.fdAssists||0}}
 function fdSportRecord(s,clubId,team,year,week){
@@ -1328,7 +1328,8 @@ function fdSportAnalysisPanel(c){
 function fdSportWeek(){
  if(!S||S.fdShared)return;const c=me();if(!c)return;const team=roster(c.id),when=S.year*52+S.week;
  const quality=Math.min(100,(c.facilities?.training||10)*3+(c.fdStaff?.find(p=>p.role==='coach')?.rating||40)*.4);
- for(const p of team){if(p.fdPositionCourse&&p.fdPositionCourse.club!==c.id)delete p.fdPositionCourse;else if(!(typeof fdRecoveryActive==='function'&&fdRecoveryActive(p,c.id,when))&&fdSportPositionProgress(p,quality))log(p.name+' yeni mevki eğitimini tamamladı.')}
+ const plan=c.fdTraining||{focus:'balanced',intensity:'normal',individual:{}},last=plan.last,delegated=last?.year===S.year&&last.week===S.week&&last.delegated?{focus:last.focus,intensity:last.intensity}:null;
+ for(const p of team){if(p.fdPositionCourse&&p.fdPositionCourse.club!==c.id)delete p.fdPositionCourse;else if(fdEffectiveTraining(plan,p,delegated,c.id,when).focus!=='recovery'&&fdSportPositionProgress(p,quality))log(p.name+' yeni mevki eğitimini tamamladı.')}
  fdSportRecord(S,c.id,team,S.year,S.week);
  const x=fdSportClub(S,c.id);if(!x)return;
  fdSportRefreshInbox(x,team,when,fdSaleOptions,isWindow());

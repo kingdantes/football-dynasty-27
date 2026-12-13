@@ -98,18 +98,18 @@ function fdTacticalBalancePanel(c,slots){
  return '<section class="card" id="fdTacticalBalance"><h3>Taktik dengesi</h3><p>Hücum: '+a.counts.attack+' · Destek: '+a.counts.support+' · Savunma: '+a.counts.defend+'</p><div class="fd-duty-meter" aria-hidden="true">'+['attack','support','defend'].map(k=>'<span class="fd-duty-'+k+'" style="flex:'+a.counts[k]+'"></span>').join('')+'</div><p class="muted">Kaleci hariç görev dağılımı. Uyarılar yapısal öneridir; maç sonucu tahmini değildir.</p>'+(a.warnings.length?'<ul>'+a.warnings.map(w=>'<li>'+esc(w)+'</li>').join('')+'</ul>':'<p>Tanımlı yapısal uyarı yok.</p>')+'</section>';
 }
 // Club-specific formation practice, recorded once per simulated training week.
-function fdFamiliarityWeek(c,formation,when){
- if(!c||!Object.hasOwn(formationMap,formation)||!Number.isInteger(when))return false;
+function fdFamiliarityWeek(c,formation,when,participation=1){
+ if(!c||!Object.hasOwn(formationMap,formation)||!Number.isInteger(when)||!Number.isFinite(participation)||participation<=0)return false;
  const f=c.fdTacticalFamiliarity||(c.fdTacticalFamiliarity={last:null,formations:{}});
  if(Number.isInteger(f.last)&&f.last>=when)return false;
  f.last=when;
  for(const k of Object.keys(f.formations))if(k!==formation)f.formations[k]=Math.max(0,(Number(f.formations[k])||0)-1);
- f.formations[formation]=Math.min(100,(Number(f.formations[formation])||0)+8);
+ f.formations[formation]=Math.min(100,(Number(f.formations[formation])||0)+Math.max(1,Math.round(8*Math.min(1,participation))));
  return true;
 }
 function fdFamiliarityPanel(c){
  const v=c.fdTacticalFamiliarity?.formations||{};
- return '<section class="card" id="fdTacticalFamiliarity"><h3>Diziliş aşinalığı</h3><p>Mevcut diziliş: '+esc(S.formation)+' · '+(v[S.formation]||0)+'/100</p><p class="muted">Haftalık takım çalışması mevcut dizilişi geliştirir; kullanılmayan dizilişler yavaşça geriler. Aşinalık maçta pas isabetini ve takım uyumunu sınırlı ölçüde etkiler.</p>'+table(['Diziliş','Aşinalık'],Object.entries(v).sort((a,b)=>b[1]-a[1]).map(([k,n])=>({cells:[esc(k),n+'/100']})))+'</section>';
+ return '<section class="card" id="fdTacticalFamiliarity"><h3>Diziliş aşinalığı</h3><p>Mevcut diziliş: '+esc(S.formation)+' · '+(v[S.formation]||0)+'/100</p><p class="muted">Haftalık takım çalışması mevcut dizilişi katılan oyuncu oranına göre geliştirir; kullanılmayan dizilişler yavaşça geriler. Aşinalık maçta pas isabetini ve takım uyumunu sınırlı ölçüde etkiler.</p>'+table(['Diziliş','Aşinalık'],Object.entries(v).sort((a,b)=>b[1]-a[1]).map(([k,n])=>({cells:[esc(k),n+'/100']})))+'</section>';
 }
 function fdTacticSnapshot(c,state){
  const formation=state.formation,positions=formationMap[formation];if(!positions)return null;

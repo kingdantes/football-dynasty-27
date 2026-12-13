@@ -141,7 +141,7 @@ function fdTrainingHistoryStore(t,report){
 }
 function fdTrainingWorkspace(c){
  if(!c||S.fdShared)return '';const t=c.fdTraining||{},history=Array.isArray(t.history)?t.history:[],last=history.at(-1);
- return '<section class="card" id="fdTrainingWorkspace"><div class="fd-kicker">HAFTALIK ÇALIŞMA PLANI</div><h3>Antrenman programları ve toplu düzenleme</h3><p class="muted">Hazır takım programları bireysel odakları silmez. Toplu düzenleme yalnızca seçilen, sakat olmayan futbolcuları etkiler.</p><div class="fd-training-presets">'+Object.entries(fdTrainingPresets).map(([key,q])=>'<button type="button" aria-pressed="'+(t.focus===q.focus&&t.intensity===q.intensity&&!['balanced','development'].includes(t.delegation))+'" onclick="fdTrainingPreset(\''+key+'\')">'+esc(q.label)+'</button>').join('')+'</div><form class="toolbar" onsubmit="event.preventDefault();fdTrainingBulkApply(this)"><label>Grup <select name="group"><option value="all">Tüm hazır futbolcular</option><option value="young">23 yaş ve altı</option><option value="tired">Kondisyonu %72 altı</option></select></label><label>Bireysel odak <select name="focus">'+Object.entries(fdTrainingFocus).map(([key,name])=>'<option value="'+key+'">'+esc(name)+'</option>').join('')+'</select></label><button type="submit">Gruba uygula</button></form><details><summary><b>Son 24 antrenman haftasının raporu</b></summary>'+(history.length?table(['Sezon / hafta','Özellik artışı','Sakatlık','Kondisyon','Rejenerasyon'],history.slice().reverse().map(r=>({cells:[r.year+' / H'+r.week,r.improved,r.injuries,r.fitness+'%',r.rested??'—']}))):'<p>Bu sürümden sonra tamamlanan haftalar burada görünür.</p>')+(last?.changes?.length?'<h4>Son haftanın kaydedilmiş özellik artışları</h4>'+table(['Oyuncu','Özellik','Önce','Sonra'],last.changes.map(q=>({cells:[esc(q.name),esc(q.attr),q.before,q.after]}))):'')+'</details></section>';
+ return '<section class="card" id="fdTrainingWorkspace"><div class="fd-kicker">HAFTALIK ÇALIŞMA PLANI</div><h3>Antrenman programları ve toplu düzenleme</h3><p class="muted">Hazır takım programları bireysel odakları silmez. Toparlanma haftasında bireysel ve mevki çalışmaları geçici olarak durur.</p><div class="fd-training-presets">'+Object.entries(fdTrainingPresets).map(([key,q])=>'<button type="button" aria-pressed="'+(t.focus===q.focus&&t.intensity===q.intensity&&!['balanced','development'].includes(t.delegation))+'" onclick="fdTrainingPreset(\''+key+'\')">'+esc(q.label)+'</button>').join('')+'</div><form class="toolbar" onsubmit="event.preventDefault();fdTrainingBulkApply(this)"><label>Grup <select name="group"><option value="all">Tüm hazır futbolcular</option><option value="young">23 yaş ve altı</option><option value="tired">Kondisyonu %72 altı</option></select></label><label>Bireysel odak <select name="focus">'+Object.entries(fdTrainingFocus).map(([key,name])=>'<option value="'+key+'">'+esc(name)+'</option>').join('')+'</select></label><button type="submit">Gruba uygula</button></form><details><summary><b>Son 24 antrenman haftasının raporu</b></summary>'+(history.length?table(['Sezon / hafta','Özellik artışı','Sakatlık','Kondisyon','Rejenerasyon'],history.slice().reverse().map(r=>({cells:[r.year+' / H'+r.week,r.improved,r.injuries,r.fitness+'%',r.rested??'—']}))):'<p>Bu sürümden sonra tamamlanan haftalar burada görünür.</p>')+(last?.changes?.length?'<h4>Son haftanın kaydedilmiş özellik artışları</h4>'+table(['Oyuncu','Özellik','Önce','Sonra'],last.changes.map(q=>({cells:[esc(q.name),esc(q.attr),q.before,q.after]}))):'')+'</details></section>';
 }
 function fdSetTraining(k,v){let c=me();if(!c)return;let t=fdTraining(c);if(k==='focus'&&Object.hasOwn(fdTrainingFocus,v)||k==='intensity'&&['low','normal','high'].includes(v)){t[k]=v;commit('Antrenman programı değiştirildi.')}}
 function fdSetIndividual(id,v){let c=me(),p=playerById(id);if(!c||p?.club!==c.id||!Object.hasOwn(fdTrainingFocus,v))return;let t=fdTraining(c);if(v==='balanced')delete t.individual[id];else t.individual[id]=v;commit('Bireysel antrenman planı kaydedildi.')}
@@ -154,24 +154,31 @@ function fdTrainingInjuryChance(fitness,medical,staff,intensity){
  const load=intensity==='high'?1:intensity==='normal'?.25:0;
  return Math.min(.045,Math.max(0,(.006+(100-fit)*.00022)*load*(1.2-facility*.02)*(1.15-quality*.003)));
 }
+// Resolve the actual weekly load once; recovery takes precedence over individual work.
+function fdEffectiveTraining(t,p,delegated,clubId,when,shared=false){
+ const group=delegated?.focus||t.focus,individual=t.individual?.[p.id];
+ const rest=!shared&&fdRecoveryActive(p,clubId,when);
+ const focus=rest||delegated?.focus==='recovery'||!shared&&group==='recovery'?'recovery':individual||group;
+ return {focus,intensity:rest||!shared&&focus==='recovery'?'low':delegated?.intensity||t.intensity};
+}
 function fdTrainWeek(){
  let c=me();if(!c)return;let t=fdTraining(c),team=roster(c.id),coach=fdStaff(c).find(x=>x.role==='coach'),quality=(c.facilities?.training||10)/20*.55+(coach?.rating||40)/100*.45,improved=0,injuries=0;
  const delegated=!S.fdShared&&['balanced','development'].includes(t.delegation)?fdDelegatedTraining(team,coach?.rating||0,t.delegation):null;
- const when=S.year*52+S.week,changes=[];let rested=0;
+ const when=S.year*52+S.week,changes=[];let rested=0,trained=0;
  const medicalStaff=(c.fdStaff||[]).filter(x=>['physio','doctor','medical'].includes(x.role)&&Number.isFinite(x.rating)),medicalRating=medicalStaff.length?medicalStaff.reduce((n,x)=>n+x.rating,0)/medicalStaff.length:50;
  for(let p of team){
   if(!S.fdShared&&p.fdRecoveryPlan&&(p.fdRecoveryPlan.club!==c.id||p.fdRecoveryPlan.until<when))delete p.fdRecoveryPlan;
-  if(p.injury)continue;const rest=!S.fdShared&&fdRecoveryActive(p,c.id,when);let focus=rest||delegated?.focus==='recovery'?'recovery':t.individual[p.id]||(delegated?.focus||t.focus),intensity=rest?'low':delegated?.intensity||t.intensity;
+  if(p.injury)continue;const {focus,intensity}=fdEffectiveTraining(t,p,delegated,c.id,when,!!S.fdShared);
   if(focus==='recovery'||intensity==='low'){p.fitness=clamp(p.fitness+5,0,100);if(focus==='recovery'){rested++;continue}}
   if(intensity==='high')p.fitness=clamp(p.fitness-6,20,100);
   const risk=S.fdShared?(intensity==='high'?.006+(100-p.fitness)*.00022:0):fdTrainingInjuryChance(p.fitness,c.facilities?.medical,medicalRating,intensity);
   if(risk>0&&Math.random()<risk){p.injury=rnd(1,3);p.fdInjury={type:'Antrenman sakatlığı (simülasyon)',year:S.year,week:S.week,original:p.injury};injuries++;log(p.name+' antrenmanda sakatlandı.');continue}
-  if(p.age>32||!p.attrs)continue;let chance=(p.age<24?.11:.045)*quality*(intensity==='high'?1.45:intensity==='low'?.65:1)*(p.professionalism||10)/12;
+  trained++;if(p.age>32||!p.attrs)continue;let chance=(p.age<24?.11:.045)*quality*(intensity==='high'?1.45:intensity==='low'?.65:1)*(p.professionalism||10)/12;
   let keys=(fdFocusAttrs[focus]||fdFocusAttrs.balanced).filter(k=>Number.isFinite(p.attrs[k])&&p.attrs[k]<20);
   if(keys.length&&Math.random()<chance){let key=pick(keys),before=p.attrs[key];p.attrs[key]++;improved++;if(!S.fdShared)changes.push({id:p.id,name:p.name,attr:key,before,after:p.attrs[key]});if(p.ability<p.potential&&Math.random()<.18){p.ability++;updateValue(p)}}
  }
  t.last={year:S.year,week:S.week,improved,injuries,fitness:team.length?Math.round(team.reduce((n,p)=>n+p.fitness,0)/team.length):0,...(delegated?{delegated:true,focus:delegated.focus,intensity:delegated.intensity,reason:delegated.reason}:{})};
- if(!S.fdShared){fdTrainingHistoryStore(t,{...t.last,rested,changes});if(typeof fdFamiliarityWeek==='function'&&rested<team.length&&team.some(p=>!p.injury))fdFamiliarityWeek(c,S.formation,when);}
+ if(!S.fdShared){fdTrainingHistoryStore(t,{...t.last,rested,changes});if(typeof fdFamiliarityWeek==='function'&&trained>0)fdFamiliarityWeek(c,S.formation,when,trained/team.length);}
  if(injuries)log('Antrenman raporu: '+injuries+' sakatlık.');
  if(!S.fdShared)fdMentorWeek(c,S.year*52+S.week,playerById,log);
  for(let id of Object.keys(t.individual))if(playerById(Number(id))?.club!==c.id)delete t.individual[id];
