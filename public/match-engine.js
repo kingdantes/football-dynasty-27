@@ -514,6 +514,7 @@ function fdApplyMatch(m,a,b){
    if(concern?.resolved&&c.id===S.manager.club)log(p.name+' forma süresi endişesini geride bıraktı.');
    if(!x||!x.minutes){if(!p.fdTerm?.role&&p.ability>=c.quality&&!p.injury&&!wasSuspended)p.morale=clamp(p.morale-1,20,100);continue}
    for(let [a,b] of [['fdPasses','passes'],['fdCompleted','completed'],['fdShots','shots'],['fdOnTarget','onTarget'],['fdTackles','tackles'],['fdSaves','saves']])if(x[b])p[a]=(p[a]||0)+x[b];p.apps++;if(x.started)p.starts++;p.goals+=x.goals;p.fdAssists=(p.fdAssists||0)+x.assists;p.fdMinutes=(p.fdMinutes||0)+x.minutes;
+   if(!S.fdShared&&typeof fdClubSeasonRecord==='function')fdClubSeasonRecord(p,c.id,S.year,x,c.id===S.manager.club);
    p.fitness=Math.min(p.fitness,Math.round(x.fitness));p.morale=clamp(p.morale+(g>h?2:g<h?-3:0),20,100);
    if(!S.fdShared){x.matchRating=m.engineModel==='spatial-v1'&&Number.isFinite(x.matchRating)&&x.matchRating>=3&&x.matchRating<=10?x.matchRating:fdMatchRating(x,g-h);p.form=clamp(p.form*.45+x.matchRating*.55,4,10);p.fdXg=(p.fdXg||0)+(x.xg||0);p.fdXa=(p.fdXa||0)+(x.xa||0);p.fdRatingSum=(p.fdRatingSum||0)+x.matchRating;p.fdRatingGames=(p.fdRatingGames||0)+1}else p.form=clamp(p.form*.45+(6.3+(g-h)*.18+x.goals*.65+x.assists*.35-x.red*.9+rnd(-6,7)/10)*.55,4,10);
    p.fdYellow=(p.fdYellow||0)+x.yellow;p.fdRed=(p.fdRed||0)+x.red;
