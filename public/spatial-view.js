@@ -148,12 +148,12 @@ const FDSpatialView=(()=>{
  function syncSubs(l){
   if(!l.subOut)return;const state=l.state,sub=state.substitutions[l.team],active=state.players.filter(p=>p.team===l.team),key=active.map(p=>p.id).join(',')+'|'+sub.used.join(',');
   if(key!==l.subKey){l.subKey=key;const old=l.subOut.value;l.subOut.replaceChildren();for(const p of active){const o=document.createElement('option');o.value=String(p.id);o.textContent=(l.labels.get(p.key)||p.pos)+' · '+p.pos;l.subOut.append(o)}if(active.some(p=>String(p.id)===old))l.subOut.value=old;syncIncoming(l)}
-  const pending=sub.pending,legal=FDSpatial.canRequestSubstitution(state,l.team,Number(l.subOut.value),Number(l.subIn.value)),immediate=FDSpatial.canSubstitute(state,l.team,Number(l.subOut.value),Number(l.subIn.value));
+  const pending=sub.pending,legal=FDSpatial.canQueueSubstitution(state,l.team,Number(l.subOut.value),Number(l.subIn.value)),immediate=FDSpatial.canSubstitute(state,l.team,Number(l.subOut.value),Number(l.subIn.value));
   l.subOut.disabled=l.subIn.disabled=!!pending||state.finished||!!state.shootout;
   l.subApply.disabled=!!l.replay||(!pending&&!legal);
   l.subApply.textContent=pending?'Değişikliği iptal et':immediate?'Değiştir':'İlk duruşta değiştir';
   const who=id=>l.labels.get(l.team+':'+id)||String(id);
-  l.subNote.textContent=sub.count+'/5 değişiklik · '+sub.windows+'/3 oyun duruşu · '+(pending?who(pending.out)+' → '+who(pending.in)+' (ilk uygun duruşta)':state.finished?'Maç bitti':state.shootout?'Penaltılar başladı':immediate?'Değişiklik yapılabilir':'Değişiklik emri verebilirsin');
+  l.subNote.textContent=sub.count+'/5 değişiklik · '+sub.windows+'/3 oyun duruşu · '+(pending?who(pending.out)+' → '+who(pending.in)+' (ilk uygun duruşta)':state.finished?'Maç bitti':state.shootout?'Penaltılar başladı':sub.count>=5?'Değişiklik hakkı doldu':immediate?'Değişiklik yapılabilir':legal?'Değişiklik emri verebilirsin':'Uygun oyuncu veya değişiklik hakkı yok');
  }
  function requestLiveSub(l,outId,inId){
   if(l!==lab||l.replay||!FDSpatial.requestSubstitution(l.state,l.team,outId,inId))return false;

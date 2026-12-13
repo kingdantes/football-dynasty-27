@@ -339,7 +339,7 @@ const FDSpatial=(()=>{
  }
  function restart(s){
   const r=s.restart;if(!r)return;
-  if(!r.coached){r.coached=true;for(let i=0;i<2;i++)if(s.teams[i].autoSubs)autoSubstitute(s,i)}
+  if(!r.coached){r.coached=true;processSubstitutions(s);for(let i=0;i<2;i++)if(s.teams[i].autoSubs)autoSubstitute(s,i)}
   if(r.kind==='goal'){
    const eligible=s.players.filter(p=>p.team===r.team),taker=eligible.find(p=>p.key===r.taker)||eligible.sort((a,b)=>Number(a.pos==='GK')-Number(b.pos==='GK')||Math.hypot(a.ax-W/2,a.ay-H/2)-Math.hypot(b.ax-W/2,b.ay-H/2)||a.id-b.id)[0];if(!taker){s.finished=true;return}r.taker=taker.key;
    let ready=true;for(const p of s.players){const ownHalf=p.dir===1?Math.min(p.ax,W/2-1):Math.max(p.ax,W/2+1),x=p===taker?W/2:p.team!==r.team?(p.dir===1?Math.min(ownHalf,W/2-9.3):Math.max(ownHalf,W/2+9.3)):ownHalf,y=p===taker?H/2:p.ay;move(p,{x,y});if(dist(p,{x,y})>1.1)ready=false}
@@ -441,7 +441,7 @@ const FDSpatial=(()=>{
  function setKnockout(s,enabled){if(s.tick!==0||s.finished||s.halfTime)return false;s.knockout=enabled===true;return true}
  function resume(s){
   if(!s.halfTime||s.finished||s.shootout||s.half>=4)return false;
-  for(let i=0;i<2;i++)if(s.teams[i].autoSubs)autoSubstitute(s,i);
+  processSubstitutions(s);for(let i=0;i<2;i++)if(s.teams[i].autoSubs)autoSubstitute(s,i);
   s.halfTime=false;s.half++;s.clock.firstExtra=Math.max(0,s.clock.start===0?s.tick-HALF:s.clock.firstExtra);s.clock.start=s.tick;s.clock.stopped=0;s.clock.announced=null;s.advantage=null;
   for(const p of s.players){p.dir=-p.dir;p.ax=W-p.ax;p.ay=H-p.ay}kickoff(s,s.half%2===1?0:1);return true
  }
@@ -540,11 +540,14 @@ const FDSpatial=(()=>{
  }
  // A manager may schedule one change without having to catch a stoppage.
  // All limits and eligibility are rechecked at execution; no simulation time is skipped.
- function requestSubstitution(s,team,outId,inId){
+ function canQueueSubstitution(s,team,outId,inId){
   if(!canRequestSubstitution(s,team,outId,inId)||s.substitutions[team].pending)return false;
+  return canSubstitute(s,team,outId,inId)||s.substitutions[team].windows<3||s.half===1||(s.knockout&&s.half<4)
+ }
+ function requestSubstitution(s,team,outId,inId){
+  if(!canQueueSubstitution(s,team,outId,inId))return false;
   const sub=s.substitutions[team];
   if(canSubstitute(s,team,outId,inId))return substitute(s,team,outId,inId);
-  if(sub.windows>=3&&s.half===4)return false;
   sub.pending={out:outId,in:inId};return true
  }
  function cancelSubstitution(s,team){
@@ -567,12 +570,12 @@ const FDSpatial=(()=>{
   emit(s,'substitution',p,{out:out.id});return true
  }
  // Automatic changes use the same legal manager-side mechanism, never a separate allowance.
- function substitutionAdvice(s,team){
-  const sub=s.substitutions[team];if(!sub||s.finished||sub.count>=5)return null;
+ function substitutionAdvice(s,team,queue=false){
+  const sub=s.substitutions[team];if(!sub||sub.pending||s.finished||sub.count>=5)return null;
   const minute=s.tick*DT/60,rows=[];
   for(const out of s.players.filter(p=>p.team===team&&(p.injuryLevel>0||p.pos!=='GK'&&s.tick>=HALF&&s.tick-p.enteredTick>=3000))){
    for(const incoming of sub.bench){
-    if(!canSubstitute(s,team,out.id,incoming.id))continue;
+    if(!(queue?canQueueSubstitution(s,team,out.id,incoming.id):canSubstitute(s,team,out.id,incoming.id)))continue;
     const fresh=clamp(finite(incoming.fitness,90),0,100),ability=clamp(finite(incoming.ability,60),1,100)*(.65+.35*positionFit(incoming,out.pos)),loss=out.ability*(.65+.35*out.familiarity)-ability;
     const tired=out.fitness<=Math.max(66,78-(90-minute)*.22),upgrade=ability>=out.ability+7&&fresh>=out.fitness+4;
     if(!out.injuryLevel&&!tired&&!upgrade&&!(out.yellow&&out.fitness<76))continue;
@@ -608,7 +611,7 @@ const FDSpatial=(()=>{
  function managerAdvice(s,team){
   if(s.finished||!s.teams[team])return [];
   const minute=s.tick*DT/60,own=s.stats[team],other=s.stats[1-team],gap=s.score[team]-s.score[1-team],out=[];
-  const sub=substitutionAdvice(s,team);if(sub){const player=s.players.find(p=>p.team===team&&p.id===sub.out);out.push({kind:'sub',out:sub.out,in:sub.in,reason:player.injuryLevel?'Sakatlık ve uygun yedek':player.yellow?'Kart riski ve uygun yedek':player.fitness<76?'Kondisyon düşüşü ve uygun yedek':'Daha etkili yedek seçeneği'})}
+  const sub=substitutionAdvice(s,team,true);if(sub){const player=s.players.find(p=>p.team===team&&p.id===sub.out);out.push({kind:'sub',out:sub.out,in:sub.in,reason:player.injuryLevel?'Sakatlık ve uygun yedek':player.yellow?'Kart riski ve uygun yedek':player.fitness<76?'Kondisyon düşüşü ve uygun yedek':'Daha etkili yedek seçeneği'})}
   if(minute>=65&&gap<0&&s.teams[team].tempo!=='high'&&own.shots<=other.shots)out.push({kind:'tactic',key:'tempo',value:'high',reason:'Skor geride, şut üretimi yetersiz; tempoyu artırmayı değerlendir.'});
   if(minute>=75&&gap>0&&s.teams[team].press==='high'&&s.players.filter(p=>p.team===team).reduce((a,p)=>a+p.fitness,0)/Math.max(1,s.players.filter(p=>p.team===team).length)<73)out.push({kind:'tactic',key:'press',value:'normal',reason:'Skor önde ve kondisyon düşüyor; pres yükünü azaltmayı değerlendir.'});
   if(minute>=30&&own.passes>=35&&own.completed/own.passes<.58&&s.teams[team].build!=='short')out.push({kind:'tactic',key:'build',value:'short',reason:'Pas isabeti düşük; kısa pasla top kaybını azaltmayı değerlendir.'});
@@ -617,11 +620,11 @@ const FDSpatial=(()=>{
  function performanceReport(s,team){return Object.entries(s.performance).filter(([,p])=>p.team===team).map(([key,p])=>({...p,heat:p.heat.slice(),rating:playerRating(p,s.finished),key,active:s.players.some(q=>q.key===key),minutes:Math.floor((p.seconds+1e-6)/60),distanceKm:Math.round(p.distance/10)/100,passRate:p.passes?Math.round(100*p.completed/p.passes):null})).sort((a,b)=>Number(b.active)-Number(a.active)||b.seconds-a.seconds||a.id-b.id)}
  function fromMatch(m,seed=1,options={}){
   if(!m||!Array.isArray(m.sides)||m.sides.length!==2)throw Error('Invalid match snapshot');
-  return create(m.sides.map(s=>({id:s.id,formationFamiliarity:s.formationFamiliarity,mentality:s.tactic,autoSubs:!s.mine||options.autoManager===true,autoTactics:!s.mine,priorities:Object.fromEntries(['penalty','freekick','corner'].map(k=>[k,s.priorities?.[k]?.length?s.priorities[k]:[s.setpieces?.[k]].filter(Number.isInteger)])),press:s.instructions?.press,width:s.instructions?.width,tempo:s.instructions?.tempo,line:s.team?.line==='deep'?'low':s.team?.line,build:s.team?.build,marking:s.team?.marking,tackle:s.team?.tackle,bench:(s.bench||[]).flatMap(id=>{const p=s.players[id];if(!p||p.injury||p.red||s.line.includes(id))return [];const positionFits=Object.fromEntries([...new Set(s.slots)].map(pos=>[pos,typeof fit==='function'?fit(pos,p):Number(pos===p.pos)]));return [{...p,positionFits,eligiblePositions:Object.keys(positionFits).filter(pos=>positionFits[pos]>0)}]}),players:s.line.flatMap((id,i)=>{
+  return create(m.sides.map(s=>({id:s.id,formationFamiliarity:s.formationFamiliarity,mentality:s.tactic,autoSubs:!s.mine||(typeof options.autoManager==='boolean'?options.autoManager:s.autoSubs===true),autoTactics:!s.mine,priorities:Object.fromEntries(['penalty','freekick','corner'].map(k=>[k,s.priorities?.[k]?.length?s.priorities[k]:[s.setpieces?.[k]].filter(Number.isInteger)])),press:s.instructions?.press,width:s.instructions?.width,tempo:s.instructions?.tempo,line:s.team?.line==='deep'?'low':s.team?.line,build:s.team?.build,marking:s.team?.marking,tackle:s.team?.tackle,bench:(s.bench||[]).flatMap(id=>{const p=s.players[id];if(!p||p.injury||p.red||s.line.includes(id))return [];const positionFits=Object.fromEntries([...new Set(s.slots)].map(pos=>[pos,typeof fit==='function'?fit(pos,p):Number(pos===p.pos)]));return [{...p,positionFits,eligiblePositions:Object.keys(positionFits).filter(pos=>positionFits[pos]>0)}]}),players:s.line.flatMap((id,i)=>{
    const p=s.players[id];if(!p||p.red||p.injury)return [];
    const [x,y]=fdPitchXY(s,i);return [{...p,naturalPos:p.pos,familiarity:typeof fit==='function'?fit(s.slots[i],p):Number(s.slots[i]===p.pos),pos:s.slots[i],role:s.roles?.[i]?.role,duty:s.roles?.[i]?.duty,x:x*W/100,y:y*H/100}]
   })})),seed,{addedTime:true,knockout:options.knockout===true})
  }
- return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,runPlan,throughOption,defensivePlan,keeperTarget,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul,setTactic,instructions,canRequestSubstitution,requestSubstitution,cancelSubstitution,canSubstitute,substitute,substitutionAdvice,autoSubstitute,performanceReport,playerRating,teamAnalysis,managerAdvice,passError,shotSpread,chanceQuality,tackleChance,contactFoulRisk,challengeSeverity,reactionRadius,keeperHoldChance,positionFit,decisionDelay,roleShape,roleProfile,transitionPhase,transitionShape,pressers,pressTarget,coachAdapt,loft,ballHeight,aerialReach,kick,verticalStep,rollBall,looseChasers,setPieceTaker,setPiecePlan,restartSpot,stop,contactPositions,shieldChance,injure,injuryRisk,checkAdvantage,matchSecond,eventClock,addedTicks,setKnockout,beginShootout,shootoutKick,penaltySkill});
+ return Object.freeze({W,H,DT,HALF,FULL,create,step,resume,fromMatch,passOptions,runPlan,throughOption,defensivePlan,keeperTarget,speed,offside,segmentDistance,markingAssignments,inPenaltyArea,foul,setTactic,instructions,canRequestSubstitution,canQueueSubstitution,requestSubstitution,cancelSubstitution,canSubstitute,substitute,substitutionAdvice,autoSubstitute,performanceReport,playerRating,teamAnalysis,managerAdvice,passError,shotSpread,chanceQuality,tackleChance,contactFoulRisk,challengeSeverity,reactionRadius,keeperHoldChance,positionFit,decisionDelay,roleShape,roleProfile,transitionPhase,transitionShape,pressers,pressTarget,coachAdapt,loft,ballHeight,aerialReach,kick,verticalStep,rollBall,looseChasers,setPieceTaker,setPiecePlan,restartSpot,stop,contactPositions,shieldChance,injure,injuryRisk,checkAdvantage,matchSecond,eventClock,addedTicks,setKnockout,beginShootout,shootoutKick,penaltySkill});
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FDSpatial;

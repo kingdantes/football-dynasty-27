@@ -32,7 +32,7 @@ function fdMatchSide(c,home){
  let line=choose(c,mode,formation,mine),bench=chooseBench(c,line,mode,formation).map(playerById).filter(Boolean);
  let players={};for(let p of line.map(playerById).filter(Boolean).concat(bench))players[p.id]={id:p.id,name:p.name,pos:p.pos,fdSecondary:p.fdSecondary?{...p.fdSecondary}:undefined,ability:p.ability,fitness:p.fitness,form:p.form,morale:p.morale,finishing:p.attrs?.Bitiricilik||10,passing:p.attrs?.Pas||10,decision:p.attrs?.['Karar alma'],vision:p.attrs?.['Oyun görüşü'],control:p.attrs?.['İlk kontrol'],composure:p.attrs?.Soğukkanlılık,anticipation:p.attrs?.Öngörü,positioning:p.attrs?.['Pozisyon alma'],reflexes:p.attrs?.Refleks,handling:p.attrs?.['Top tutma'],oneOnOne:p.attrs?.['Bire bir'],aerialCommand:p.attrs?.['Hava hakimiyeti'],rushingOut:p.attrs?.Çıkışlar,dribbling:p.attrs?.['Top sürme'],acceleration:p.attrs?.Hızlanma,workrate:p.attrs?.Çalışkanlık,strength:p.attrs?.Güç,balance:p.attrs?.Denge,setpiece:p.attrs?.['Duran top']||10,heading:p.attrs?.['Kafa vuruşu']||10,tackling:p.attrs?.['Top kapma']||10,minutes:0,goals:0,assists:0,yellow:0,red:0,injury:0,started:line.includes(p.id),used:line.includes(p.id)};
  let instructions=mine?{...fdInstructions()}:{press:'normal',tempo:'normal',width:'normal'};
- return {id:c.id,name:c.name,home,mine,formationFamiliarity:clamp(c.fdTacticalFamiliarity?.formations?.[formation]??50,0,100),formation,slots:slots.slice(),line:line.slice(),bench:bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?S.tactic:fdCoach(c).tactic||'balanced',instructions,staff:mine?(fdStaff(c).find(x=>x.role==='assistant')?.rating||50):fdCoach(c).rating};
+ return {id:c.id,name:c.name,home,mine,...(!S.fdShared?{autoSubs:!mine||S.subAuto===true}:{}),formationFamiliarity:clamp(c.fdTacticalFamiliarity?.formations?.[formation]??50,0,100),formation,slots:slots.slice(),line:line.slice(),bench:bench.map(p=>p.id),players,subs:0,goals:0,shots:0,onTarget:0,xg:0,possession:0,fouls:0,yellows:0,reds:0,corners:0,tactic:mine?S.tactic:fdCoach(c).tactic||'balanced',instructions,staff:mine?(fdStaff(c).find(x=>x.role==='assistant')?.rating||50):fdCoach(c).rating};
 }
 function fdCreateMatch(a,b,interactive=false){return {telemetry:!S.fdShared&&S.worldVersion===5&&[a.id,b.id].includes(S.manager.club)?{version:1,model:'chain',movement:'role-targets',teams:{}}:null,a:a.id,b:b.id,year:S.year,week:S.week,minute:0,interactive,ref:fdReferee(a,b),sides:[fdMatchSide(a,true),fdMatchSide(b,false)],events:[],shotLog:!S.fdShared&&[a.id,b.id].includes(S.manager.club)?[]:null,finished:false}}
 function fdActive(s){return s.line.map(id=>s.players[id]).filter(p=>p&&!p.red&&!p.injury)}
@@ -550,7 +550,7 @@ function fdSpatialLeagueResult(m){
  try{
   if(typeof FDSpatialCareer==='undefined'||typeof FDSpatial==='undefined')throw Error('Spatial engine unavailable');
   const seed=FDSpatialCareer.seedFor(m);
-  const result=FDSpatialCareer.simulate(m,FDSpatial,seed,{autoManager:true,knockout:fdSpatialCupContext});fdSpatialAudit.successes++;return result;
+  const result=FDSpatialCareer.simulate(m,FDSpatial,seed,{autoManager:S.subAuto===true,knockout:fdSpatialCupContext});fdSpatialAudit.successes++;return result;
  }catch(error){fdSpatialAudit.fallbacks++;if(fdSpatialStrict)throw error;console.warn('Spatial league trial rejected; original match engine retained',error);return null}
 }
 function fdReportMinute(e){return String(Number.isInteger(e?.minute)?e.minute:0)+(Number.isInteger(e?.addedMinute)&&e.addedMinute>0?'+'+e.addedMinute:'')}

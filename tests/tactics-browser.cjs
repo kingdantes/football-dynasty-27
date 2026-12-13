@@ -512,7 +512,7 @@ assert(await page.locator('select[onchange^="fdSetRole"]').count()>=22);
  // End-to-end live physical result commit, with no external cloud account.
  await page.evaluate(()=>{for(let i=0;i<6&&!fdLeagueFixtureNow(me());i++)advance(1);if(!fdLeagueFixtureNow(me()))throw Error('No eligible league fixture');go('matches');fdSpatialCareerSetEnabled(true,true);window.__livePhysicalExpected={year:S.year,week:S.week,pair:fdLeagueFixtureNow(me()).slice(),played:me().stats.p};window.__livePhysicalRaw=JSON.stringify(S)});
  await page.getByRole('button',{name:'Canlı maçı başlat',exact:true}).click();
- const realLive=page.getByRole('dialog',{name:'Canlı maç'});assert(await realLive.isVisible());
+ const realLive=page.getByRole('dialog',{name:'Canlı maç'});assert(await realLive.isVisible());assert(await page.evaluate(()=>FDSpatialView.status().tactics.every((x,i)=>x.autoSubs===(fdLive.sides[i].mine?S.subAuto===true:true))));
  await realLive.getByRole('button',{name:'Devre / maç sonuna simüle et',exact:true}).click();
  await page.waitForFunction(()=>FDSpatialView.status()?.halfTime===true,{},{timeout:120000});
  assert(await page.evaluate(()=>FDSpatialView.status().half===1&&JSON.stringify(S)===__livePhysicalRaw));

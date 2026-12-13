@@ -221,3 +221,19 @@ const xgame=F.create(input,29),xp=xgame.players.find(p=>p.team===0&&p.pos==='ST'
  s.half=2;s.clock.start=14100;s.tick=14101;assert.equal(F.eventClock(s).minute,46);assert.equal(F.eventClock(s).addedMinute,0);
  console.log('Period clock: regulation stoppage, extra-time stoppage and chronological shot/event timestamps passed');
 }
+
+
+ // Manager instructions take precedence over automatic substitutions; advice also works during open play.
+{
+ const home={...team(1,true),autoSubs:true,bench:[{id:199,pos:'ST',ability:95,fitness:100},{id:198,pos:'ST',ability:90,fitness:100}]};
+ const q=F.create([home,team(2,false)],27),out=q.players.find(p=>p.team===0&&p.pos==='ST');
+ q.tick=F.HALF+100;q.half=2;q.clock.start=F.HALF;q.restart=null;out.fitness=40;out.injuryLevel=1;
+ assert(F.managerAdvice(q,0).some(x=>x.kind==='sub'&&x.out===out.id));
+ assert(F.requestSubstitution(q,0,out.id,198));assert(!F.substitutionAdvice(q,0));
+ F.stop(q,'throw',0,40,0);F.step(q);
+ assert.equal(q.substitutions[0].count,1);assert(q.players.some(p=>p.id===198));assert(!q.substitutions[0].pending);
+ const exhausted=F.create([home,team(2,false)],28),striker=exhausted.players.find(p=>p.team===0&&p.pos==='ST');
+ exhausted.tick=F.HALF+100;exhausted.half=2;exhausted.clock.start=F.HALF;exhausted.restart=null;exhausted.substitutions[0].windows=3;
+ assert.equal(F.canQueueSubstitution(exhausted,0,striker.id,198),false);
+ exhausted.half=1;assert(F.canQueueSubstitution(exhausted,0,striker.id,198));
+}
